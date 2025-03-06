@@ -1,6 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'models/app_state.dart';
+import 'pages/home_page.dart';
+import 'pages/menu_page.dart';
+import 'pages/review_page.dart';
+import 'pages/history_page.dart';
+import 'pages/submit_page.dart';
+import 'pages/chat_page.dart';
+import 'pages/share_page.dart';
+import 'pages/main_menu_page.dart';
+import 'pages/file_tree_page.dart';
 import 'components/layout/sidebar.dart';
 import 'components/layout/editor.dart';
 import 'components/layout/preview.dart';
@@ -45,12 +54,18 @@ class MyApp extends StatelessWidget {
           ),
           useMaterial3: true,
         ),
-        home: const DocumentPage(),
+        home: const HomePage(),
         routes: {
+          '/home': (context) => const HomePage(),
+          '/menu': (context) => const MenuPage(),
+          '/review': (context) => const ReviewPage(),
+          '/history': (context) => const HistoryPage(),
+          '/submit': (context) => const SubmitPage(),
+          '/chat': (context) => const ChatPage(),
+          '/share': (context) => const SharePage(),
+          '/main-menu': (context) => const MainMenuPage(),
+          '/file-tree': (context) => const FileTreePage(),
           '/documents': (context) => const DocumentPage(),
-          '/settings': (context) => const Placeholder(),
-          '/history': (context) => const Placeholder(),
-          '/share': (context) => const Placeholder(),
         },
       ),
     );
@@ -65,7 +80,18 @@ class DocumentPage extends StatelessWidget {
     return Scaffold(
       body: Column(
         children: [
-          const Toolbar(),
+          Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                tooltip: 'Back',
+              ),
+              const Expanded(child: Toolbar()),
+            ],
+          ),
           Expanded(
             child: Row(
               children: [

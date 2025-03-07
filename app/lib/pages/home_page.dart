@@ -8,6 +8,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  // Always initialize with a valid index (0, 1, or 2)
   int _selectedIndex = 0;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -90,39 +91,21 @@ class _HomePageState extends State<HomePage> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.folder_shared),
-              title: const Text('Shared with Me'),
+              leading: const Icon(Icons.history),
+              title: const Text('Recent'),
               selected: _selectedIndex == 2,
               onTap: () {
                 _selectDrawerItem(2);
-                Navigator.pushNamed(context, '/share');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.history),
-              title: const Text('Recent'),
-              selected: _selectedIndex == 3,
-              onTap: () {
-                _selectDrawerItem(3);
                 Navigator.pushNamed(context, '/history');
               },
             ),
             const Divider(),
             ListTile(
-              leading: const Icon(Icons.chat),
-              title: const Text('Chat'),
-              selected: _selectedIndex == 4,
-              onTap: () {
-                _selectDrawerItem(4);
-                Navigator.pushNamed(context, '/chat');
-              },
-            ),
-            ListTile(
               leading: const Icon(Icons.folder),
               title: const Text('File Explorer'),
-              selected: _selectedIndex == 5,
+              selected: _selectedIndex == 3,
               onTap: () {
-                _selectDrawerItem(5);
+                _selectDrawerItem(3);
                 Navigator.pushNamed(context, '/file-tree');
               },
             ),
@@ -152,7 +135,8 @@ class _HomePageState extends State<HomePage> {
         child: const Icon(Icons.add),
       ),
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
+        // Ensure currentIndex is always valid (0, 1, or 2)
+        currentIndex: _selectedIndex > 2 ? 0 : _selectedIndex,
         onTap: (index) {
           setState(() {
             _selectedIndex = index;
@@ -165,10 +149,7 @@ class _HomePageState extends State<HomePage> {
             case 1: // Documents
               Navigator.pushNamed(context, '/documents');
               break;
-            case 2: // Chat
-              Navigator.pushNamed(context, '/chat');
-              break;
-            case 3: // Menu
+            case 2: // Menu
               Navigator.pushNamed(context, '/menu');
               break;
           }
@@ -184,10 +165,6 @@ class _HomePageState extends State<HomePage> {
             label: 'Documents',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.chat),
-            label: 'Chat',
-          ),
-          BottomNavigationBarItem(
             icon: Icon(Icons.menu),
             label: 'Menu',
           ),
@@ -198,7 +175,12 @@ class _HomePageState extends State<HomePage> {
 
   void _selectDrawerItem(int index) {
     setState(() {
-      _selectedIndex = index;
+      // Ensure _selectedIndex is valid for the bottom navigation bar
+      if (index <= 2) {
+        _selectedIndex = index;
+      } else {
+        _selectedIndex = 0; // Default to home if index is out of range
+      }
     });
     Navigator.pop(context);
   }
@@ -276,16 +258,6 @@ class _HomePageState extends State<HomePage> {
                 Expanded(
                   child: _buildStatCard(
                     context,
-                    'Shared',
-                    '5',
-                    Icons.folder_shared,
-                    Colors.green,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildStatCard(
-                    context,
                     'Comments',
                     '24',
                     Icons.comment,
@@ -293,117 +265,6 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 24),
-            
-            // Recent activity section
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Recent Activity',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.pushNamed(context, '/history');
-                  },
-                  child: const Text('View All'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            _buildActivityItem(
-              context,
-              'Research Paper',
-              'You edited this document',
-              '2 hours ago',
-              Icons.edit,
-              Colors.blue,
-            ),
-            _buildActivityItem(
-              context,
-              'Project Proposal',
-              'Jane Smith commented on this document',
-              'Yesterday',
-              Icons.comment,
-              Colors.orange,
-            ),
-            _buildActivityItem(
-              context,
-              'Thesis Draft',
-              'Alex Johnson shared this document with you',
-              '3 days ago',
-              Icons.share,
-              Colors.green,
-            ),
-            const SizedBox(height: 24),
-            
-            // Quick access section
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Quick Access',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.pushNamed(context, '/menu');
-                  },
-                  child: const Text('More'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 100,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  _buildQuickAccessItem(
-                    context,
-                    'New Document',
-                    Icons.add_circle_outline,
-                    Colors.green,
-                    '/documents',
-                  ),
-                  _buildQuickAccessItem(
-                    context,
-                    'Upload',
-                    Icons.file_upload_outlined,
-                    Colors.blue,
-                    '/submit',
-                  ),
-                  _buildQuickAccessItem(
-                    context,
-                    'Templates',
-                    Icons.article_outlined,
-                    Colors.orange,
-                    '/menu',
-                  ),
-                  _buildQuickAccessItem(
-                    context,
-                    'Shared',
-                    Icons.folder_shared_outlined,
-                    Colors.purple,
-                    '/share',
-                  ),
-                  _buildQuickAccessItem(
-                    context,
-                    'Chat',
-                    Icons.chat_outlined,
-                    Colors.teal,
-                    '/chat',
-                  ),
-                ],
-              ),
             ),
             const SizedBox(height: 24),
             
@@ -483,68 +344,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildActivityItem(BuildContext context, String title, String description,
-      String time, IconData icon, Color color) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.1),
-          child: Icon(
-            icon,
-            color: color,
-          ),
-        ),
-        title: Text(title),
-        subtitle: Text(description),
-        trailing: Text(
-          time,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-            fontSize: 12,
-          ),
-        ),
-        onTap: () {
-          Navigator.pushNamed(context, '/review');
-        },
-      ),
-    );
-  }
-
-  Widget _buildQuickAccessItem(
-      BuildContext context, String title, IconData icon, Color color, String route) {
-    return Card(
-      margin: const EdgeInsets.only(right: 16),
-      child: InkWell(
-        onTap: () => Navigator.pushNamed(context, route),
-        child: Container(
-          width: 100,
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                color: color,
-                size: 28,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 12,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildDocumentItem(
       BuildContext context, String title, String subtitle, Color color) {
     return Card(
@@ -566,7 +365,7 @@ class _HomePageState extends State<HomePage> {
           },
         ),
         onTap: () {
-          Navigator.pushNamed(context, '/review');
+          Navigator.pushNamed(context, '/documents');
         },
       ),
     );

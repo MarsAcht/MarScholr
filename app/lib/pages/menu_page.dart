@@ -9,6 +9,7 @@ class MenuPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Menu'),
+        centerTitle: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.search),
@@ -44,19 +45,13 @@ class MenuPage extends StatelessWidget {
                       context,
                       'Recent Document',
                       FontAwesomeIcons.fileLines,
-                      '/review',
+                      '/documents',
                     ),
                     _buildShortcutCard(
                       context,
-                      'New Upload',
-                      FontAwesomeIcons.fileArrowUp,
-                      '/submit',
-                    ),
-                    _buildShortcutCard(
-                      context,
-                      'Chat',
-                      FontAwesomeIcons.comments,
-                      '/chat',
+                      'New Document',
+                      FontAwesomeIcons.filePen,
+                      '/documents',
                     ),
                   ],
                 ),
@@ -90,10 +85,10 @@ class MenuPage extends StatelessWidget {
                       children: [
                         _buildFeatureCard(
                           context,
-                          'Document Review',
-                          'Review and annotate documents',
+                          'Document Editor',
+                          'Create and edit documents',
                           FontAwesomeIcons.fileLines,
-                          '/review',
+                          '/documents',
                         ),
                         _buildFeatureCard(
                           context,
@@ -104,24 +99,10 @@ class MenuPage extends StatelessWidget {
                         ),
                         _buildFeatureCard(
                           context,
-                          'Submit Document',
-                          'Upload and submit new documents',
-                          FontAwesomeIcons.fileArrowUp,
-                          '/submit',
-                        ),
-                        _buildFeatureCard(
-                          context,
-                          'Collaboration',
-                          'Chat and collaborate in real-time',
-                          FontAwesomeIcons.comments,
-                          '/chat',
-                        ),
-                        _buildFeatureCard(
-                          context,
-                          'Share Documents',
-                          'Share documents with others',
-                          FontAwesomeIcons.shareNodes,
-                          '/share',
+                          'New Document',
+                          'Create a new document',
+                          FontAwesomeIcons.filePen,
+                          '/documents',
                         ),
                         _buildFeatureCard(
                           context,
@@ -202,8 +183,8 @@ class MenuPage extends StatelessWidget {
 class MenuSearchDelegate extends SearchDelegate {
   final List<Map<String, dynamic>> menuItems = [
     {
-      'title': 'Document Review',
-      'route': '/review',
+      'title': 'Document Editor',
+      'route': '/documents',
       'icon': FontAwesomeIcons.fileLines,
     },
     {
@@ -212,19 +193,9 @@ class MenuSearchDelegate extends SearchDelegate {
       'icon': FontAwesomeIcons.clockRotateLeft,
     },
     {
-      'title': 'Submit Document',
-      'route': '/submit',
-      'icon': FontAwesomeIcons.fileArrowUp,
-    },
-    {
-      'title': 'Collaboration',
-      'route': '/chat',
-      'icon': FontAwesomeIcons.comments,
-    },
-    {
-      'title': 'Share Documents',
-      'route': '/share',
-      'icon': FontAwesomeIcons.shareNodes,
+      'title': 'New Document',
+      'route': '/documents',
+      'icon': FontAwesomeIcons.filePen,
     },
     {
       'title': 'File Explorer',

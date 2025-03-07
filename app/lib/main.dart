@@ -3,17 +3,12 @@ import 'package:provider/provider.dart';
 import 'models/app_state.dart';
 import 'pages/home_page.dart';
 import 'pages/menu_page.dart';
-import 'pages/review_page.dart';
 import 'pages/history_page.dart';
-import 'pages/submit_page.dart';
-import 'pages/chat_page.dart';
-import 'pages/share_page.dart';
 import 'pages/main_menu_page.dart';
 import 'pages/file_tree_page.dart';
-import 'components/layout/sidebar.dart';
 import 'components/layout/editor.dart';
-import 'components/layout/preview.dart';
-import 'components/layout/toolbar.dart';
+import 'theme/app_theme.dart';
+import 'theme/app_colors.dart';
 
 void main() {
   runApp(const MyApp());
@@ -27,9 +22,10 @@ class MyApp extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (context) => AppState(
         editor: EditorState(
-          currentFile: 'main.tex',
-          content: '\\documentclass{article}\n\\begin{document}\n\\title{LaTeX Editor Demo}\n\\author{Flutter App}\n\\maketitle\n\nThis is a sample LaTeX document.\n\n\\end{document}',
+          currentFile: '',
+          content: '',
           cursor: CursorPosition(line: 0, column: 0),
+          timestamp: DateTime.now().millisecondsSinceEpoch,
         ),
         preview: PreviewState(
           zoom: 0.92,
@@ -45,24 +41,12 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         title: 'LaTeX Editor',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.dark(
-            surface: const Color(0xFF2A2E34),
-            primary: const Color(0xFF4CAF50),
-            secondary: Colors.white,
-            onSurface: Colors.white,
-          ),
-          useMaterial3: true,
-        ),
+        theme: AppTheme.getDarkTheme(),
         home: const HomePage(),
         routes: {
           '/home': (context) => const HomePage(),
           '/menu': (context) => const MenuPage(),
-          '/review': (context) => const ReviewPage(),
           '/history': (context) => const HistoryPage(),
-          '/submit': (context) => const SubmitPage(),
-          '/chat': (context) => const ChatPage(),
-          '/share': (context) => const SharePage(),
           '/main-menu': (context) => const MainMenuPage(),
           '/file-tree': (context) => const FileTreePage(),
           '/documents': (context) => const DocumentPage(),
@@ -78,54 +62,39 @@ class DocumentPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Column(
-        children: [
-          Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-                tooltip: 'Back',
-              ),
-              const Expanded(child: Toolbar()),
-            ],
+      appBar: AppBar(
+        title: const Text('Text Editor'),
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            Navigator.of(context).pop();
+          },
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.save),
+            onPressed: () {
+              // Save document
+            },
           ),
-          Expanded(
-            child: Row(
-              children: [
-                const Sidebar(width: 250),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: const [
-                            Expanded(
-                              flex: 4,
-                              child: Editor(),
-                            ),
-                            VerticalDivider(
-                              width: 1,
-                              thickness: 1,
-                              color: Color(0xFF1E1E1E),
-                            ),
-                            Expanded(
-                              flex: 6,
-                              child: Preview(),
-                            ),
-                          ],
-                        ),
-                      ),
-                      _buildStatusBar(context),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          IconButton(
+            icon: const Icon(Icons.settings),
+            onPressed: () {
+              // Show settings
+            },
           ),
         ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Editor(),
+            ),
+            _buildStatusBar(context),
+          ],
+        ),
       ),
     );
   }
@@ -135,7 +104,7 @@ class DocumentPage extends StatelessWidget {
     
     return Container(
       height: 24,
-      color: const Color(0xFF1E1E1E),
+      color: AppColors.surfaceDark,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
@@ -147,10 +116,10 @@ class DocumentPage extends StatelessWidget {
                     : 'Ready',
             style: TextStyle(
               color: appState.compilation.status == 'error'
-                  ? Colors.red
+                  ? AppColors.error
                   : appState.compilation.status == 'compiling'
-                      ? Colors.orange
-                      : Colors.green,
+                      ? AppColors.warning
+                      : AppColors.success,
               fontSize: 12,
             ),
           ),
@@ -158,7 +127,7 @@ class DocumentPage extends StatelessWidget {
           Text(
             '${appState.preview.page}/${appState.preview.totalPages}',
             style: const TextStyle(
-              color: Color(0xFF808080),
+              color: AppColors.textSecondary,
               fontSize: 12,
             ),
           ),
@@ -166,7 +135,7 @@ class DocumentPage extends StatelessWidget {
           Text(
             '${(appState.preview.zoom * 100).round()}%',
             style: const TextStyle(
-              color: Color(0xFF808080),
+              color: AppColors.textSecondary,
               fontSize: 12,
             ),
           ),

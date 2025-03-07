@@ -91,53 +91,9 @@ class _HistoryPageState extends State<HistoryPage> {
             ),
             child: Row(
               children: [
-                Expanded(
-                  child: DropdownButtonFormField<DocumentVersion>(
-                    decoration: const InputDecoration(
-                      labelText: 'Version A',
-                      border: OutlineInputBorder(),
-                      contentPadding:
-                          EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    ),
-                    value: _selectedVersionA,
-                    items: _versions.map((version) {
-                      return DropdownMenuItem<DocumentVersion>(
-                        value: version,
-                        child: Text('${version.id} (${version.author})'),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedVersionA = value;
-                        _showDiff = false;
-                      });
-                    },
-                  ),
-                ),
+                _buildVersionDropdown('Version A', _selectedVersionA, _handleVersionSelection),
                 const SizedBox(width: 16),
-                Expanded(
-                  child: DropdownButtonFormField<DocumentVersion>(
-                    decoration: const InputDecoration(
-                      labelText: 'Version B',
-                      border: OutlineInputBorder(),
-                      contentPadding:
-                          EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    ),
-                    value: _selectedVersionB,
-                    items: _versions.map((version) {
-                      return DropdownMenuItem<DocumentVersion>(
-                        value: version,
-                        child: Text('${version.id} (${version.author})'),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedVersionB = value;
-                        _showDiff = false;
-                      });
-                    },
-                  ),
-                ),
+                _buildVersionDropdown('Version B', _selectedVersionB, _handleVersionSelection),
                 const SizedBox(width: 16),
                 ElevatedButton.icon(
                   icon: const Icon(Icons.compare_arrows),
@@ -190,29 +146,7 @@ class _HistoryPageState extends State<HistoryPage> {
                                 version: version,
                                 isSelected: isSelected,
                                 onTap: () {
-                                  if (_selectedVersionA == version) {
-                                    setState(() {
-                                      _selectedVersionA = null;
-                                    });
-                                  } else if (_selectedVersionB == version) {
-                                    setState(() {
-                                      _selectedVersionB = null;
-                                    });
-                                  } else if (_selectedVersionA == null) {
-                                    setState(() {
-                                      _selectedVersionA = version;
-                                    });
-                                  } else if (_selectedVersionB == null) {
-                                    setState(() {
-                                      _selectedVersionB = version;
-                                    });
-                                  } else {
-                                    // Both are already selected, replace the first one
-                                    setState(() {
-                                      _selectedVersionA = version;
-                                    });
-                                  }
-                                  _showDiff = false;
+                                  _handleVersionSelection(version);
                                 },
                               );
                             },
@@ -476,6 +410,44 @@ class _HistoryPageState extends State<HistoryPage> {
         ],
       ),
     );
+  }
+
+  Widget _buildVersionDropdown(String label, DocumentVersion? selectedVersion, ValueChanged<DocumentVersion?> onChanged) {
+    return Expanded(
+      child: DropdownButtonFormField<DocumentVersion>(
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        ),
+        value: selectedVersion,
+        items: _versions.map((version) {
+          return DropdownMenuItem<DocumentVersion>(
+            value: version,
+            child: Text('${version.id} (${version.author})'),
+          );
+        }).toList(),
+        onChanged: onChanged,
+      ),
+    );
+  }
+
+  void _handleVersionSelection(DocumentVersion? version) {
+    if (version == null) return;
+    setState(() {
+      if (_selectedVersionA == version) {
+        _selectedVersionA = null;
+      } else if (_selectedVersionB == version) {
+        _selectedVersionB = null;
+      } else if (_selectedVersionA == null) {
+        _selectedVersionA = version;
+      } else if (_selectedVersionB == null) {
+        _selectedVersionB = version;
+      } else {
+        _selectedVersionA = version;
+      }
+      _showDiff = false;
+    });
   }
 }
 

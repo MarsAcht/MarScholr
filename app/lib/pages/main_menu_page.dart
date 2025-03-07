@@ -9,6 +9,7 @@ class MainMenuPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('LaTeX Editor'),
+        centerTitle: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
@@ -96,28 +97,28 @@ class MainMenuPage extends StatelessWidget {
                       'Research Paper',
                       'Last edited 2 hours ago',
                       Colors.blue,
-                      '/review',
+                      '/documents',
                     ),
                     _buildRecentDocumentCard(
                       context,
                       'Thesis Draft',
                       'Last edited yesterday',
                       Colors.green,
-                      '/review',
+                      '/documents',
                     ),
                     _buildRecentDocumentCard(
                       context,
                       'Project Proposal',
                       'Last edited 3 days ago',
                       Colors.orange,
-                      '/review',
+                      '/documents',
                     ),
                     _buildRecentDocumentCard(
                       context,
                       'Literature Review',
                       'Last edited 1 week ago',
                       Colors.purple,
-                      '/review',
+                      '/documents',
                     ),
                   ],
                 ),
@@ -151,7 +152,7 @@ class MainMenuPage extends StatelessWidget {
                       'Upload',
                       Icons.file_upload_outlined,
                       Colors.blue,
-                      '/submit',
+                      '/documents',
                     ),
                   ),
                 ],
@@ -172,10 +173,10 @@ class MainMenuPage extends StatelessWidget {
                   Expanded(
                     child: _buildQuickActionCard(
                       context,
-                      'Shared with Me',
-                      Icons.folder_shared_outlined,
+                      'File Explorer',
+                      Icons.folder_outlined,
                       Colors.purple,
-                      '/share',
+                      '/file-tree',
                     ),
                   ),
                 ],
@@ -193,14 +194,6 @@ class MainMenuPage extends StatelessWidget {
               const SizedBox(height: 16),
               _buildFeatureCard(
                 context,
-                'Real-time Collaboration',
-                'Work together with your team in real-time',
-                FontAwesomeIcons.userGroup,
-                '/chat',
-              ),
-              const SizedBox(height: 12),
-              _buildFeatureCard(
-                context,
                 'Version History',
                 'Track changes and revert to previous versions',
                 FontAwesomeIcons.clockRotateLeft,
@@ -213,14 +206,6 @@ class MainMenuPage extends StatelessWidget {
                 'Organize your project files and assets',
                 FontAwesomeIcons.folderTree,
                 '/file-tree',
-              ),
-              const SizedBox(height: 12),
-              _buildFeatureCard(
-                context,
-                'Export Options',
-                'Export to PDF, HTML, and other formats',
-                FontAwesomeIcons.fileExport,
-                '/menu',
               ),
             ],
           ),

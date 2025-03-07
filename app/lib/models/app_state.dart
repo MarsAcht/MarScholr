@@ -26,12 +26,14 @@ class EditorState {
   String content;
   CursorPosition cursor;
   TextSelection? selection;
+  int timestamp;
 
   EditorState({
     required this.currentFile,
     required this.content,
     required this.cursor,
     this.selection,
+    this.timestamp = 0,
   });
 
   EditorState copyWith({
@@ -39,12 +41,14 @@ class EditorState {
     String? content,
     CursorPosition? cursor,
     TextSelection? selection,
+    int? timestamp,
   }) {
     return EditorState(
       currentFile: currentFile ?? this.currentFile,
       content: content ?? this.content,
       cursor: cursor ?? this.cursor,
       selection: selection ?? this.selection,
+      timestamp: timestamp ?? this.timestamp,
     );
   }
 }

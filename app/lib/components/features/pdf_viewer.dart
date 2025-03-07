@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/app_state.dart';
+import '../../theme/app_colors.dart';
 
 class PdfViewer extends StatefulWidget {
   final String? pdfPath;
@@ -51,7 +52,7 @@ class _PdfViewerState extends State<PdfViewer> {
     if (_isLoading || appState.preview.loading) {
       return const Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF4CAF50)),
+          valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
         ),
       );
     }
@@ -69,13 +70,13 @@ class _PdfViewerState extends State<PdfViewer> {
               Icon(
                 Icons.picture_as_pdf,
                 size: 64,
-                color: Colors.white.withValues(alpha: 0.5),
+                color: AppColors.onSurface.withValues(alpha: 0.5),
               ),
               const SizedBox(height: 16),
               Text(
                 'PDF Preview',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.7),
+                  color: AppColors.onSurface.withValues(alpha: 0.7),
                   fontSize: 18,
                 ),
               ),
@@ -83,7 +84,7 @@ class _PdfViewerState extends State<PdfViewer> {
               Text(
                 'Page ${appState.preview.page}/${appState.preview.totalPages}',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.5),
+                  color: AppColors.onSurface.withValues(alpha: 0.5),
                 ),
               ),
             ],
@@ -103,7 +104,7 @@ class _PdfViewerState extends State<PdfViewer> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           IconButton(
-            icon: const Icon(Icons.navigate_before, color: Colors.white),
+            icon: const Icon(Icons.navigate_before, color: AppColors.onSurface),
             onPressed: appState.preview.page > 1
                 ? () {
                     final newPage = appState.preview.page - 1;
@@ -115,16 +116,16 @@ class _PdfViewerState extends State<PdfViewer> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.black54,
+              color: AppColors.overlay,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
               '${appState.preview.page}/${appState.preview.totalPages}',
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: AppColors.onSurface),
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.navigate_next, color: Colors.white),
+            icon: const Icon(Icons.navigate_next, color: AppColors.onSurface),
             onPressed: appState.preview.page < appState.preview.totalPages
                 ? () {
                     final newPage = appState.preview.page + 1;

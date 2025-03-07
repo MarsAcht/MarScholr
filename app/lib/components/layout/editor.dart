@@ -48,55 +48,6 @@ class _EditorState extends State<Editor> {
     
     return Column(
       children: [
-        // File info and actions bar
-        if (appState.currentDocument != null && appState.currentTexFile != null)
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Editing: ${appState.currentTexFile}',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                      fontWeight: FontWeight.bold,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (_contentChanged)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8.0),
-                    child: Text(
-                      '• Modified',
-                      style: TextStyle(
-                        color: Colors.amber,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ),
-                IconButton(
-                  icon: const Icon(Icons.save),
-                  tooltip: 'Save',
-                  onPressed: () async {
-                    await appState.updateCurrentFileContent(_textController.text);
-                    setState(() {
-                      _contentChanged = false;
-                    });
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('File saved'),
-                          duration: Duration(seconds: 1),
-                        ),
-                      );
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-        
         // Main editor/preview area
         Expanded(
           child: Row(

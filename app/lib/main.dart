@@ -86,121 +86,114 @@ class DocumentPage extends StatelessWidget {
     
     return Scaffold(
       appBar: AppBar(
-        title: Text(document?.title ?? 'Text Editor'),
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            Navigator.of(context).pop();
-          },
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.save),
-            onPressed: () async {
-              // Save document
-              final currentContent = appState.editor.content;
-              if (appState.currentTexFile != null) {
-                await appState.updateCurrentFileContent(currentContent);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Document saved'),
-                    duration: Duration(seconds: 1),
+        title: null,
+        automaticallyImplyLeading: false,
+        flexibleSpace: Container(
+          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Back',
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+              ),
+              if (document != null && appState.currentTexFile != null)
+                Expanded(
+                  child: Text(
+                    'File: ${appState.currentTexFile}',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                    ),
                   ),
-                );
-              }
-            },
+                ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  appState.compilation.status == 'compiling'
+                      ? 'Compiling...'
+                      : appState.compilation.status == 'error'
+                          ? 'Error'
+                          : 'Ready',
+                  style: TextStyle(
+                    color: appState.compilation.status == 'error'
+                        ? AppColors.error
+                        : appState.compilation.status == 'compiling'
+                            ? AppColors.warning
+                            : AppColors.success,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              Text(
+                '${appState.preview.page}/${appState.preview.totalPages}',
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${(appState.preview.zoom * 100).round()}%',
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (document != null)
+                PopupMenuButton<String>(
+                  icon: const Icon(Icons.file_open),
+                  tooltip: 'Open file',
+                  onSelected: (fileName) async {
+                    await appState.setCurrentDocument(document.id, texFile: fileName);
+                  },
+                  itemBuilder: (context) => document.files.map((file) {
+                    return PopupMenuItem<String>(
+                      value: file.name,
+                      child: Text(file.name),
+                    );
+                  }).toList(),
+                ),
+              IconButton(
+                icon: const Icon(Icons.save),
+                tooltip: 'Save document',
+                onPressed: () async {
+                  // Save document
+                  final currentContent = appState.editor.content;
+                  if (appState.currentTexFile != null) {
+                    await appState.updateCurrentFileContent(currentContent);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Document saved'),
+                        duration: Duration(seconds: 1),
+                      ),
+                    );
+                  }
+                },
+              ),
+              IconButton(
+                icon: const Icon(Icons.settings),
+                tooltip: 'Settings',
+                onPressed: () {
+                  // Show settings
+                },
+              ),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () {
-              // Show settings
-            },
-          ),
-        ],
+        ),
       ),
       body: SafeArea(
         child: Column(
           children: [
-            if (document != null && appState.currentTexFile != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Row(
-                  children: [
-                    Text(
-                      'File: ${appState.currentTexFile}',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                      ),
-                    ),
-                    const Spacer(),
-                    PopupMenuButton<String>(
-                      icon: const Icon(Icons.file_open),
-                      tooltip: 'Open file',
-                      onSelected: (fileName) async {
-                        await appState.setCurrentDocument(document.id, texFile: fileName);
-                      },
-                      itemBuilder: (context) => document.files.map((file) {
-                        return PopupMenuItem<String>(
-                          value: file.name,
-                          child: Text(file.name),
-                        );
-                      }).toList(),
-                    ),
-                  ],
-                ),
-              ),
             Expanded(
               child: const Editor(),
             ),
-            _buildStatusBar(context),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildStatusBar(BuildContext context) {
-    final appState = Provider.of<AppState>(context);
-    
-    return Container(
-      height: 24,
-      color: AppColors.surfaceDark,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          Text(
-            appState.compilation.status == 'compiling'
-                ? 'Compiling...'
-                : appState.compilation.status == 'error'
-                    ? 'Error'
-                    : 'Ready',
-            style: TextStyle(
-              color: appState.compilation.status == 'error'
-                  ? AppColors.error
-                  : appState.compilation.status == 'compiling'
-                      ? AppColors.warning
-                      : AppColors.success,
-              fontSize: 12,
-            ),
-          ),
-          const Spacer(),
-          Text(
-            '${appState.preview.page}/${appState.preview.totalPages}',
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Text(
-            '${(appState.preview.zoom * 100).round()}%',
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-            ),
-          ),
-        ],
       ),
     );
   }

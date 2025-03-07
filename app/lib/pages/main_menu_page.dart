@@ -213,10 +213,10 @@ class MainMenuPage extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
-          Navigator.pushNamed(context, '/documents');
+          Navigator.pushNamed(context, '/projects');
         },
-        icon: const Icon(Icons.add),
-        label: const Text('New Document'),
+        icon: const Icon(Icons.folder),
+        label: const Text('Projects'),
       ),
     );
   }

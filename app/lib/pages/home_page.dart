@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../models/app_state.dart';
+import '../models/document.dart';
+import '../models/project.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -83,11 +87,11 @@ class _HomePageState extends State<HomePage> {
             ),
             ListTile(
               leading: const Icon(Icons.description),
-              title: const Text('Documents'),
+              title: const Text('Projects'),
               selected: _selectedIndex == 1,
               onTap: () {
                 _selectDrawerItem(1);
-                Navigator.pushNamed(context, '/documents');
+                Navigator.pushNamed(context, '/projects');
               },
             ),
             ListTile(
@@ -130,7 +134,7 @@ class _HomePageState extends State<HomePage> {
       body: _buildBody(),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          Navigator.pushNamed(context, '/documents');
+          Navigator.pushNamed(context, '/documents/edit');
         },
         child: const Icon(Icons.add),
       ),
@@ -146,8 +150,8 @@ class _HomePageState extends State<HomePage> {
           switch (index) {
             case 0: // Home
               break;
-            case 1: // Documents
-              Navigator.pushNamed(context, '/documents');
+            case 1: // Projects
+              Navigator.pushNamed(context, '/projects');
               break;
             case 2: // Menu
               Navigator.pushNamed(context, '/menu');
@@ -162,7 +166,7 @@ class _HomePageState extends State<HomePage> {
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.description),
-            label: 'Documents',
+            label: 'Projects',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.menu),
@@ -186,6 +190,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildBody() {
+    final appState = Provider.of<AppState>(context);
+    
     return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -211,23 +217,29 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(width: 16),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Welcome back, John!',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            'You have 3 pending tasks',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                            ),
-                          ),
-                        ],
+                      child: FutureBuilder<List<Document>>(
+                        future: appState.getRecentDocuments(),
+                        builder: (context, snapshot) {
+                          final recentCount = snapshot.hasData ? snapshot.data!.length : 0;
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Welcome back, John!',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                'You have $recentCount recent documents',
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                ),
+                              ),
+                            ],
+                          );
+                        }
                       ),
                     ),
                     IconButton(
@@ -246,12 +258,18 @@ class _HomePageState extends State<HomePage> {
             Row(
               children: [
                 Expanded(
-                  child: _buildStatCard(
-                    context,
-                    'Documents',
-                    '12',
-                    Icons.description,
-                    Colors.blue,
+                  child: FutureBuilder<Map<String, int>>(
+                    future: appState.getDocumentStats(),
+                    builder: (context, snapshot) {
+                      final total = snapshot.hasData ? snapshot.data!['total'] : 0;
+                      return _buildStatCard(
+                        context,
+                        'Documents',
+                        total.toString(),
+                        Icons.description,
+                        Colors.blue,
+                      );
+                    }
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -268,12 +286,12 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 24),
             
-            // Recent documents section
+            // Recent projects section
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  'Recent Documents',
+                  'Recent Projects',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -281,30 +299,59 @@ class _HomePageState extends State<HomePage> {
                 ),
                 TextButton(
                   onPressed: () {
-                    Navigator.pushNamed(context, '/documents');
+                    Navigator.pushNamed(context, '/projects');
                   },
                   child: const Text('View All'),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            _buildDocumentItem(
-              context,
-              'Research Paper',
-              'Last edited 2 hours ago',
-              Colors.blue,
-            ),
-            _buildDocumentItem(
-              context,
-              'Thesis Draft',
-              'Last edited yesterday',
-              Colors.green,
-            ),
-            _buildDocumentItem(
-              context,
-              'Project Proposal',
-              'Last edited 3 days ago',
-              Colors.orange,
+            FutureBuilder<List<Project>>(
+              future: appState.getAllProjects(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(
+                    child: SizedBox(
+                      height: 180,
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  );
+                } else if (snapshot.hasError || !snapshot.hasData) {
+                  return Center(
+                    child: SizedBox(
+                      height: 180,
+                      child: Text('No recent projects found'),
+                    ),
+                  );
+                } else {
+                  final projects = snapshot.data!.take(3).toList();
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: projects.length,
+                    itemBuilder: (context, index) {
+                      final project = projects[index];
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          title: Text(project.title),
+                          subtitle: Text(
+                            '${project.documents.length} document${project.documents.length != 1 ? 's' : ''} • ${project.lastEditedString}',
+                          ),
+                          leading: CircleAvatar(
+                            backgroundColor: project.color.withOpacity(0.2),
+                            child: Icon(Icons.folder, color: project.color),
+                          ),
+                          onTap: () async {
+                            await appState.setCurrentProject(project.id);
+                            Navigator.pushNamed(context, '/documents/edit');
+                          },
+                        ),
+                      );
+                    },
+                  );
+                }
+              },
             ),
           ],
         ),
@@ -315,27 +362,44 @@ class _HomePageState extends State<HomePage> {
   Widget _buildStatCard(
       BuildContext context, String title, String value, IconData icon, Color color) {
     return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: color.withOpacity(0.3),
+          width: 1,
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            Icon(
-              icon,
-              color: color,
-              size: 28,
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: color,
+                size: 28,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             Text(
               title,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -344,28 +408,108 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildDocumentItem(
-      BuildContext context, String title, String subtitle, Color color) {
+  Widget _buildDocumentItem(BuildContext context, Document document) {
+    final appState = Provider.of<AppState>(context, listen: false);
+    
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.1),
+          backgroundColor: document.color.withValues(alpha: 0.2),
           child: Icon(
             Icons.description,
-            color: color,
+            color: document.color,
           ),
         ),
-        title: Text(title),
-        subtitle: Text(subtitle),
+        title: Text(
+          document.title,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 4),
+            Text(
+              document.lastEditedString,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              document.description,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
         trailing: IconButton(
-          icon: const Icon(Icons.more_vert),
+          icon: Icon(
+            Icons.more_vert,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+          ),
           onPressed: () {
-            // Show document options
+            showModalBottomSheet(
+              context: context,
+              builder: (context) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.edit),
+                    title: const Text('Edit'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      appState.setCurrentDocument(document.id);
+                      Navigator.pushNamed(context, '/documents/edit');
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.share),
+                    title: const Text('Share'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Sharing ${document.title}...'),
+                          duration: const Duration(seconds: 1),
+                        ),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.delete),
+                    title: const Text('Delete'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('${document.title} deleted'),
+                          duration: const Duration(seconds: 1),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            );
           },
         ),
-        onTap: () {
-          Navigator.pushNamed(context, '/documents');
+        onTap: () async {
+          await appState.setCurrentDocument(document.id);
+          // Always open main.tex initially
+          Navigator.pushNamed(context, '/documents/edit');
         },
       ),
     );

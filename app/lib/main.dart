@@ -1,16 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 import 'models/app_state.dart';
 import 'pages/home_page.dart';
 import 'pages/menu_page.dart';
 import 'pages/history_page.dart';
 import 'pages/main_menu_page.dart';
 import 'pages/file_tree_page.dart';
+import 'pages/project_page.dart';
 import 'components/layout/editor.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_colors.dart';
+import 'widgets/file_explorer.dart';
 
-void main() {
+// Ensure plugins are initialized before app starts
+Future<void> main() async {
+  // This is required to initialize Flutter binding before using platform channels
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Pre-warm path_provider to avoid MissingPluginException
+  if (!kIsWeb) {
+    try {
+      await getApplicationDocumentsDirectory();
+      print("Path provider initialized successfully");
+    } catch (e) {
+      print("Failed to initialize path_provider: $e");
+    }
+  } else {
+    print("Running on web platform - file system access is limited");
+  }
+  
   runApp(const MyApp());
 }
 
@@ -49,7 +70,8 @@ class MyApp extends StatelessWidget {
           '/history': (context) => const HistoryPage(),
           '/main-menu': (context) => const MainMenuPage(),
           '/file-tree': (context) => const FileTreePage(),
-          '/documents': (context) => const DocumentPage(),
+          '/projects': (context) => const ProjectPage(),
+          '/documents/edit': (context) => const DocumentPage(),
         },
       ),
     );
@@ -61,9 +83,12 @@ class DocumentPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appState = Provider.of<AppState>(context);
+    final document = appState.currentDocument;
+    
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Text Editor'),
+        title: Text(document?.title ?? 'Text Editor'),
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -74,8 +99,18 @@ class DocumentPage extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.save),
-            onPressed: () {
+            onPressed: () async {
               // Save document
+              final currentContent = appState.editor.content;
+              if (appState.currentTexFile != null) {
+                await appState.updateCurrentFileContent(currentContent);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Document saved'),
+                    duration: Duration(seconds: 1),
+                  ),
+                );
+              }
             },
           ),
           IconButton(
@@ -89,8 +124,36 @@ class DocumentPage extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
+            if (document != null && appState.currentTexFile != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  children: [
+                    Text(
+                      'File: ${appState.currentTexFile}',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                      ),
+                    ),
+                    const Spacer(),
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.file_open),
+                      tooltip: 'Open file',
+                      onSelected: (fileName) async {
+                        await appState.setCurrentDocument(document.id, texFile: fileName);
+                      },
+                      itemBuilder: (context) => document.files.map((file) {
+                        return PopupMenuItem<String>(
+                          value: file.name,
+                          child: Text(file.name),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+              ),
             Expanded(
-              child: Editor(),
+              child: const Editor(),
             ),
             _buildStatusBar(context),
           ],

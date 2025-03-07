@@ -2,10 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../models/project.dart';
+import '../widgets/path_selector.dart';
+import 'editor_page.dart';
+import '../services/file_system_service.dart';
 
-class ProjectPage extends StatelessWidget {
+class ProjectPage extends StatefulWidget {
   const ProjectPage({super.key});
 
+  @override
+  State<ProjectPage> createState() => _ProjectPageState();
+}
+
+class _ProjectPageState extends State<ProjectPage> {
+  bool _showPathSelector = false;
+  
   @override
   Widget build(BuildContext context) {
     final appState = Provider.of<AppState>(context);
@@ -16,62 +26,117 @@ class ProjectPage extends StatelessWidget {
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.search),
+            icon: const Icon(Icons.folder_open),
+            tooltip: 'Set Projects Directory',
             onPressed: () {
-              // Show search dialog
+              setState(() {
+                _showPathSelector = true;
+              });
             },
           ),
         ],
       ),
-      body: FutureBuilder<List<Project>>(
-        future: appState.getAllProjects(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
-          } else if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                  const SizedBox(height: 16),
-                  Text('Error loading projects: ${snapshot.error}'),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () {
-                      // Force refresh
-                      (context as Element).markNeedsBuild();
-                    },
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            );
-          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(
-              child: Text('No projects available'),
-            );
-          } else {
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: snapshot.data!.length,
-              itemBuilder: (context, index) {
-                final project = snapshot.data![index];
-                return _buildProjectCard(context, project, appState);
+      body: _showPathSelector 
+          ? _buildPathSelector()
+          : _buildProjectsList(appState),
+      floatingActionButton: _showPathSelector 
+          ? null
+          : FloatingActionButton(
+              onPressed: () {
+                // If using file system, ensure there's a root directory first
+                if (appState.usingFileSystem) {
+                  _showCreateLocalProjectDialog(context, appState);
+                } else {
+                  _showCreateProjectDialog(context, appState);
+                }
               },
-            );
-          }
-        },
+              child: const Icon(Icons.add),
+            ),
+    );
+  }
+  
+  Widget _buildPathSelector() {
+    return Center(
+      child: Card(
+        margin: const EdgeInsets.all(16),
+        child: PathSelector(
+          onPathSelected: (path) {
+            final appState = Provider.of<AppState>(context, listen: false);
+            appState.setProjectsRootPath(path);
+            setState(() {
+              _showPathSelector = false;
+            });
+          },
+          onCancel: () {
+            setState(() {
+              _showPathSelector = false;
+            });
+          },
+        ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          // Create a new project
-          _showCreateProjectDialog(context, appState);
-        },
-        child: const Icon(Icons.add),
-      ),
+    );
+  }
+
+  Widget _buildProjectsList(AppState appState) {
+    return FutureBuilder<List<Project>>(
+      future: appState.getAllProjects(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        } else if (snapshot.hasError) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                const SizedBox(height: 16),
+                Text('Error loading projects: ${snapshot.error}'),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () {
+                    // Force refresh
+                    setState(() {});
+                  },
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          );
+        } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.folder_off, size: 64, color: Colors.grey),
+                const SizedBox(height: 16),
+                const Text('No projects available'),
+                const SizedBox(height: 24),
+                if (appState.usingFileSystem)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.folder_open),
+                    label: const Text('Change Projects Directory'),
+                    onPressed: () {
+                      setState(() {
+                        _showPathSelector = true;
+                      });
+                    },
+                  ),
+              ],
+            ),
+          );
+        } else {
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: snapshot.data!.length,
+            itemBuilder: (context, index) {
+              final project = snapshot.data![index];
+              return _buildProjectCard(context, project, appState);
+            },
+          );
+        }
+      },
     );
   }
 
@@ -96,12 +161,13 @@ class ProjectPage extends StatelessWidget {
               children: [
                 Text('${project.documents.length} document${project.documents.length != 1 ? 's' : ''}'),
                 const SizedBox(width: 8),
-                IconButton(
-                  icon: const Icon(Icons.edit),
-                  onPressed: () {
-                    // Show edit project dialog
-                  },
-                ),
+                if (!appState.usingFileSystem)
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    onPressed: () {
+                      // Implement edit project dialog in the future
+                    },
+                  ),
                 IconButton(
                   icon: const Icon(Icons.delete),
                   onPressed: () {
@@ -111,45 +177,18 @@ class ProjectPage extends StatelessWidget {
               ],
             ),
             onTap: () async {
-              await appState.setCurrentProject(project.id);
-              Navigator.pushNamed(context, '/documents/edit');
+              await appState.setCurrentProject(project);
+              
+              if (context.mounted) {
+                // Navigate to the new editor page
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => EditorPage(project: project),
+                  ),
+                );
+              }
             },
           ),
-          if (project.documents.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Documents in this project:',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  ...project.documents.take(3).map((doc) => ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.description, size: 20),
-                    title: Text(doc.title),
-                    onTap: () async {
-                      await appState.setCurrentProject(project.id);
-                      await appState.setCurrentDocument(doc.id);
-                      Navigator.pushNamed(context, '/documents/edit');
-                    },
-                  )).toList(),
-                  if (project.documents.length > 3)
-                    Align(
-                      alignment: Alignment.center,
-                      child: TextButton(
-                        onPressed: () async {
-                          await appState.setCurrentProject(project.id);
-                          Navigator.pushNamed(context, '/projects');
-                        },
-                        child: Text('See all ${project.documents.length} documents'),
-                      ),
-                    ),
-                ],
-              ),
-            ),
           const SizedBox(height: 8),
         ],
       ),
@@ -211,6 +250,91 @@ class ProjectPage extends StatelessWidget {
     );
   }
 
+  void _showCreateLocalProjectDialog(BuildContext context, AppState appState) async {
+    final titleController = TextEditingController();
+    
+    // Get the root directory path - directly access using FileSystemService
+    final fileSystemService = FileSystemService();
+    final rootPath = await fileSystemService.getProjectsRootPath();
+    
+    if (rootPath == null) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please select a projects directory first'),
+          ),
+        );
+        setState(() {
+          _showPathSelector = true;
+        });
+      }
+      return;
+    }
+
+    if (context.mounted) {
+      showDialog(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: const Text('Create New Project'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleController,
+                  decoration: const InputDecoration(
+                    labelText: 'Project Name',
+                    hintText: 'Enter project name',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text('Project will be created in:\n$rootPath',
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  if (titleController.text.isNotEmpty) {
+                    // Use FileSystemService to create the project
+                    final fileSystemService = FileSystemService();
+                    final project = await fileSystemService.createProject(
+                      titleController.text, 
+                      rootPath,
+                    );
+                    
+                    if (project != null) {
+                      // Refresh the project list
+                      setState(() {});
+                    } else {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Failed to create project or project already exists'),
+                          ),
+                        );
+                      }
+                    }
+                    
+                    Navigator.of(context).pop();
+                  }
+                },
+                child: const Text('Create'),
+              ),
+            ],
+          );
+        },
+      );
+    }
+  }
+
   void _showDeleteConfirmationDialog(BuildContext context, Project project, AppState appState) {
     showDialog(
       context: context,
@@ -218,8 +342,11 @@ class ProjectPage extends StatelessWidget {
         return AlertDialog(
           title: const Text('Delete Project'),
           content: Text(
-            'Are you sure you want to delete "${project.title}"? '
-            'This will remove all documents associated with this project.',
+            appState.usingFileSystem
+                ? 'Are you sure you want to remove "${project.title}" from the project list? '
+                  'The actual files will not be deleted.'
+                : 'Are you sure you want to delete "${project.title}"? '
+                  'This will remove all documents associated with this project.',
           ),
           actions: [
             TextButton(
@@ -231,10 +358,19 @@ class ProjectPage extends StatelessWidget {
             TextButton(
               style: TextButton.styleFrom(foregroundColor: Colors.red),
               onPressed: () async {
-                await appState.deleteProject(project.id);
+                if (appState.usingFileSystem) {
+                  // Display a message that this feature is not implemented yet
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Remove from list not implemented yet'),
+                    ),
+                  );
+                } else {
+                  await appState.deleteProject(project.id);
+                }
                 Navigator.of(context).pop();
               },
-              child: const Text('Delete'),
+              child: appState.usingFileSystem ? const Text('Remove') : const Text('Delete'),
             ),
           ],
         );

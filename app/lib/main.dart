@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'models/app_state.dart';
@@ -12,7 +11,6 @@ import 'pages/project_page.dart';
 import 'components/layout/editor.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_colors.dart';
-import 'widgets/file_explorer.dart';
 
 // Ensure plugins are initialized before app starts
 Future<void> main() async {

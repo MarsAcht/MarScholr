@@ -41,7 +41,7 @@ class MainMenuPage extends StatelessWidget {
                         radius: 30,
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         child: const Text(
-                          'JD',
+                          'ML',
                           style: TextStyle(
                             fontSize: 20,
                             color: Colors.white,
@@ -54,7 +54,7 @@ class MainMenuPage extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Welcome back, John!',
+                              'Welcome back, Michael!',
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,

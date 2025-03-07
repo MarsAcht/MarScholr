@@ -46,7 +46,7 @@ class _HomePageState extends State<HomePage> {
             radius: 16,
             backgroundColor: Theme.of(context).colorScheme.primary,
             child: const Text(
-              'JD',
+              'M8',
               style: TextStyle(
                 fontSize: 12,
                 color: Colors.white,
@@ -61,12 +61,12 @@ class _HomePageState extends State<HomePage> {
           padding: EdgeInsets.zero,
           children: [
             UserAccountsDrawerHeader(
-              accountName: const Text('John Doe'),
-              accountEmail: const Text('john.doe@example.com'),
+              accountName: const Text('Michael Liu'),
+              accountEmail: const Text('michael.liu@example.com'),
               currentAccountPicture: CircleAvatar(
                 backgroundColor: Colors.white,
                 child: Text(
-                  'JD',
+                  'M8',
                   style: TextStyle(
                     fontSize: 24,
                     color: Theme.of(context).colorScheme.primary,
@@ -199,7 +199,7 @@ class _HomePageState extends State<HomePage> {
                       radius: 30,
                       backgroundColor: Theme.of(context).colorScheme.primary,
                       child: const Text(
-                        'JD',
+                        'M8',
                         style: TextStyle(
                           fontSize: 20,
                           color: Colors.white,
@@ -216,7 +216,7 @@ class _HomePageState extends State<HomePage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
-                                'Welcome back, John!',
+                                'Welcome back, Michael!',
                                 style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.bold,
@@ -334,7 +334,7 @@ class _HomePageState extends State<HomePage> {
                             child: Icon(Icons.folder, color: project.color),
                           ),
                           onTap: () async {
-                            await appState.setCurrentProject(project.id);
+                            await appState.setCurrentProject(project);
                             Navigator.pushNamed(context, '/documents/edit');
                           },
                         ),

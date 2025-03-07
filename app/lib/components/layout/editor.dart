@@ -14,6 +14,7 @@ class _EditorState extends State<Editor> {
   late TextEditingController _textController;
   // Default split ratio (0.5 means 50% editor, 50% PDF viewer)
   double _splitRatio = 0.5;
+  // 跟踪内容是否已被修改但尚未保存
   bool _contentChanged = false;
   
   @override
@@ -111,7 +112,7 @@ class _EditorState extends State<Editor> {
                         width: 2,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
@@ -142,7 +143,7 @@ class _EditorState extends State<Editor> {
               Text(
                 'Line: ${appState.editor.cursor.line + 1}, Column: ${appState.editor.cursor.column + 1}',
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                   fontSize: 12,
                 ),
               ),
@@ -152,7 +153,7 @@ class _EditorState extends State<Editor> {
                 style: TextStyle(
                   color: appState.compilation.status == 'error'
                       ? Colors.red
-                      : Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                      : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),

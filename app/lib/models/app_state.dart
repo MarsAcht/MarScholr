@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../services/document_service.dart';
 import '../services/project_service.dart';
+import '../services/file_system_service.dart';
 import 'document.dart';
 import 'project.dart';
+import 'package:path/path.dart' as path;
 
 class CursorPosition {
   final int line;
@@ -106,48 +108,66 @@ class CompilationState {
 }
 
 class AppState extends ChangeNotifier {
-  EditorState editor;
-  PreviewState preview;
-  CompilationState compilation;
-  bool isVisualEditor;
-  
-  // Document-related state
+  // 服务
   final DocumentService _documentService = DocumentService();
-  Document? currentDocument;
-  String? currentTexFile;
-  
-  // Project-related state
   final ProjectService _projectService = ProjectService();
-  Project? currentProject;
-
+  final FileSystemService _fileSystemService = FileSystemService();
+  
+  // 状态
+  EditorState _editor;
+  PreviewState _preview;
+  CompilationState _compilation;
+  Project? _currentProject;
+  Document? _currentDocument;
+  String? _currentTexFile;
+  bool _usingFileSystem = false;
+  
+  // Getters
+  EditorState get editor => _editor;
+  PreviewState get preview => _preview;
+  CompilationState get compilation => _compilation;
+  Project? get currentProject => _currentProject;
+  Document? get currentDocument => _currentDocument;
+  String? get currentTexFile => _currentTexFile;
+  bool get usingFileSystem => _usingFileSystem;
+  
   AppState({
-    required this.editor,
-    required this.preview,
-    required this.compilation,
-    this.isVisualEditor = false,
-    this.currentDocument,
-    this.currentTexFile,
-    this.currentProject,
-  });
-
-  void updateEditor(EditorState newEditor) {
-    editor = newEditor;
+    required EditorState editor,
+    required PreviewState preview,
+    required CompilationState compilation,
+    Project? currentProject,
+    Document? currentDocument,
+    String? currentTexFile,
+  }) : _editor = editor,
+       _preview = preview,
+       _compilation = compilation,
+       _currentProject = currentProject,
+       _currentDocument = currentDocument,
+       _currentTexFile = currentTexFile {
+    _initFileSystemState();
+  }
+  
+  // 初始化文件系统状态
+  Future<void> _initFileSystemState() async {
+    final rootPath = await _fileSystemService.getProjectsRootPath();
+    _usingFileSystem = rootPath != null && await _fileSystemService.pathExists(rootPath);
     notifyListeners();
   }
-
-  void updatePreview(PreviewState newPreview) {
-    preview = newPreview;
+  
+  // 设置项目根目录
+  Future<void> setProjectsRootPath(String path) async {
+    await _fileSystemService.setProjectsRootPath(path);
+    _usingFileSystem = await _fileSystemService.pathExists(path);
     notifyListeners();
   }
-
-  void updateCompilation(CompilationState newCompilation) {
-    compilation = newCompilation;
-    notifyListeners();
-  }
-
-  void toggleEditorMode() {
-    isVisualEditor = !isVisualEditor;
-    notifyListeners();
+  
+  // 获取所有项目
+  Future<List<Project>> getAllProjects() async {
+    if (_usingFileSystem) {
+      return _fileSystemService.getProjects();
+    } else {
+      return _projectService.getProjects();
+    }
   }
   
   // Document-related methods
@@ -164,25 +184,39 @@ class AppState extends ChangeNotifier {
   }
   
   Future<void> setCurrentDocument(String documentId, {String? texFile}) async {
-    currentDocument = await _documentService.getDocumentById(documentId);
+    if (_currentProject == null) return;
     
-    if (currentDocument != null) {
-      // Default to main.tex if no file specified
-      currentTexFile = texFile ?? currentDocument!.mainFile ?? 'main.tex';
+    Document? document;
+    
+    if (_usingFileSystem) {
+      // 在项目的文档列表中查找
+      for (var doc in _currentProject!.documents) {
+        if (doc.id == documentId) {
+          document = doc;
+          break;
+        }
+      }
+    } else {
+      // 使用服务查找
+      document = await _documentService.getDocumentById(documentId);
+    }
+    
+    if (document != null) {
+      _currentDocument = document;
       
-      // Find the content of the current file
-      final file = currentDocument!.files.firstWhere(
-        (file) => file.name == currentTexFile,
-        orElse: () => currentDocument!.files.first,
-      );
+      // 设置当前文件
+      if (texFile != null) {
+        _currentTexFile = texFile;
+      } else if (document.mainFile != null) {
+        _currentTexFile = document.mainFile;
+      } else if (document.files.isNotEmpty) {
+        _currentTexFile = document.files.first.name;
+      } else {
+        _currentTexFile = null;
+      }
       
-      // Update the editor state
-      editor = editor.copyWith(
-        currentFile: currentTexFile,
-        content: file.content,
-        cursor: CursorPosition(line: 0, column: 0),
-        timestamp: DateTime.now().millisecondsSinceEpoch,
-      );
+      // 更新编辑器内容
+      await _updateEditorContent();
       
       notifyListeners();
     }
@@ -201,17 +235,35 @@ class AppState extends ChangeNotifier {
   }
 
   // Method to update the current file content
-  Future<void> updateCurrentFileContent(String newContent) async {
-    if (currentDocument != null && currentTexFile != null) {
-      await _documentService.updateFile(
-        currentDocument!.id,
-        currentTexFile!,
-        newContent,
-      );
+  Future<bool> updateCurrentFileContent(String content) async {
+    if (_currentDocument == null || _currentTexFile == null) {
+      return false;
+    }
+    
+    if (_usingFileSystem) {
+      // 写入文件系统
+      final projectPath = _currentProject?.id;
+      if (projectPath == null) return false;
       
-      // Update the editor state to reflect the changes
-      editor = editor.copyWith(content: newContent);
+      final documentPath = _currentDocument!.id;
+      final filePath = '$documentPath/$_currentTexFile';
+      
+      final success = await _fileSystemService.writeFile(filePath, content);
+      if (success) {
+        _editor = _editor.copyWith(content: content);
+        notifyListeners();
+      }
+      return success;
+    } else {
+      // 更新内存中的文档
+      _editor = _editor.copyWith(content: content);
+      await _documentService.updateFile(
+        _currentDocument!.id, 
+        _currentTexFile!, 
+        content,
+      );
       notifyListeners();
+      return true;
     }
   }
   
@@ -226,45 +278,28 @@ class AppState extends ChangeNotifier {
   Future<void> deleteDocument(String documentId) async {
     await _documentService.deleteDocument(documentId);
     // If the deleted document is the current one, clear current document
-    if (currentDocument != null && currentDocument!.id == documentId) {
-      currentDocument = null;
-      currentTexFile = null;
+    if (_currentDocument != null && _currentDocument!.id == documentId) {
+      _currentDocument = null;
+      _currentTexFile = null;
     }
     notifyListeners();
   }
   
   // Project-related methods
-  Future<List<Project>> getAllProjects() async {
-    return await _projectService.getProjects();
-  }
-  
   Future<Project?> getProjectById(String id) async {
     return await _projectService.getProjectById(id);
   }
   
-  Future<void> setCurrentProject(String projectId) async {
-    currentProject = await _projectService.getProjectById(projectId);
-    
-    if (currentProject != null) {
-      // Find the main document or default to the first one
-      String? mainDocId = currentProject!.mainDocument;
-      
-      if (mainDocId == null && currentProject!.documents.isNotEmpty) {
-        mainDocId = currentProject!.documents.first.id;
-      }
-      
-      if (mainDocId != null) {
-        // Set the main document as current
-        await setCurrentDocument(mainDocId);
-      }
-      
-      notifyListeners();
-    }
+  Future<void> setCurrentProject(Project project) async {
+    _currentProject = project;
+    _currentDocument = null;
+    _currentTexFile = null;
+    notifyListeners();
   }
   
   Future<Project> createNewProject(String title, String description) async {
     final project = await _projectService.createProject(title, description);
-    currentProject = project;
+    _currentProject = project;
     notifyListeners();
     return project;
   }
@@ -272,10 +307,10 @@ class AppState extends ChangeNotifier {
   Future<void> deleteProject(String projectId) async {
     await _projectService.deleteProject(projectId);
     // If the deleted project is the current one, clear current project
-    if (currentProject != null && currentProject!.id == projectId) {
-      currentProject = null;
-      currentDocument = null;
-      currentTexFile = null;
+    if (_currentProject != null && _currentProject!.id == projectId) {
+      _currentProject = null;
+      _currentDocument = null;
+      _currentTexFile = null;
     }
     notifyListeners();
   }
@@ -283,8 +318,8 @@ class AppState extends ChangeNotifier {
   Future<void> addDocumentToProject(String projectId, Document document) async {
     await _projectService.addDocumentToProject(projectId, document);
     // If this is the current project, refresh it
-    if (currentProject != null && currentProject!.id == projectId) {
-      currentProject = await _projectService.getProjectById(projectId);
+    if (_currentProject != null && _currentProject!.id == projectId) {
+      _currentProject = await _projectService.getProjectById(projectId);
     }
     notifyListeners();
   }
@@ -292,9 +327,50 @@ class AppState extends ChangeNotifier {
   Future<void> setMainDocument(String projectId, String documentId) async {
     await _projectService.setMainDocument(projectId, documentId);
     // If this is the current project, refresh it
-    if (currentProject != null && currentProject!.id == projectId) {
-      currentProject = await _projectService.getProjectById(projectId);
+    if (_currentProject != null && _currentProject!.id == projectId) {
+      _currentProject = await _projectService.getProjectById(projectId);
     }
+    notifyListeners();
+  }
+  
+  // 更新编辑器内容
+  Future<void> _updateEditorContent() async {
+    if (_currentDocument == null || _currentTexFile == null) {
+      _editor = _editor.copyWith(content: '');
+      return;
+    }
+    
+    String content = '';
+    
+    // 查找文件内容
+    if (_usingFileSystem) {
+      // 从本地文件系统读取
+      final documentPath = _currentDocument!.id;
+      final filePath = path.join(documentPath, _currentTexFile!);
+      content = await _fileSystemService.readFile(filePath);
+    } else {
+      // 从内存中查找
+      for (var file in _currentDocument!.files) {
+        if (file.name == _currentTexFile) {
+          content = file.content;
+          break;
+        }
+      }
+    }
+    
+    _editor = _editor.copyWith(
+      currentFile: _currentTexFile,
+      content: content,
+      cursor: CursorPosition(line: 0, column: 0),
+      timestamp: DateTime.now().millisecondsSinceEpoch,
+    );
+    
+    notifyListeners();
+  }
+
+  // 添加 updateEditor 方法
+  void updateEditor(EditorState newEditor) {
+    _editor = newEditor;
     notifyListeners();
   }
 } 

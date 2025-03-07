@@ -194,14 +194,6 @@ class MainMenuPage extends StatelessWidget {
               const SizedBox(height: 16),
               _buildFeatureCard(
                 context,
-                'Version History',
-                'Track changes and revert to previous versions',
-                FontAwesomeIcons.clockRotateLeft,
-                '/history',
-              ),
-              const SizedBox(height: 12),
-              _buildFeatureCard(
-                context,
                 'File Management',
                 'Organize your project files and assets',
                 FontAwesomeIcons.folderTree,

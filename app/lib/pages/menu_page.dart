@@ -45,13 +45,13 @@ class MenuPage extends StatelessWidget {
                       context,
                       'Recent Document',
                       FontAwesomeIcons.fileLines,
-                      '/documents',
+                      '/documents/edit',
                     ),
                     _buildShortcutCard(
                       context,
                       'New Document',
                       FontAwesomeIcons.filePen,
-                      '/documents',
+                      '/documents/edit',
                     ),
                   ],
                 ),
@@ -88,21 +88,14 @@ class MenuPage extends StatelessWidget {
                           'Document Editor',
                           'Create and edit documents',
                           FontAwesomeIcons.fileLines,
-                          '/documents',
-                        ),
-                        _buildFeatureCard(
-                          context,
-                          'Version History',
-                          'View document history and changes',
-                          FontAwesomeIcons.clockRotateLeft,
-                          '/history',
+                          '/documents/edit',
                         ),
                         _buildFeatureCard(
                           context,
                           'New Document',
                           'Create a new document',
                           FontAwesomeIcons.filePen,
-                          '/documents',
+                          '/documents/edit',
                         ),
                         _buildFeatureCard(
                           context,
@@ -184,17 +177,12 @@ class MenuSearchDelegate extends SearchDelegate {
   final List<Map<String, dynamic>> menuItems = [
     {
       'title': 'Document Editor',
-      'route': '/documents',
+      'route': '/documents/edit',
       'icon': FontAwesomeIcons.fileLines,
     },
     {
-      'title': 'Version History',
-      'route': '/history',
-      'icon': FontAwesomeIcons.clockRotateLeft,
-    },
-    {
       'title': 'New Document',
-      'route': '/documents',
+      'route': '/documents/edit',
       'icon': FontAwesomeIcons.filePen,
     },
     {

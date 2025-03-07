@@ -6,7 +6,6 @@ import 'package:path_provider/path_provider.dart';
 import 'models/app_state.dart';
 import 'pages/home_page.dart';
 import 'pages/menu_page.dart';
-import 'pages/history_page.dart';
 import 'pages/main_menu_page.dart';
 import 'pages/file_tree_page.dart';
 import 'pages/project_page.dart';
@@ -67,7 +66,6 @@ class MyApp extends StatelessWidget {
         routes: {
           '/home': (context) => const HomePage(),
           '/menu': (context) => const MenuPage(),
-          '/history': (context) => const HistoryPage(),
           '/main-menu': (context) => const MainMenuPage(),
           '/file-tree': (context) => const FileTreePage(),
           '/projects': (context) => const ProjectPage(),

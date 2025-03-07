@@ -94,15 +94,6 @@ class _HomePageState extends State<HomePage> {
                 Navigator.pushNamed(context, '/projects');
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.history),
-              title: const Text('Recent'),
-              selected: _selectedIndex == 2,
-              onTap: () {
-                _selectDrawerItem(2);
-                Navigator.pushNamed(context, '/history');
-              },
-            ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.folder),

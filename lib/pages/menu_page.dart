@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../models/app_state.dart';
 import '../main_scaffold.dart';
 
 class MenuPage extends StatefulWidget {

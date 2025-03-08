@@ -35,7 +35,7 @@ class _EditorState extends State<Editor> {
     final appState = Provider.of<app_models.AppState>(context);
     
     // Make sure we have valid content before updating the controller
-    if (appState.editor.content != null && _textController.text != appState.editor.content) {
+    if (_textController.text != appState.editor.content) {
       // Save cursor position before updating text
       final cursorPosition = _textController.selection.baseOffset;
       
@@ -87,18 +87,6 @@ class _EditorState extends State<Editor> {
       }
     } else {
       debugPrint('No file to save (currentTexFile is null)');
-    }
-  }
-
-  void _handleKeyEvent(RawKeyEvent event) {
-    if (event is RawKeyDownEvent) {
-      if (event.isMetaPressed && event.logicalKey == LogicalKeyboardKey.keyS) {
-        debugPrint('Detected Command+S keyboard shortcut');
-        _saveFile();
-      } else if (event.isControlPressed && event.logicalKey == LogicalKeyboardKey.keyS) {
-        debugPrint('Detected Ctrl+S keyboard shortcut');
-        _saveFile();
-      }
     }
   }
 

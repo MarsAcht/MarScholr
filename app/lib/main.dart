@@ -8,9 +8,7 @@ import 'pages/menu_page.dart';
 import 'pages/main_menu_page.dart';
 import 'pages/file_tree_page.dart';
 import 'pages/project_page.dart';
-import 'components/layout/editor.dart';
 import 'theme/app_theme.dart';
-import 'theme/app_colors.dart';
 
 // Ensure plugins are initialized before app starts
 Future<void> main() async {

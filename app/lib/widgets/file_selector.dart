@@ -178,10 +178,6 @@ class _FileSelectorState extends State<FileSelector> {
                           title: Text(fileName),
                           selected: isSelected,
                           onTap: () async {
-                            // Create document ID - use the full file path instead of just the directory
-                            // This will make it easier to load the file content
-                            final documentId = file.path;
-                            
                             // 如果能在项目文档中找到，就直接使用
                             Document? document;
                             for (var doc in widget.project.documents) {

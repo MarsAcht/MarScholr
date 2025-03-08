@@ -178,12 +178,17 @@ class _FileSelectorState extends State<FileSelector> {
                           title: Text(fileName),
                           selected: isSelected,
                           onTap: () async {
-                            final documentId = path.join(widget.project.id, dirPath);
+                            // Create document ID - use the full file path instead of just the directory
+                            // This will make it easier to load the file content
+                            final documentId = file.path;
                             
                             // 如果能在项目文档中找到，就直接使用
                             Document? document;
                             for (var doc in widget.project.documents) {
-                              if (doc.id == documentId) {
+                              // Check if any document ID matches this file
+                              if (doc.id == file.path || 
+                                  (doc.id == path.dirname(file.path) && 
+                                   doc.files.any((f) => f.name == fileName))) {
                                 document = doc;
                                 break;
                               }
@@ -195,7 +200,7 @@ class _FileSelectorState extends State<FileSelector> {
                               final stat = await file.stat();
                               
                               document = Document(
-                                id: documentId,
+                                id: file.path, // Use full file path as document ID
                                 title: path.basenameWithoutExtension(fileName),
                                 description: 'LaTeX Document',
                                 createdAt: stat.changed,
@@ -218,6 +223,11 @@ class _FileSelectorState extends State<FileSelector> {
                               _selectedDocumentId = dirPath;
                               _selectedFileName = fileName;
                             });
+                            
+                            // Debug info
+                            print('Selected file: ${file.path}');
+                            print('Document ID: ${document.id}');
+                            print('File name: $fileName');
                             
                             widget.onFileSelected(document, fileName);
                           },

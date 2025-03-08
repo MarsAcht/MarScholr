@@ -20,7 +20,7 @@ class FileTreePage extends StatelessWidget {
             onPressed: () {
               // Navigate to editor
               if (appState.currentDocument != null) {
-                Navigator.pushNamed(context, '/documents/edit');
+                Navigator.pushNamed(context, '/projects');
               }
             },
           ),

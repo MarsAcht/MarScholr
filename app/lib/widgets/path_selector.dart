@@ -22,6 +22,7 @@ class _PathSelectorState extends State<PathSelector> {
   String? _selectedPath;
   final FileSystemService _fileSystemService = FileSystemService();
   bool _isLoading = true;
+  String? _errorMessage;
   
   @override
   void initState() {
@@ -32,14 +33,22 @@ class _PathSelectorState extends State<PathSelector> {
   Future<void> _loadSavedPath() async {
     setState(() {
       _isLoading = true;
+      _errorMessage = null;
     });
     
-    final savedPath = await _fileSystemService.getProjectsRootPath();
-    
-    setState(() {
-      _selectedPath = savedPath;
-      _isLoading = false;
-    });
+    try {
+      final savedPath = await _fileSystemService.getProjectsRootPath();
+      
+      setState(() {
+        _selectedPath = savedPath;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+        _errorMessage = "Failed to load saved path: $e";
+      });
+    }
   }
   
   Future<void> _selectDirectory() async {
@@ -51,8 +60,21 @@ class _PathSelectorState extends State<PathSelector> {
         return;
       }
       
+      // Verify we can actually access this directory
+      try {
+        final dir = Directory(directoryPath);
+        await dir.list().first;
+      } catch (e) {
+        // On macOS this could be a permission issue
+        setState(() {
+          _errorMessage = "Permission denied to access this directory. Please select another directory or grant the app permission to access files.";
+        });
+        return;
+      }
+      
       setState(() {
         _selectedPath = directoryPath;
+        _errorMessage = null;
       });
     } catch (e) {
       print('Error selecting directory: $e');
@@ -79,7 +101,37 @@ class _PathSelectorState extends State<PathSelector> {
             'Choose a directory where your LaTeX projects are stored or where you want to create new ones.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 8),
+          if (_errorMessage != null)
+            Container(
+              padding: const EdgeInsets.all(12),
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.error.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.error,
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.error_outline, 
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      _errorMessage!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 16),
           _isLoading
               ? const Center(child: CircularProgressIndicator())
               : Container(
@@ -122,7 +174,12 @@ class _PathSelectorState extends State<PathSelector> {
             ),
           if (_selectedPath != null)
             FutureBuilder<List<FileSystemEntity>>(
-              future: Directory(_selectedPath!).list().toList(),
+              future: Directory(_selectedPath!).list().toList().catchError((error) {
+                setState(() {
+                  _errorMessage = "Cannot access directory: Permission denied. Please select another directory.";
+                });
+                return <FileSystemEntity>[];
+              }),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(
@@ -134,9 +191,24 @@ class _PathSelectorState extends State<PathSelector> {
                 }
                 
                 if (snapshot.hasError) {
-                  return Text(
-                    'Error: ${snapshot.error}',
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Error: ${snapshot.error}',
+                        style: TextStyle(color: Theme.of(context).colorScheme.error),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Try Again'),
+                        onPressed: () {
+                          setState(() {
+                            // Force refresh
+                          });
+                        },
+                      )
+                    ],
                   );
                 }
                 

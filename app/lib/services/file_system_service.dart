@@ -7,6 +7,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/project.dart';
 import '../models/document.dart';
 
+/// Custom exception for path access issues
+class PathAccessException implements Exception {
+  final String message;
+  
+  PathAccessException(this.message);
+  
+  @override
+  String toString() => message;
+}
+
 class FileSystemService {
   // 单例模式
   static final FileSystemService _instance = FileSystemService._internal();
@@ -34,55 +44,94 @@ class FileSystemService {
     await prefs.setString('projects_root_path', path);
   }
   
-  // 检查路径是否存在
+  // 检查路径是否存在并具有访问权限
   Future<bool> pathExists(String path) async {
-    return await Directory(path).exists();
+    try {
+      final dir = Directory(path);
+      // First check if exists
+      if (!await dir.exists()) {
+        return false;
+      }
+      
+      // Then verify we have read permission by trying to list contents
+      await dir.list().first;
+      return true;
+    } catch (e) {
+      // If we get here, directory exists but we don't have permission
+      print("Path exists but access denied: $e");
+      return false;
+    }
   }
   
   // 获取所有项目
   Future<List<Project>> getProjects() async {
     final rootPath = await getProjectsRootPath();
-    if (rootPath == null || !(await pathExists(rootPath))) {
+    if (rootPath == null) {
       return [];
     }
     
-    final List<Project> projects = [];
-    final rootDir = Directory(rootPath);
-    final entities = await rootDir.list().toList();
-    
-    // 筛选出目录（每个目录作为一个项目）
-    final dirs = entities.whereType<Directory>().toList();
-    
-    for (var dir in dirs) {
-      final dirName = path.basename(dir.path);
-      
-      // 检查目录中的文件
-      final files = await dir.list().where((entity) => 
-        entity is File && entity.path.toLowerCase().endsWith('.tex')
-      ).toList();
-      
-      // 如果目录中有.tex文件，则视为有效项目
-      if (files.isNotEmpty) {
-        final projectInfo = await _getProjectInfo(dir.path);
-        final lastModified = await _getLatestModificationDate(dir.path);
-        
-        final documents = await _getProjectDocuments(dir.path);
-        
-        projects.add(Project(
-          id: dir.path,  // 使用路径作为ID
-          title: projectInfo['title'] ?? dirName,
-          description: projectInfo['description'] ?? 'LaTeX Project',
-          createdAt: projectInfo['createdAt'] ?? lastModified,
-          lastModified: lastModified,
-          author: projectInfo['author'] ?? 'User',
-          color: Colors.primaries[projects.length % Colors.primaries.length],
-          documents: documents,
-          mainDocument: files.isNotEmpty ? files.first.path : null,
-        ));
+    try {
+      final rootDir = Directory(rootPath);
+      if (!await rootDir.exists()) {
+        return [];
       }
+      
+      // Test access permissions by trying to list contents
+      try {
+        await rootDir.list().first;
+      } catch (e) {
+        // Permission denied, return empty list instead of throwing error
+        print("Permission denied to access directory: $e");
+        return [];
+      }
+      
+      final List<Project> projects = [];
+      final entities = await rootDir.list().toList();
+      
+      // 筛选出目录（每个目录作为一个项目）
+      final dirs = entities.whereType<Directory>().toList();
+      
+      for (var dir in dirs) {
+        final dirName = path.basename(dir.path);
+        
+        try {
+          // 检查目录中的文件
+          final files = await dir.list().where((entity) => 
+            entity is File && entity.path.toLowerCase().endsWith('.tex')
+          ).toList();
+          
+          // 如果目录中有.tex文件，则视为有效项目
+          if (files.isNotEmpty) {
+            final projectInfo = await _getProjectInfo(dir.path);
+            final lastModified = await _getLatestModificationDate(dir.path);
+            
+            final documents = await _getProjectDocuments(dir.path);
+            
+            projects.add(Project(
+              id: dir.path,  // 使用路径作为ID
+              title: projectInfo['title'] ?? dirName,
+              description: projectInfo['description'] ?? 'LaTeX Project',
+              createdAt: projectInfo['createdAt'] ?? lastModified,
+              lastModified: lastModified,
+              author: projectInfo['author'] ?? 'User',
+              color: Colors.primaries[projects.length % Colors.primaries.length],
+              documents: documents,
+              mainDocument: files.isNotEmpty ? files.first.path : null,
+            ));
+          }
+        } catch (e) {
+          print("Error accessing project directory $dirName: $e");
+          // Continue with next directory
+          continue;
+        }
+      }
+      
+      return projects;
+    } catch (e) {
+      // If we get any error, simply return empty list
+      print("Error listing projects: $e");
+      return [];
     }
-    
-    return projects;
   }
   
   // 获取项目信息（从项目目录下的info.txt文件或推断）
@@ -153,80 +202,107 @@ class FileSystemService {
   Future<List<Document>> _getProjectDocuments(String projectPath) async {
     final List<Document> documents = [];
     final dir = Directory(projectPath);
-    final files = await dir.list(recursive: true)
-      .where((entity) => entity is File && entity.path.toLowerCase().endsWith('.tex'))
-      .toList();
     
-    // 分组文件到文档
-    final Map<String, List<File>> documentGroups = {};
-    
-    for (var entity in files) {
-      if (entity is File) {
-        final filePath = entity.path;
-        final relativePath = path.relative(filePath, from: projectPath);
-        final documentPath = path.dirname(relativePath);
-        
-        if (!documentGroups.containsKey(documentPath)) {
-          documentGroups[documentPath] = [];
-        }
-        documentGroups[documentPath]!.add(entity);
-      }
-    }
-    
-    // 为每组文件创建文档
-    int i = 0;
-    for (var entry in documentGroups.entries) {
-      final documentPath = entry.key;
-      final documentFiles = entry.value;
+    try {
+      // First, find all potential main documents (files that contain \documentclass)
+      final allTexFiles = await dir.list(recursive: true)
+        .where((entity) => entity is File && entity.path.toLowerCase().endsWith('.tex'))
+        .cast<File>()
+        .toList();
       
-      final texFiles = await Future.wait(documentFiles.map((file) async {
-        final content = await file.readAsString();
-        final stat = await file.stat();
-        
-        return TexFile(
-          name: path.basename(file.path),
-          content: content,
-          lastModified: stat.modified,
-        );
-      }));
+      // Find files that are likely main document files
+      final mainDocumentFiles = <File>[];
+      final regularFiles = <File>[];
       
-      // 确定主文件（通常是main.tex或内容包含documentclass的文件）
-      String? mainFile;
-      for (var file in documentFiles) {
+      for (final file in allTexFiles) {
         final fileName = path.basename(file.path);
-        if (fileName.toLowerCase() == 'main.tex') {
-          mainFile = fileName;
-          break;
+        final content = await file.readAsString();
+        
+        // Check if this is a main document by looking for documentclass
+        if (fileName.toLowerCase() == 'main.tex' || 
+            content.contains('\\documentclass') ||
+            content.contains('\\begin{document}')) {
+          mainDocumentFiles.add(file);
+        } else {
+          regularFiles.add(file);
         }
       }
       
-      if (mainFile == null && documentFiles.isNotEmpty) {
-        mainFile = path.basename(documentFiles.first.path);
+      // If no main documents found but we have tex files, treat them all as separate documents
+      if (mainDocumentFiles.isEmpty && regularFiles.isNotEmpty) {
+        mainDocumentFiles.addAll(regularFiles);
+        regularFiles.clear();
       }
       
-      final documentTitle = documentPath == '.' 
-          ? path.basename(projectPath) 
-          : path.basename(documentPath);
+      // For each main document file, create a document with related files
+      for (int i = 0; i < mainDocumentFiles.length; i++) {
+        final mainFile = mainDocumentFiles[i];
+        final mainFilePath = mainFile.path;
+        final mainFileName = path.basename(mainFilePath);
+        final mainFileDir = path.dirname(mainFilePath);
+        final documentTitle = _getDocumentTitle(mainFilePath, projectPath);
+        
+        // Find related files that might be part of this document
+        // (files in the same directory or subdirectories)
+        final relatedFiles = <File>[mainFile];
+        
+        for (final file in regularFiles) {
+          final fileDir = path.dirname(file.path);
           
-      final lastModified = await _getLatestModificationDate(path.join(projectPath, documentPath));
+          // Check if this file is in the same directory or a subdirectory
+          if (fileDir == mainFileDir || fileDir.startsWith(mainFileDir)) {
+            relatedFiles.add(file);
+          }
+        }
+        
+        // Create TexFile objects for all related files
+        final texFiles = await Future.wait(relatedFiles.map((file) async {
+          final content = await file.readAsString();
+          final stat = await file.stat();
+          
+          return TexFile(
+            name: path.basename(file.path),
+            content: content,
+            lastModified: stat.modified,
+          );
+        }));
+        
+        final lastModified = await _getLatestModificationDate(mainFileDir);
+        
+        documents.add(Document(
+          id: mainFilePath,
+          title: documentTitle,
+          description: 'LaTeX Document',
+          createdAt: lastModified,
+          lastModified: lastModified,
+          author: 'User',
+          color: Colors.primaries[i % Colors.primaries.length],
+          files: texFiles,
+          mainFile: mainFileName,
+          category: 'Document',
+        ));
+      }
       
-      documents.add(Document(
-        id: path.join(projectPath, documentPath),
-        title: documentTitle,
-        description: 'LaTeX Document',
-        createdAt: lastModified,
-        lastModified: lastModified,
-        author: 'User',
-        color: Colors.primaries[i % Colors.primaries.length],
-        files: texFiles,
-        mainFile: mainFile,
-        category: 'Document',
-      ));
-      
-      i++;
+    } catch (e) {
+      print('Error getting project documents: $e');
     }
     
     return documents;
+  }
+  
+  // Helper method to get a document title from its path
+  String _getDocumentTitle(String filePath, String projectPath) {
+    final relativePath = path.relative(filePath, from: projectPath);
+    final fileName = path.basenameWithoutExtension(filePath);
+    
+    // If the file is directly in the project root, use the filename
+    if (path.dirname(relativePath) == '.') {
+      return fileName;
+    }
+    
+    // Otherwise, use the parent directory name + filename
+    final dirName = path.basename(path.dirname(filePath));
+    return '$dirName/$fileName';
   }
   
   // 读取文件内容
@@ -377,6 +453,70 @@ This is a new document in your LaTeX project.
     } catch (e) {
       print('Error creating document: $e');
       return null;
+    }
+  }
+
+  // Method to get a project by ID
+  Future<Project?> getProjectById(String projectPath) async {
+    try {
+      if (!await pathExists(projectPath)) {
+        return null;
+      }
+      
+      final dir = Directory(projectPath);
+      final lastModified = await _getLatestModificationDate(projectPath);
+      final projectInfo = await _getProjectInfo(projectPath);
+      final documents = await _getProjectDocuments(projectPath);
+      
+      // Find main file
+      final files = await dir.list()
+        .where((entity) => entity is File && entity.path.toLowerCase().endsWith('.tex'))
+        .map((entity) => entity.path)
+        .toList();
+      
+      String? mainDocument = files.isNotEmpty ? files.first : null;
+      
+      return Project(
+        id: projectPath,
+        title: projectInfo['title'] ?? path.basename(projectPath),
+        description: projectInfo['description'] ?? 'LaTeX Project',
+        createdAt: projectInfo['createdAt'] ?? lastModified,
+        lastModified: lastModified,
+        author: projectInfo['author'] ?? 'User',
+        color: Colors.blue,
+        documents: documents,
+        mainDocument: mainDocument,
+      );
+    } catch (e) {
+      print("Error getting project: $e");
+      return null;
+    }
+  }
+
+  // Create a directory
+  Future<bool> createDirectory(String dirPath) async {
+    try {
+      final dir = Directory(dirPath);
+      await dir.create(recursive: true);
+      return true;
+    } catch (e) {
+      print("Error creating directory: $e");
+      return false;
+    }
+  }
+  
+  // Delete a directory
+  Future<bool> deleteDirectory(String dirPath) async {
+    try {
+      final dir = Directory(dirPath);
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+        return true;
+      }
+      return false;
+    } catch (e) {
+      print("Error deleting directory: $e");
+      return false;
     }
   }
 } 

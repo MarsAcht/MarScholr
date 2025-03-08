@@ -45,13 +45,13 @@ class MenuPage extends StatelessWidget {
                       context,
                       'Recent Document',
                       FontAwesomeIcons.fileLines,
-                      '/documents/edit',
+                      '/projects',
                     ),
                     _buildShortcutCard(
                       context,
                       'New Document',
                       FontAwesomeIcons.filePen,
-                      '/documents/edit',
+                      '/projects',
                     ),
                   ],
                 ),
@@ -88,14 +88,14 @@ class MenuPage extends StatelessWidget {
                           'Document Editor',
                           'Create and edit documents',
                           FontAwesomeIcons.fileLines,
-                          '/documents/edit',
+                          '/projects',
                         ),
                         _buildFeatureCard(
                           context,
                           'New Document',
                           'Create a new document',
                           FontAwesomeIcons.filePen,
-                          '/documents/edit',
+                          '/projects',
                         ),
                         _buildFeatureCard(
                           context,
@@ -177,12 +177,12 @@ class MenuSearchDelegate extends SearchDelegate {
   final List<Map<String, dynamic>> menuItems = [
     {
       'title': 'Document Editor',
-      'route': '/documents/edit',
+      'route': '/projects',
       'icon': FontAwesomeIcons.fileLines,
     },
     {
       'title': 'New Document',
-      'route': '/documents/edit',
+      'route': '/projects',
       'icon': FontAwesomeIcons.filePen,
     },
     {

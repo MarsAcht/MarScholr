@@ -125,7 +125,7 @@ class _HomePageState extends State<HomePage> {
       body: _buildBody(),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          Navigator.pushNamed(context, '/documents/edit');
+          Navigator.pushNamed(context, '/projects');
         },
         child: const Icon(Icons.add),
       ),
@@ -208,8 +208,8 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(width: 16),
                     Expanded(
-                      child: FutureBuilder<List<Document>>(
-                        future: appState.getRecentDocuments(),
+                      child: FutureBuilder<List<Project>>(
+                        future: appState.getRecentProjects(),
                         builder: (context, snapshot) {
                           final recentCount = snapshot.hasData ? snapshot.data!.length : 0;
                           return Column(
@@ -223,7 +223,7 @@ class _HomePageState extends State<HomePage> {
                                 ),
                               ),
                               Text(
-                                'You have $recentCount recent documents',
+                                'You have $recentCount recent projects',
                                 style: TextStyle(
                                   color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                                 ),
@@ -250,14 +250,14 @@ class _HomePageState extends State<HomePage> {
               children: [
                 Expanded(
                   child: FutureBuilder<Map<String, int>>(
-                    future: appState.getDocumentStats(),
+                    future: appState.getProjectStats(),
                     builder: (context, snapshot) {
                       final total = snapshot.hasData ? snapshot.data!['total'] : 0;
                       return _buildStatCard(
                         context,
-                        'Documents',
+                        'Projects',
                         total.toString(),
-                        Icons.description,
+                        Icons.folder,
                         Colors.blue,
                       );
                     }
@@ -268,7 +268,7 @@ class _HomePageState extends State<HomePage> {
                   child: _buildStatCard(
                     context,
                     'Comments',
-                    '24',
+                    '0',
                     Icons.comment,
                     Colors.orange,
                   ),
@@ -335,7 +335,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                           onTap: () async {
                             await appState.setCurrentProject(project);
-                            Navigator.pushNamed(context, '/documents/edit');
+                            Navigator.pushNamed(context, '/projects');
                           },
                         ),
                       );
@@ -463,7 +463,7 @@ class _HomePageState extends State<HomePage> {
                     onTap: () {
                       Navigator.pop(context);
                       appState.setCurrentDocument(document.id);
-                      Navigator.pushNamed(context, '/documents/edit');
+                      Navigator.pushNamed(context, '/projects');
                     },
                   ),
                   ListTile(
@@ -499,8 +499,7 @@ class _HomePageState extends State<HomePage> {
         ),
         onTap: () async {
           await appState.setCurrentDocument(document.id);
-          // Always open main.tex initially
-          Navigator.pushNamed(context, '/documents/edit');
+          Navigator.pushNamed(context, '/projects');
         },
       ),
     );

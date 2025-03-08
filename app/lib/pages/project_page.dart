@@ -90,16 +90,18 @@ class _ProjectPageState extends State<ProjectPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                const Icon(Icons.folder_open, size: 64, color: Colors.grey),
                 const SizedBox(height: 16),
-                Text('Error loading projects: ${snapshot.error}'),
-                const SizedBox(height: 16),
-                ElevatedButton(
+                const Text('No projects directory selected'),
+                const SizedBox(height: 24),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.folder_open),
+                  label: const Text('Select Projects Directory'),
                   onPressed: () {
-                    // Force refresh
-                    setState(() {});
+                    setState(() {
+                      _showPathSelector = true;
+                    });
                   },
-                  child: const Text('Retry'),
                 ),
               ],
             ),
@@ -159,7 +161,17 @@ class _ProjectPageState extends State<ProjectPage> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('${project.documents.length} document${project.documents.length != 1 ? 's' : ''}'),
+                Tooltip(
+                  message: 'Number of LaTeX documents',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.description, size: 16, color: Colors.grey),
+                      const SizedBox(width: 4),
+                      Text('${project.documents.length}', style: const TextStyle(color: Colors.grey)),
+                    ],
+                  ),
+                ),
                 const SizedBox(width: 8),
                 if (!appState.usingFileSystem)
                   IconButton(

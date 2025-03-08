@@ -22,26 +22,11 @@ class _EditorPageState extends State<EditorPage> {
   @override
   void initState() {
     super.initState();
-    // Schedule initialization after the build is complete
+    // Set the current project without selecting a document
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _initDocument();
-    });
-  }
-
-  Future<void> _initDocument() async {
-    // 如果项目有主文档，则尝试打开它
-    if (widget.project.mainDocument != null) {
       final appState = Provider.of<AppState>(context, listen: false);
-      await appState.setCurrentProject(widget.project);
-      
-      // 尝试查找项目中的主文档
-      for (var doc in widget.project.documents) {
-        if (doc.id == widget.project.mainDocument) {
-          await _selectDocument(doc, doc.mainFile ?? doc.files.first.name);
-          break;
-        }
-      }
-    }
+      appState.setCurrentProject(widget.project);
+    });
   }
   
   Future<void> _selectDocument(Document document, String fileName) async {
@@ -79,6 +64,16 @@ class _EditorPageState extends State<EditorPage> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                    ),
+                  ),
+                )
+              else
+                Expanded(
+                  child: Text(
+                    'No file selected',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                      fontStyle: FontStyle.italic,
                     ),
                   ),
                 ),
@@ -167,8 +162,8 @@ class _EditorPageState extends State<EditorPage> {
           ),
           
           // 右侧编辑器和预览
-          const Expanded(
-            child: Editor(),
+          Expanded(
+            child: const Editor(),
           ),
         ],
       ),

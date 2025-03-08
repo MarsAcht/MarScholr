@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../services/document_service.dart';
 import '../services/project_service.dart';
 import '../services/file_system_service.dart';
 import 'document.dart';
@@ -109,7 +108,6 @@ class CompilationState {
 
 class AppState extends ChangeNotifier {
   // 服务
-  final DocumentService _documentService = DocumentService();
   final ProjectService _projectService = ProjectService();
   final FileSystemService _fileSystemService = FileSystemService();
   
@@ -170,17 +168,22 @@ class AppState extends ChangeNotifier {
     }
   }
   
-  // Document-related methods
-  Future<List<Document>> getAllDocuments() async {
-    return await _documentService.getDocuments();
+  // Get recent projects
+  Future<List<Project>> getRecentProjects({int limit = 3}) async {
+    final projects = await getAllProjects();
+    projects.sort((a, b) => b.lastModified.compareTo(a.lastModified));
+    return projects.take(limit).toList();
   }
   
-  Future<List<Document>> getRecentDocuments({int limit = 3}) async {
-    return await _documentService.getRecentDocuments(limit: limit);
-  }
-  
-  Future<Document?> getDocumentById(String id) async {
-    return await _documentService.getDocumentById(id);
+  Future<Map<String, int>> getProjectStats() async {
+    final projects = await getAllProjects();
+    final recent = await getRecentProjects(limit: 5);
+    
+    return {
+      'total': projects.length,
+      'recent': recent.length,
+      'shared': 0,
+    };
   }
   
   Future<void> setCurrentDocument(String documentId, {String? texFile}) async {
@@ -188,17 +191,12 @@ class AppState extends ChangeNotifier {
     
     Document? document;
     
-    if (_usingFileSystem) {
-      // 在项目的文档列表中查找
-      for (var doc in _currentProject!.documents) {
-        if (doc.id == documentId) {
-          document = doc;
-          break;
-        }
+    // 在项目的文档列表中查找
+    for (var doc in _currentProject!.documents) {
+      if (doc.id == documentId) {
+        document = doc;
+        break;
       }
-    } else {
-      // 使用服务查找
-      document = await _documentService.getDocumentById(documentId);
     }
     
     if (document != null) {
@@ -221,18 +219,6 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
   }
-  
-  Future<Map<String, int>> getDocumentStats() async {
-    return await _documentService.getDocumentStats();
-  }
-  
-  Future<List<String>> getAllCategories() async {
-    return await _documentService.getAllCategories();
-  }
-  
-  Future<List<Document>> getDocumentsByCategory(String category) async {
-    return await _documentService.getDocumentsByCategory(category);
-  }
 
   // Method to update the current file content
   Future<bool> updateCurrentFileContent(String content) async {
@@ -246,8 +232,20 @@ class AppState extends ChangeNotifier {
       if (projectPath == null) return false;
       
       final documentPath = _currentDocument!.id;
-      final filePath = '$documentPath/$_currentTexFile';
       
+      // Fix: Use proper path joining instead of string concatenation
+      String filePath;
+      
+      // Check if the document ID is already a full file path
+      if (documentPath.endsWith('.tex')) {
+        // If it's already a file path, use it directly
+        filePath = documentPath;
+      } else {
+        // Otherwise join the document path with the tex file name
+        filePath = path.join(documentPath, _currentTexFile!);
+      }
+      
+      print('Saving file to: $filePath');
       final success = await _fileSystemService.writeFile(filePath, content);
       if (success) {
         _editor = _editor.copyWith(content: content);
@@ -255,13 +253,8 @@ class AppState extends ChangeNotifier {
       }
       return success;
     } else {
-      // 更新内存中的文档
+      // 直接更新编辑器内容，但不保存
       _editor = _editor.copyWith(content: content);
-      await _documentService.updateFile(
-        _currentDocument!.id, 
-        _currentTexFile!, 
-        content,
-      );
       notifyListeners();
       return true;
     }
@@ -269,19 +262,56 @@ class AppState extends ChangeNotifier {
   
   // Method to create a new document
   Future<void> createNewDocument(String title, String initialContent) async {
-    final document = await _documentService.createDocument(title, initialContent);
-    await setCurrentDocument(document.id);
+    if (!_usingFileSystem || _currentProject == null) return;
+    
+    final projectPath = _currentProject!.id;
+    final documentId = '$projectPath/$title';
+    
+    // Create document directory
+    final directory = await _fileSystemService.createDirectory(documentId);
+    if (!directory) return;
+    
+    // Create main.tex file
+    final success = await _fileSystemService.writeFile('$documentId/main.tex', initialContent);
+    if (!success) return;
+    
+    // Reload the current project to get the new document
+    final updatedProject = await _fileSystemService.getProjectById(projectPath);
+    if (updatedProject != null) {
+      _currentProject = updatedProject;
+      
+      // Find the new document in the updated project
+      for (var doc in updatedProject.documents) {
+        if (doc.id == documentId) {
+          await setCurrentDocument(doc.id);
+          break;
+        }
+      }
+    }
+    
     notifyListeners();
   }
   
   // Method to delete a document
   Future<void> deleteDocument(String documentId) async {
-    await _documentService.deleteDocument(documentId);
+    if (!_usingFileSystem) return;
+    
+    await _fileSystemService.deleteDirectory(documentId);
+    
     // If the deleted document is the current one, clear current document
-    if (_currentDocument != null && _currentDocument!.id == documentId) {
+    if (_currentDocument?.id == documentId) {
       _currentDocument = null;
       _currentTexFile = null;
     }
+    
+    // Reload the current project
+    if (_currentProject != null) {
+      final updatedProject = await _fileSystemService.getProjectById(_currentProject!.id);
+      if (updatedProject != null) {
+        _currentProject = updatedProject;
+      }
+    }
+    
     notifyListeners();
   }
   
@@ -290,10 +320,22 @@ class AppState extends ChangeNotifier {
     return await _projectService.getProjectById(id);
   }
   
+  // Set current project
   Future<void> setCurrentProject(Project project) async {
     _currentProject = project;
+    
+    // Reset document selection when opening a project
     _currentDocument = null;
     _currentTexFile = null;
+    
+    // Clear the editor content
+    _editor = _editor.copyWith(
+      content: '',
+      currentFile: '',
+      cursor: CursorPosition(line: 0, column: 0),
+      timestamp: DateTime.now().millisecondsSinceEpoch,
+    );
+    
     notifyListeners();
   }
   
@@ -346,8 +388,21 @@ class AppState extends ChangeNotifier {
     if (_usingFileSystem) {
       // 从本地文件系统读取
       final documentPath = _currentDocument!.id;
-      final filePath = path.join(documentPath, _currentTexFile!);
+      String filePath;
+      
+      // Check if the document ID is already a full file path
+      if (documentPath.endsWith('.tex')) {
+        // If it's already a file path, use the directory as document path
+        filePath = documentPath;
+      } else {
+        // Otherwise join the document path with the tex file name
+        filePath = path.join(documentPath, _currentTexFile!);
+      }
+      
       content = await _fileSystemService.readFile(filePath);
+      // Print debug info
+      print('Reading file: $filePath');
+      print('Content length: ${content.length}');
     } else {
       // 从内存中查找
       for (var file in _currentDocument!.files) {

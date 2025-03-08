@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../models/project.dart';
 import '../models/document.dart';
-import '../components/layout/editor.dart';
+import '../widgets/editor.dart';
 import '../widgets/file_selector.dart';
 
 class EditorPage extends StatefulWidget {
@@ -63,7 +63,7 @@ class _EditorPageState extends State<EditorPage> {
                     _selectedFileName ?? '',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                     ),
                   ),
                 )
@@ -72,7 +72,7 @@ class _EditorPageState extends State<EditorPage> {
                   child: Text(
                     'No file selected',
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                       fontStyle: FontStyle.italic,
                     ),
                   ),

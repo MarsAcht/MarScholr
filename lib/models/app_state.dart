@@ -144,6 +144,11 @@ class AppState extends ChangeNotifier {
        _currentTexFile = currentTexFile {
     _initFileSystemState();
   }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
   
   // 初始化文件系统状态
   Future<void> _initFileSystemState() async {

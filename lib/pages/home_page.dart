@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_state.dart';
 import '../models/project.dart';
+import '../main_scaffold.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -11,9 +12,16 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  // Always initialize with a valid index (0, 1, or 2)
-  int _selectedIndex = 0;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  @override
+  void initState() {
+    super.initState();
+    // Set the navigation index to Home (0) when this page is loaded
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      MainScaffold.of(context)?.navigateTo(0);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,28 +87,18 @@ class _HomePageState extends State<HomePage> {
             ListTile(
               leading: const Icon(Icons.dashboard),
               title: const Text('Dashboard'),
-              selected: _selectedIndex == 0,
+              selected: true, // Always selected on this page
               onTap: () {
-                _selectDrawerItem(0);
+                Navigator.pop(context); // Close the drawer
               },
             ),
             ListTile(
               leading: const Icon(Icons.description),
               title: const Text('Projects'),
-              selected: _selectedIndex == 1,
               onTap: () {
-                _selectDrawerItem(1);
-                Navigator.pushNamed(context, '/projects');
-              },
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.folder),
-              title: const Text('File Explorer'),
-              selected: _selectedIndex == 3,
-              onTap: () {
-                _selectDrawerItem(3);
-                Navigator.pushNamed(context, '/file-tree');
+                Navigator.pop(context); // Close the drawer
+                // Navigate to Projects tab
+                MainScaffold.of(context)?.navigateTo(1);
               },
             ),
             const Divider(),
@@ -109,6 +107,7 @@ class _HomePageState extends State<HomePage> {
               title: const Text('Settings'),
               onTap: () {
                 // Navigate to settings
+                Navigator.pop(context);
               },
             ),
             ListTile(
@@ -116,6 +115,7 @@ class _HomePageState extends State<HomePage> {
               title: const Text('Help & Feedback'),
               onTap: () {
                 // Show help
+                Navigator.pop(context);
               },
             ),
           ],
@@ -123,60 +123,14 @@ class _HomePageState extends State<HomePage> {
       ),
       body: _buildBody(),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'home_fab',
         onPressed: () {
-          Navigator.pushNamed(context, '/projects');
+          // Navigate to Projects tab
+          MainScaffold.of(context)?.navigateTo(1);
         },
         child: const Icon(Icons.add),
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        // Ensure currentIndex is always valid (0, 1, or 2)
-        currentIndex: _selectedIndex > 2 ? 0 : _selectedIndex,
-        onTap: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-          
-          // Navigate based on selected index
-          switch (index) {
-            case 0: // Home
-              break;
-            case 1: // Projects
-              Navigator.pushNamed(context, '/projects');
-              break;
-            case 2: // Menu
-              Navigator.pushNamed(context, '/menu');
-              break;
-          }
-        },
-        type: BottomNavigationBarType.fixed,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.description),
-            label: 'Projects',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.menu),
-            label: 'Menu',
-          ),
-        ],
-      ),
     );
-  }
-
-  void _selectDrawerItem(int index) {
-    setState(() {
-      // Ensure _selectedIndex is valid for the bottom navigation bar
-      if (index <= 2) {
-        _selectedIndex = index;
-      } else {
-        _selectedIndex = 0; // Default to home if index is out of range
-      }
-    });
-    Navigator.pop(context);
   }
 
   Widget _buildBody() {
@@ -289,7 +243,8 @@ class _HomePageState extends State<HomePage> {
                 ),
                 TextButton(
                   onPressed: () {
-                    Navigator.pushNamed(context, '/projects');
+                    // Navigate to Projects tab
+                    MainScaffold.of(context)?.navigateTo(1);
                   },
                   child: const Text('View All'),
                 ),
@@ -334,7 +289,8 @@ class _HomePageState extends State<HomePage> {
                           ),
                           onTap: () async {
                             await appState.setCurrentProject(project);
-                            Navigator.pushNamed(context, '/projects');
+                            // Navigate to Projects tab
+                            MainScaffold.of(context)?.navigateTo(1);
                           },
                         ),
                       );

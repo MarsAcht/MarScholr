@@ -1,8 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:provider/provider.dart';
+import '../models/app_state.dart';
+import '../main_scaffold.dart';
 
-class MenuPage extends StatelessWidget {
+class MenuPage extends StatefulWidget {
   const MenuPage({super.key});
+
+  @override
+  State<MenuPage> createState() => _MenuPageState();
+}
+
+class _MenuPageState extends State<MenuPage> {
+  @override
+  void initState() {
+    super.initState();
+    // Update to use MainScaffold's navigation instead of NavigationState
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Set the navigation index to Menu (2) when this page is loaded
+      MainScaffold.of(context)?.navigateTo(2);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -10,233 +27,10 @@ class MenuPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Menu'),
         centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () {
-              // Show search dialog
-              showSearch(
-                context: context,
-                delegate: MenuSearchDelegate(),
-              );
-            },
-          ),
-        ],
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Quick Access',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _buildShortcutCard(
-                      context,
-                      'Recent Document',
-                      FontAwesomeIcons.fileLines,
-                      '/projects',
-                    ),
-                    _buildShortcutCard(
-                      context,
-                      'New Document',
-                      FontAwesomeIcons.filePen,
-                      '/projects',
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                'All Features',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    // Determine number of columns based on width
-                    int crossAxisCount = constraints.maxWidth > 1200
-                        ? 4
-                        : constraints.maxWidth > 800
-                            ? 3
-                            : constraints.maxWidth > 600
-                                ? 2
-                                : 1;
-
-                    return GridView.count(
-                      crossAxisCount: crossAxisCount,
-                      childAspectRatio: 1.5,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 16,
-                      children: [
-                        _buildFeatureCard(
-                          context,
-                          'Document Editor',
-                          'Create and edit documents',
-                          FontAwesomeIcons.fileLines,
-                          '/projects',
-                        ),
-                        _buildFeatureCard(
-                          context,
-                          'New Document',
-                          'Create a new document',
-                          FontAwesomeIcons.filePen,
-                          '/projects',
-                        ),
-                        _buildFeatureCard(
-                          context,
-                          'File Explorer',
-                          'Browse your document structure',
-                          FontAwesomeIcons.folderTree,
-                          '/file-tree',
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
+      body: const Center(
+        child: Text('Menu page is empty'),
       ),
-    );
-  }
-
-  Widget _buildShortcutCard(
-      BuildContext context, String title, IconData icon, String route) {
-    return Card(
-      margin: const EdgeInsets.only(right: 16),
-      child: InkWell(
-        onTap: () => Navigator.pushNamed(context, route),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 24),
-              const SizedBox(height: 8),
-              Text(title),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFeatureCard(BuildContext context, String title, String subtitle,
-      IconData icon, String route) {
-    return Card(
-      child: InkWell(
-        onTap: () => Navigator.pushNamed(context, route),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 32),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class MenuSearchDelegate extends SearchDelegate {
-  final List<Map<String, dynamic>> menuItems = [
-    {
-      'title': 'Document Editor',
-      'route': '/projects',
-      'icon': FontAwesomeIcons.fileLines,
-    },
-    {
-      'title': 'New Document',
-      'route': '/projects',
-      'icon': FontAwesomeIcons.filePen,
-    },
-    {
-      'title': 'File Explorer',
-      'route': '/file-tree',
-      'icon': FontAwesomeIcons.folderTree,
-    },
-  ];
-
-  @override
-  List<Widget> buildActions(BuildContext context) {
-    return [
-      IconButton(
-        icon: const Icon(Icons.clear),
-        onPressed: () {
-          query = '';
-        },
-      ),
-    ];
-  }
-
-  @override
-  Widget buildLeading(BuildContext context) {
-    return IconButton(
-      icon: const Icon(Icons.arrow_back),
-      onPressed: () {
-        close(context, null);
-      },
-    );
-  }
-
-  @override
-  Widget buildResults(BuildContext context) {
-    return buildSuggestions(context);
-  }
-
-  @override
-  Widget buildSuggestions(BuildContext context) {
-    final suggestions = menuItems.where((item) {
-      return item['title'].toString().toLowerCase().contains(query.toLowerCase());
-    }).toList();
-
-    return ListView.builder(
-      itemCount: suggestions.length,
-      itemBuilder: (context, index) {
-        final item = suggestions[index];
-        return ListTile(
-          leading: Icon(item['icon']),
-          title: Text(item['title']),
-          onTap: () {
-            Navigator.pushNamed(context, item['route']);
-          },
-        );
-      },
     );
   }
 } 

@@ -3,12 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'models/app_state.dart';
-import 'pages/home_page.dart';
-import 'pages/menu_page.dart';
-import 'pages/main_menu_page.dart';
-import 'pages/file_tree_page.dart';
-import 'pages/project_page.dart';
 import 'theme/app_theme.dart';
+import 'main_scaffold.dart';
 
 // Ensure plugins are initialized before app starts
 Future<void> main() async {
@@ -58,14 +54,8 @@ class MyApp extends StatelessWidget {
         title: 'LaTeX Editor',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.getDarkTheme(),
-        home: const HomePage(),
-        routes: {
-          '/home': (context) => const HomePage(),
-          '/menu': (context) => const MenuPage(),
-          '/main-menu': (context) => const MainMenuPage(),
-          '/file-tree': (context) => const FileTreePage(),
-          '/projects': (context) => const ProjectPage(),
-        },
+        home: const MainScaffold(),
+        routes: {},
       ),
     );
   }

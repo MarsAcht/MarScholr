@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:io' show Platform;
 import 'package:provider/provider.dart';
-import '../../models/app_state.dart' as app_models;
-import '../../theme/app_colors.dart';
-import '../features/pdf_viewer.dart';
+import '../models/app_state.dart' as app_models;
+import '../theme/app_colors.dart';
+import 'pdf_viewer.dart';
 
 class Editor extends StatefulWidget {
   const Editor({super.key});
@@ -191,7 +191,7 @@ class _EditorState extends State<Editor> {
                           width: 2,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
@@ -224,7 +224,7 @@ class _EditorState extends State<Editor> {
                       ? 'No file selected'
                       : 'Line: ${appState.editor.cursor.line + 1}, Column: ${appState.editor.cursor.column + 1}',
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                     fontSize: 12,
                   ),
                 ),
@@ -248,13 +248,10 @@ class _EditorState extends State<Editor> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  appState.compilation.status.toUpperCase(),
+                  appState.currentTexFile ?? '',
                   style: TextStyle(
-                    color: appState.compilation.status == 'error'
-                        ? Colors.red
-                        : Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                     fontSize: 12,
-                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ],

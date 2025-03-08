@@ -5,6 +5,7 @@ import '../models/project.dart';
 import '../widgets/path_selector.dart';
 import 'editor_page.dart';
 import '../services/file_system_service.dart';
+import '../main_scaffold.dart';
 
 class ProjectPage extends StatefulWidget {
   const ProjectPage({super.key});
@@ -15,6 +16,16 @@ class ProjectPage extends StatefulWidget {
 
 class _ProjectPageState extends State<ProjectPage> {
   bool _showPathSelector = false;
+  
+  @override
+  void initState() {
+    super.initState();
+    // Update to use MainScaffold's navigation instead of NavigationState
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Set the navigation index to Projects (1) when this page is loaded
+      MainScaffold.of(context)?.navigateTo(1);
+    });
+  }
   
   @override
   Widget build(BuildContext context) {
@@ -42,6 +53,7 @@ class _ProjectPageState extends State<ProjectPage> {
       floatingActionButton: _showPathSelector 
           ? null
           : FloatingActionButton(
+              heroTag: 'project_fab',
               onPressed: () {
                 // If using file system, ensure there's a root directory first
                 if (appState.usingFileSystem) {

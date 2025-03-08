@@ -55,25 +55,28 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> {
   }
 
   void _resetZoom() {
-    // For resetting zoom, we'll keep zooming down until we reach a reasonable zoom level
-    // or use a preset zoom from the available zoom levels
-    final center = Offset(
-      MediaQuery.of(context).size.width / 2,
-      MediaQuery.of(context).size.height / 2,
-    );
+    // Instead of using zoomDown with loop parameter, we'll use the calcMatrixFitWidthForPage method
+    // to fit the current page width to the viewer width
     
-    // Get the fit page zoom (which is typically 1.0 or close to it)
-    // We'll use the loop parameter to cycle through predefined zoom levels
-    _controller.zoomDown(loop: true, zoomCenter: center);
+    // Get the current page number (default to 1 if not available)
+    final currentPage = _controller.pageNumber ?? 1;
     
-    // Update the zoom factor display
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (mounted) {
-        setState(() {
-          _zoomFactor = _controller.currentZoom;
-        });
-      }
-    });
+    // Calculate the matrix that fits the width of the current page to the view
+    final fitWidthMatrix = _controller.calcMatrixFitWidthForPage(pageNumber: currentPage);
+    
+    if (fitWidthMatrix != null) {
+      // Apply the matrix to the controller
+      _controller.value = fitWidthMatrix;
+      
+      // Update the zoom factor display
+      Future.delayed(const Duration(milliseconds: 100), () {
+        if (mounted) {
+          setState(() {
+            _zoomFactor = _controller.currentZoom;
+          });
+        }
+      });
+    }
   }
 
   @override
@@ -101,11 +104,11 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> {
           right: 16,
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.blueGrey.withOpacity(0.8),
+              color: Colors.blueGrey.withValues(alpha: 0.8),
               borderRadius: BorderRadius.circular(8),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.blueGrey.withOpacity(0.1),
+                  color: Colors.blueGrey.withValues(alpha: 0.1),
                   blurRadius: 4,
                   offset: const Offset(0, 2),
                 ),
@@ -143,4 +146,4 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> {
       ],
     );
   }
-}
+} 

@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:provider/provider.dart';
 import '../../models/app_state.dart' as app_models;
 import '../../theme/app_colors.dart';
+import '../features/pdf_viewer.dart';
 
 class Editor extends StatefulWidget {
   const Editor({super.key});
@@ -203,8 +204,8 @@ class _EditorState extends State<Editor> {
                 Expanded(
                   child: Container(
                     color: Colors.grey[200],
-                    child: Center(
-                      child: Text('PDF Preview (Not implemented)'),
+                    child: const CustomPdfViewer(
+                      pdfPath: 'assets/pdfs/example.pdf',
                     ),
                   ),
                 ),

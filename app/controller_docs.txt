@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en"><head><script type="text/javascript" src="https://www.googletagmanager.com/gtm.js?id=GTM-MX6DBN9" async="async"></script><script type="text/javascript" src="/static/hash-d5cpu366/js/gtm.js"></script><meta charset="utf-8"/><meta http-equiv="X-UA-Compatible" content="IE=edge"/><meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no"/><meta name="generator" content="made with love by dartdoc"/><meta name="description" content="API docs for the PdfViewerController class from the pdfrx library, for the Dart programming language."/><title>PdfViewerController class - pdfrx library - Dart API</title><link rel="canonical" href="https://pub.dev/documentation/pdfrx/latest/pdfrx/PdfViewerController-class.html"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&amp;display=swap"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0"/><link rel="stylesheet" href="/static/hash-d5cpu366/css/dartdoc.css"/><link rel="icon" href="/favicon.ico?hash=nk4nss8c7444fg0chird9erqef2vkhb8"/></head><body class="light-theme" data-base-href="../" data-using-base-href="false"><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MX6DBN9" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><div id="overlay-under-drawer"></div><header id="title"><span id="sidenav-left-toggle" class="material-symbols-outlined" role="button" tabindex="0">menu</span><a class="hidden-xs" href="/"><img src="/static/hash-d5cpu366/img/dart-logo.svg" alt="" width="30" height="30" role="presentation" aria-label="Go to the landing page of pub.dev" style="height: 30px; margin-right: 1em;"/></a><ol class="breadcrumbs gt-separated dark hidden-xs"><li><a href="/packages/pdfrx">pdfrx package</a></li><li><a href="../index.html">documentation</a></li><li><a href="../pdfrx/">pdfrx.dart</a></li><li class="self-crumb">PdfViewerController class</li></ol><div class="self-name">PdfViewerController class</div><form class="search navbar-right" role="search"><input id="search-box" class="form-control typeahead" type="text" placeholder="Loading search..." autocomplete="off"/></form><div id="theme-button" class="toggle" title="Toggle brightness"><label for="theme"><input id="theme" type="checkbox" value="light-theme"/><span id="dark-theme-button" class="material-symbols-outlined">dark_mode</span><span id="light-theme-button" class="material-symbols-outlined">light_mode</span></label></div></header><main><div id="dartdoc-main-content" class="main-content" data-above-sidebar="pdfrx/pdfrx-library-sidebar.html" data-below-sidebar="pdfrx/PdfViewerController-class-sidebar.html">
+    <div>
+<h1><span class="kind-class">PdfViewerController</span> class 
+ 
+</h1></div>
+
+    
+<div class="desc markdown markdown-body">
+  <p>Controls associated <a href="../pdfrx/PdfViewer-class.html">PdfViewer</a>.</p>
+<p>It's always your option to extend (inherit) the class to customize the <a href="../pdfrx/PdfViewer-class.html">PdfViewer</a> behavior.</p>
+<p>Please note that almost all fields and functions are not working if the controller is not associated
+to any <a href="../pdfrx/PdfViewer-class.html">PdfViewer</a>.
+You can check whether the controller is associated or not by checking <a href="../pdfrx/PdfViewerController/isReady.html">isReady</a> property.</p>
+</div>
+
+
+    <div>
+      <dl class="dl-horizontal">
+        
+  <dt>Inheritance</dt>
+  <dd>
+    <ul class="gt-separated dark clazz-relationships">
+      <li><a href="https://api.flutter.dev/flutter/dart-core/Object-class.html">Object</a></li>
+        <li><a href="https://api.flutter.dev/flutter/foundation/Listenable-class.html">Listenable</a></li>
+        <li><a href="https://api.flutter.dev/flutter/foundation/ValueListenable-class.html">ValueListenable</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="../widgets/Matrix4-class.html">Matrix4</a></span>&gt;</span></li>
+      <li>PdfViewerController</li>
+    </ul>
+  </dd>
+
+        
+        
+
+
+        
+        
+
+
+      </dl>
+    </div>
+
+    
+  <div class="summary offset-anchor" id="constructors">
+    <h2>Constructors</h2>
+    <dl class="constructor-summary-list">
+        <dt id="PdfViewerController.new" class="callable">
+          <span class="name"><a href="../pdfrx/PdfViewerController/PdfViewerController.html">PdfViewerController.new</a></span><span class="signature">()</span>
+        </dt>
+        <dd>
+          
+        </dd>
+    </dl>
+  </div>
+    
+  <div class="summary offset-anchor" id="instance-properties">
+    <h2>Properties</h2>
+    <dl class="properties">
+        <dt id="alternativeFitScale" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/alternativeFitScale.html">alternativeFitScale</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a>?</span>
+  
+
+</dt>
+<dd>
+  The zoom ratio that fits whole the page to the view port.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="centerPosition" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/centerPosition.html">centerPosition</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a></span>
+  
+
+</dt>
+<dd>
+  
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="coverScale" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/coverScale.html">coverScale</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>
+  
+
+</dt>
+<dd>
+  The zoom ratio that fits the page's smaller side (either horizontal or vertical) to the view port.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="currentZoom" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/currentZoom.html">currentZoom</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>
+  
+
+</dt>
+<dd>
+  
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="document" class="property">
+  <span class="name"><a class="deprecated" href="../pdfrx/PdfViewerController/document.html">document</a></span>
+  <span class="signature">→ <a href="../pdfrx/PdfDocument-class.html">PdfDocument</a></span>
+  
+
+</dt>
+<dd>
+  Get the associated document.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="documentRef" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/documentRef.html">documentRef</a></span>
+  <span class="signature">→ <a href="../pdfrx/PdfDocumentRef-class.html">PdfDocumentRef</a></span>
+  
+
+</dt>
+<dd>
+  The document reference associated to the <a href="../pdfrx/PdfViewer-class.html">PdfViewer</a>.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="documentSize" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/documentSize.html">documentSize</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-ui/Size-class.html">Size</a></span>
+  
+
+</dt>
+<dd>
+  The document layout size.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="hashCode" class="property inherited">
+  <span class="name"><a href="https://api.flutter.dev/flutter/dart-core/Object/hashCode.html">hashCode</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span>
+  
+
+</dt>
+<dd class="inherited">
+  The hash code for this object.
+  <div class="features"><span class="feature">no setter</span><span class="feature">inherited</span></div>
+
+</dd>
+
+        <dt id="isReady" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/isReady.html">isReady</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span>
+  
+
+</dt>
+<dd>
+  Determine whether the document/pages are ready or not.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="layout" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/layout.html">layout</a></span>
+  <span class="signature">→ <a href="../pdfrx/PdfPageLayout-class.html">PdfPageLayout</a></span>
+  
+
+</dt>
+<dd>
+  Page layout.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="minScale" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/minScale.html">minScale</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>
+  
+
+</dt>
+<dd>
+  The minimum zoom ratio allowed.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="pageCount" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/pageCount.html">pageCount</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span>
+  
+
+</dt>
+<dd>
+  Get the page count of the document.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="pageNumber" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/pageNumber.html">pageNumber</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a>?</span>
+  
+
+</dt>
+<dd>
+  The current page number if available.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="pages" class="property">
+  <span class="name"><a class="deprecated" href="../pdfrx/PdfViewerController/pages.html">pages</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="../pdfrx/PdfPage-class.html">PdfPage</a></span>&gt;</span></span>
+  
+
+</dt>
+<dd>
+  Get the associated pages.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="params" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/params.html">params</a></span>
+  <span class="signature">→ <a href="../pdfrx/PdfViewerParams-class.html">PdfViewerParams</a></span>
+  
+
+</dt>
+<dd>
+  Get the associated <a href="../pdfrx/PdfViewerParams-class.html">PdfViewerParams</a> parameters.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="renderBox" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/renderBox.html">renderBox</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/rendering/RenderBox-class.html">RenderBox</a>?</span>
+  
+
+</dt>
+<dd>
+  
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="runtimeType" class="property inherited">
+  <span class="name"><a href="https://api.flutter.dev/flutter/dart-core/Object/runtimeType.html">runtimeType</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-core/Type-class.html">Type</a></span>
+  
+
+</dt>
+<dd class="inherited">
+  A representation of the runtime type of the object.
+  <div class="features"><span class="feature">no setter</span><span class="feature">inherited</span></div>
+
+</dd>
+
+        <dt id="value" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/value.html">value</a></span>
+  <span class="signature">↔ <a href="../widgets/Matrix4-class.html">Matrix4</a></span>
+  
+
+</dt>
+<dd>
+  The current value of the object. When the value changes, the callbacks
+registered with <a href="../pdfrx/PdfViewerController/addListener.html">addListener</a> will be invoked.
+  <div class="features"><span class="feature">getter/setter pair</span><span class="feature">override-getter</span></div>
+
+</dd>
+
+        <dt id="viewSize" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/viewSize.html">viewSize</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-ui/Size-class.html">Size</a></span>
+  
+
+</dt>
+<dd>
+  The view port size (The widget's client area's size)
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="visibleRect" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/visibleRect.html">visibleRect</a></span>
+  <span class="signature">→ <a href="https://api.flutter.dev/flutter/dart-ui/Rect-class.html">Rect</a></span>
+  
+
+</dt>
+<dd>
+  The area of the document layout which is visible on the view port.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+        <dt id="widget" class="property">
+  <span class="name"><a href="../pdfrx/PdfViewerController/widget.html">widget</a></span>
+  <span class="signature">→ <a href="../pdfrx/PdfViewer-class.html">PdfViewer</a></span>
+  
+
+</dt>
+<dd>
+  Get the associated <a href="../pdfrx/PdfViewer-class.html">PdfViewer</a> widget.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
+    </dl>
+  </div>
+
+    
+  <div class="summary offset-anchor" id="instance-methods">
+    <h2>Methods</h2>
+    <dl class="callables">
+        <dt id="addListener" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/addListener.html">addListener</a></span><span class="signature">(<wbr><span class="parameter" id="addListener-param-listener"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/VoidCallback.html">VoidCallback</a></span> <span class="parameter-name">listener</span></span>)
+    <span class="returntype parameter">→ void</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Register a closure to be called when the object notifies its listeners.
+  <div class="features"><span class="feature">override</span></div>
+
+</dd>
+
+        <dt id="calcFitZoomMatrices" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/calcFitZoomMatrices.html">calcFitZoomMatrices</a></span><span class="signature">(<wbr>{<span class="parameter" id="calcFitZoomMatrices-param-sortInSuitableOrder"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span> <span class="parameter-name">sortInSuitableOrder</span> = <span class="default-value">true</span></span>})
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="../pdfrx/PdfPageFitInfo-class.html">PdfPageFitInfo</a></span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Get list of possible matrices that fit some of the pages into the view.
+  
+
+</dd>
+
+        <dt id="calcMatrixFitHeightForPage" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/calcMatrixFitHeightForPage.html">calcMatrixFitHeightForPage</a></span><span class="signature">(<wbr>{<span class="parameter" id="calcMatrixFitHeightForPage-param-pageNumber"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span> <span class="parameter-name">pageNumber</span></span>})
+    <span class="returntype parameter">→ <a href="../widgets/Matrix4-class.html">Matrix4</a>?</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Calculate the matrix to fit the specified page height into the view.
+  
+
+</dd>
+
+        <dt id="calcMatrixFitWidthForPage" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/calcMatrixFitWidthForPage.html">calcMatrixFitWidthForPage</a></span><span class="signature">(<wbr>{<span class="parameter" id="calcMatrixFitWidthForPage-param-pageNumber"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span> <span class="parameter-name">pageNumber</span></span>})
+    <span class="returntype parameter">→ <a href="../widgets/Matrix4-class.html">Matrix4</a>?</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Calculate the matrix to fit the specified page width into the view.
+  
+
+</dd>
+
+        <dt id="calcMatrixFor" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/calcMatrixFor.html">calcMatrixFor</a></span><span class="signature">(<wbr><span class="parameter" id="calcMatrixFor-param-position"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a></span> <span class="parameter-name">position</span>, {</span><span class="parameter" id="calcMatrixFor-param-zoom"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a>?</span> <span class="parameter-name">zoom</span>, </span><span class="parameter" id="calcMatrixFor-param-viewSize"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Size-class.html">Size</a>?</span> <span class="parameter-name">viewSize</span></span>})
+    <span class="returntype parameter">→ <a href="../widgets/Matrix4-class.html">Matrix4</a></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Calculate the matrix to center the specified position.
+  
+
+</dd>
+
+        <dt id="calcMatrixForArea" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/calcMatrixForArea.html">calcMatrixForArea</a></span><span class="signature">(<wbr>{<span class="parameter" id="calcMatrixForArea-param-rect"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Rect-class.html">Rect</a></span> <span class="parameter-name">rect</span>, </span><span class="parameter" id="calcMatrixForArea-param-anchor"><span class="type-annotation"><a href="../pdfrx/PdfPageAnchor.html">PdfPageAnchor</a>?</span> <span class="parameter-name">anchor</span></span>})
+    <span class="returntype parameter">→ <a href="../widgets/Matrix4-class.html">Matrix4</a></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Calculate the matrix for the specified area.
+  
+
+</dd>
+
+        <dt id="calcMatrixForDest" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/calcMatrixForDest.html">calcMatrixForDest</a></span><span class="signature">(<wbr><span class="parameter" id="calcMatrixForDest-param-dest"><span class="type-annotation"><a href="../pdfrx/PdfDest-class.html">PdfDest</a>?</span> <span class="parameter-name">dest</span></span>)
+    <span class="returntype parameter">→ <a href="../widgets/Matrix4-class.html">Matrix4</a>?</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Calculate the matrix for the specified destination.
+  
+
+</dd>
+
+        <dt id="calcMatrixForFit" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/calcMatrixForFit.html">calcMatrixForFit</a></span><span class="signature">(<wbr>{<span class="parameter" id="calcMatrixForFit-param-pageNumber"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span> <span class="parameter-name">pageNumber</span></span>})
+    <span class="returntype parameter">→ <a href="../widgets/Matrix4-class.html">Matrix4</a>?</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Calculate the matrix to fit the page into the view.
+  
+
+</dd>
+
+        <dt id="calcMatrixForPage" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/calcMatrixForPage.html">calcMatrixForPage</a></span><span class="signature">(<wbr>{<span class="parameter" id="calcMatrixForPage-param-pageNumber"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span> <span class="parameter-name">pageNumber</span>, </span><span class="parameter" id="calcMatrixForPage-param-anchor"><span class="type-annotation"><a href="../pdfrx/PdfPageAnchor.html">PdfPageAnchor</a>?</span> <span class="parameter-name">anchor</span></span>})
+    <span class="returntype parameter">→ <a href="../widgets/Matrix4-class.html">Matrix4</a></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Calculate the matrix for the page.
+  
+
+</dd>
+
+        <dt id="calcMatrixForRect" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/calcMatrixForRect.html">calcMatrixForRect</a></span><span class="signature">(<wbr><span class="parameter" id="calcMatrixForRect-param-rect"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Rect-class.html">Rect</a></span> <span class="parameter-name">rect</span>, {</span><span class="parameter" id="calcMatrixForRect-param-zoomMax"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a>?</span> <span class="parameter-name">zoomMax</span>, </span><span class="parameter" id="calcMatrixForRect-param-margin"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a>?</span> <span class="parameter-name">margin</span></span>})
+    <span class="returntype parameter">→ <a href="../widgets/Matrix4-class.html">Matrix4</a></span>
+  </span>
+  
+
+</dt>
+<dd>
+  
+  
+
+</dd>
+
+        <dt id="calcMatrixForRectInsidePage" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/calcMatrixForRectInsidePage.html">calcMatrixForRectInsidePage</a></span><span class="signature">(<wbr>{<span class="parameter" id="calcMatrixForRectInsidePage-param-pageNumber"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span> <span class="parameter-name">pageNumber</span>, </span><span class="parameter" id="calcMatrixForRectInsidePage-param-rect"><span>required</span> <span class="type-annotation"><a href="../pdfrx/PdfRect-class.html">PdfRect</a></span> <span class="parameter-name">rect</span>, </span><span class="parameter" id="calcMatrixForRectInsidePage-param-anchor"><span class="type-annotation"><a href="../pdfrx/PdfPageAnchor.html">PdfPageAnchor</a>?</span> <span class="parameter-name">anchor</span></span>})
+    <span class="returntype parameter">→ <a href="../widgets/Matrix4-class.html">Matrix4</a></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Calculate the matrix for the specified area inside the page.
+  
+
+</dd>
+
+        <dt id="calcMatrixToEnsureRectVisible" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/calcMatrixToEnsureRectVisible.html">calcMatrixToEnsureRectVisible</a></span><span class="signature">(<wbr><span class="parameter" id="calcMatrixToEnsureRectVisible-param-rect"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Rect-class.html">Rect</a></span> <span class="parameter-name">rect</span>, {</span><span class="parameter" id="calcMatrixToEnsureRectVisible-param-margin"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="parameter-name">margin</span> = <span class="default-value">0</span></span>})
+    <span class="returntype parameter">→ <a href="../widgets/Matrix4-class.html">Matrix4</a></span>
+  </span>
+  
+
+</dt>
+<dd>
+  
+  
+
+</dd>
+
+        <dt id="calcRectForRectInsidePage" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/calcRectForRectInsidePage.html">calcRectForRectInsidePage</a></span><span class="signature">(<wbr>{<span class="parameter" id="calcRectForRectInsidePage-param-pageNumber"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span> <span class="parameter-name">pageNumber</span>, </span><span class="parameter" id="calcRectForRectInsidePage-param-rect"><span>required</span> <span class="type-annotation"><a href="../pdfrx/PdfRect-class.html">PdfRect</a></span> <span class="parameter-name">rect</span></span>})
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-ui/Rect-class.html">Rect</a></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Calculate the rectangle for the specified area inside the page.
+  
+
+</dd>
+
+        <dt id="documentToGlobal" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/documentToGlobal.html">documentToGlobal</a></span><span class="signature">(<wbr><span class="parameter" id="documentToGlobal-param-document"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a></span> <span class="parameter-name">document</span></span>)
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a>?</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Converts the local position in the PDF document structure to the global position.
+  
+
+</dd>
+
+        <dt id="ensureVisible" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/ensureVisible.html">ensureVisible</a></span><span class="signature">(<wbr><span class="parameter" id="ensureVisible-param-rect"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Rect-class.html">Rect</a></span> <span class="parameter-name">rect</span>, {</span><span class="parameter" id="ensureVisible-param-duration"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/Duration-class.html">Duration</a></span> <span class="parameter-name">duration</span> = <span class="default-value">const Duration(milliseconds: 200)</span>, </span><span class="parameter" id="ensureVisible-param-margin"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="parameter-name">margin</span> = <span class="default-value">0</span></span>})
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">void</span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Ensure the specified area is visible inside the view port.
+  
+
+</dd>
+
+        <dt id="getNextZoom" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/getNextZoom.html">getNextZoom</a></span><span class="signature">(<wbr>{<span class="parameter" id="getNextZoom-param-loop"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span> <span class="parameter-name">loop</span> = <span class="default-value">true</span></span>})
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>
+  </span>
+  
+
+</dt>
+<dd>
+  
+  
+
+</dd>
+
+        <dt id="getPdfPageHitTestResult" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/getPdfPageHitTestResult.html">getPdfPageHitTestResult</a></span><span class="signature">(<wbr><span class="parameter" id="getPdfPageHitTestResult-param-offset"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a></span> <span class="parameter-name">offset</span>, {</span><span class="parameter" id="getPdfPageHitTestResult-param-useDocumentLayoutCoordinates"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span> <span class="parameter-name">useDocumentLayoutCoordinates</span></span>})
+    <span class="returntype parameter">→ <a href="../pdfrx/PdfPageHitTestResult-class.html">PdfPageHitTestResult</a>?</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Do hit-test against laid out pages.
+  
+
+</dd>
+
+        <dt id="getPreviousZoom" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/getPreviousZoom.html">getPreviousZoom</a></span><span class="signature">(<wbr>{<span class="parameter" id="getPreviousZoom-param-loop"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span> <span class="parameter-name">loop</span> = <span class="default-value">true</span></span>})
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>
+  </span>
+  
+
+</dt>
+<dd>
+  
+  
+
+</dd>
+
+        <dt id="globalToDocument" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/globalToDocument.html">globalToDocument</a></span><span class="signature">(<wbr><span class="parameter" id="globalToDocument-param-global"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a></span> <span class="parameter-name">global</span></span>)
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a>?</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Converts the global position to the local position in the PDF document structure.
+  
+
+</dd>
+
+        <dt id="globalToLocal" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/globalToLocal.html">globalToLocal</a></span><span class="signature">(<wbr><span class="parameter" id="globalToLocal-param-global"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a></span> <span class="parameter-name">global</span></span>)
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a>?</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Converts the global position to the local position in the widget.
+  
+
+</dd>
+
+        <dt id="goTo" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/goTo.html">goTo</a></span><span class="signature">(<wbr><span class="parameter" id="goTo-param-destination"><span class="type-annotation"><a href="../widgets/Matrix4-class.html">Matrix4</a>?</span> <span class="parameter-name">destination</span>, {</span><span class="parameter" id="goTo-param-duration"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/Duration-class.html">Duration</a></span> <span class="parameter-name">duration</span> = <span class="default-value">const Duration(milliseconds: 200)</span></span>})
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">void</span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Go to the specified position by the matrix.
+  
+
+</dd>
+
+        <dt id="goToArea" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/goToArea.html">goToArea</a></span><span class="signature">(<wbr>{<span class="parameter" id="goToArea-param-rect"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Rect-class.html">Rect</a></span> <span class="parameter-name">rect</span>, </span><span class="parameter" id="goToArea-param-anchor"><span class="type-annotation"><a href="../pdfrx/PdfPageAnchor.html">PdfPageAnchor</a>?</span> <span class="parameter-name">anchor</span>, </span><span class="parameter" id="goToArea-param-duration"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/Duration-class.html">Duration</a></span> <span class="parameter-name">duration</span> = <span class="default-value">const Duration(milliseconds: 200)</span></span>})
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">void</span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Go to the specified area.
+  
+
+</dd>
+
+        <dt id="goToDest" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/goToDest.html">goToDest</a></span><span class="signature">(<wbr><span class="parameter" id="goToDest-param-dest"><span class="type-annotation"><a href="../pdfrx/PdfDest-class.html">PdfDest</a>?</span> <span class="parameter-name">dest</span>, {</span><span class="parameter" id="goToDest-param-duration"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/Duration-class.html">Duration</a></span> <span class="parameter-name">duration</span> = <span class="default-value">const Duration(milliseconds: 200)</span></span>})
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Go to the specified destination.
+  
+
+</dd>
+
+        <dt id="goToPage" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/goToPage.html">goToPage</a></span><span class="signature">(<wbr>{<span class="parameter" id="goToPage-param-pageNumber"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span> <span class="parameter-name">pageNumber</span>, </span><span class="parameter" id="goToPage-param-anchor"><span class="type-annotation"><a href="../pdfrx/PdfPageAnchor.html">PdfPageAnchor</a>?</span> <span class="parameter-name">anchor</span>, </span><span class="parameter" id="goToPage-param-duration"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/Duration-class.html">Duration</a></span> <span class="parameter-name">duration</span> = <span class="default-value">const Duration(milliseconds: 200)</span></span>})
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">void</span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Go to the specified page.
+  
+
+</dd>
+
+        <dt id="goToRectInsidePage" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/goToRectInsidePage.html">goToRectInsidePage</a></span><span class="signature">(<wbr>{<span class="parameter" id="goToRectInsidePage-param-pageNumber"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span> <span class="parameter-name">pageNumber</span>, </span><span class="parameter" id="goToRectInsidePage-param-rect"><span>required</span> <span class="type-annotation"><a href="../pdfrx/PdfRect-class.html">PdfRect</a></span> <span class="parameter-name">rect</span>, </span><span class="parameter" id="goToRectInsidePage-param-anchor"><span class="type-annotation"><a href="../pdfrx/PdfPageAnchor.html">PdfPageAnchor</a>?</span> <span class="parameter-name">anchor</span>, </span><span class="parameter" id="goToRectInsidePage-param-duration"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/Duration-class.html">Duration</a></span> <span class="parameter-name">duration</span> = <span class="default-value">const Duration(milliseconds: 200)</span></span>})
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">void</span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Go to the specified area inside the page.
+  
+
+</dd>
+
+        <dt id="handlePointerSignalEvent" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/handlePointerSignalEvent.html">handlePointerSignalEvent</a></span><span class="signature">(<wbr><span class="parameter" id="handlePointerSignalEvent-param-event"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/gestures/PointerSignalEvent-class.html">PointerSignalEvent</a></span> <span class="parameter-name">event</span></span>)
+    <span class="returntype parameter">→ void</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Provided to workaround certain widgets eating wheel events. Use with <a href="https://api.flutter.dev/flutter/widgets/Listener/onPointerSignal.html" rel="ugc">Listener.onPointerSignal</a>.
+  
+
+</dd>
+
+        <dt id="invalidate" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/invalidate.html">invalidate</a></span><span class="signature">(<wbr>)
+    <span class="returntype parameter">→ void</span>
+  </span>
+  
+
+</dt>
+<dd>
+  
+  
+
+</dd>
+
+        <dt id="localToGlobal" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/localToGlobal.html">localToGlobal</a></span><span class="signature">(<wbr><span class="parameter" id="localToGlobal-param-local"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a></span> <span class="parameter-name">local</span></span>)
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a>?</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Converts the local position to the global position in the widget.
+  
+
+</dd>
+
+        <dt id="makeMatrixInSafeRange" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/makeMatrixInSafeRange.html">makeMatrixInSafeRange</a></span><span class="signature">(<wbr><span class="parameter" id="makeMatrixInSafeRange-param-newValue"><span class="type-annotation"><a href="../widgets/Matrix4-class.html">Matrix4</a></span> <span class="parameter-name">newValue</span></span>)
+    <span class="returntype parameter">→ <a href="../widgets/Matrix4-class.html">Matrix4</a></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Restrict matrix to the safe range.
+  
+
+</dd>
+
+        <dt id="noSuchMethod" class="callable inherited">
+  <span class="name"><a href="https://api.flutter.dev/flutter/dart-core/Object/noSuchMethod.html">noSuchMethod</a></span><span class="signature">(<wbr><span class="parameter" id="noSuchMethod-param-invocation"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/Invocation-class.html">Invocation</a></span> <span class="parameter-name">invocation</span></span>)
+    <span class="returntype parameter">→ dynamic</span>
+  </span>
+  
+
+</dt>
+<dd class="inherited">
+  Invoked when a nonexistent method or property is accessed.
+  <div class="features"><span class="feature">inherited</span></div>
+
+</dd>
+
+        <dt id="notifyFirstChange" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/notifyFirstChange.html">notifyFirstChange</a></span><span class="signature">(<wbr><span class="parameter" id="notifyFirstChange-param-onFirstChange"><span class="type-annotation">void</span> <span class="parameter-name">onFirstChange</span>()</span>)
+    <span class="returntype parameter">→ void</span>
+  </span>
+  
+
+</dt>
+<dd>
+  
+  
+
+</dd>
+
+        <dt id="relayout" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/relayout.html">relayout</a></span><span class="signature">(<wbr>)
+    <span class="returntype parameter">→ void</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Forcibly relayout the pages.
+  
+
+</dd>
+
+        <dt id="removeListener" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/removeListener.html">removeListener</a></span><span class="signature">(<wbr><span class="parameter" id="removeListener-param-listener"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/VoidCallback.html">VoidCallback</a></span> <span class="parameter-name">listener</span></span>)
+    <span class="returntype parameter">→ void</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Remove a previously registered closure from the list of closures that the
+object notifies.
+  <div class="features"><span class="feature">override</span></div>
+
+</dd>
+
+        <dt id="setCurrentPageNumber" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/setCurrentPageNumber.html">setCurrentPageNumber</a></span><span class="signature">(<wbr><span class="parameter" id="setCurrentPageNumber-param-pageNumber"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span> <span class="parameter-name">pageNumber</span></span>)
+    <span class="returntype parameter">→ void</span>
+  </span>
+  
+
+</dt>
+<dd>
+  Set the current page number.
+  
+
+</dd>
+
+        <dt id="setZoom" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/setZoom.html">setZoom</a></span><span class="signature">(<wbr><span class="parameter" id="setZoom-param-position"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a></span> <span class="parameter-name">position</span>, </span><span class="parameter" id="setZoom-param-zoom"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="parameter-name">zoom</span></span>)
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">void</span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  
+  
+
+</dd>
+
+        <dt id="toString" class="callable inherited">
+  <span class="name"><a href="https://api.flutter.dev/flutter/dart-core/Object/toString.html">toString</a></span><span class="signature">(<wbr>)
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span>
+  </span>
+  
+
+</dt>
+<dd class="inherited">
+  A string representation of this object.
+  <div class="features"><span class="feature">inherited</span></div>
+
+</dd>
+
+        <dt id="useDocument" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/useDocument.html">useDocument</a></span><span class="signature">&lt;<wbr><span class="type-parameter">T</span>&gt;</span><span class="signature">(<wbr><span class="parameter" id="useDocument-param-task"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-async/FutureOr-class.html">FutureOr</a><span class="signature">&lt;<wbr><span class="type-parameter">T</span>&gt;</span></span> <span class="parameter-name">task</span>(<span class="parameter" id="param-document"><span class="type-annotation"><a href="../pdfrx/PdfDocument-class.html">PdfDocument</a></span> <span class="parameter-name">document</span></span>), {</span><span class="parameter" id="useDocument-param-ensureLoaded"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span> <span class="parameter-name">ensureLoaded</span> = <span class="default-value">true</span>, </span><span class="parameter" id="useDocument-param-cancelLoading"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-async/Completer-class.html">Completer</a>?</span> <span class="parameter-name">cancelLoading</span></span>})
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-async/FutureOr-class.html">FutureOr</a><span class="signature">&lt;<wbr><span class="type-parameter">T?</span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Within call to the function, it ensures that the <a href="../pdfrx/PdfDocument-class.html">PdfDocument</a> is alive (not null and not disposed).
+  
+
+</dd>
+
+        <dt id="zoomDown" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/zoomDown.html">zoomDown</a></span><span class="signature">(<wbr>{<span class="parameter" id="zoomDown-param-loop"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span> <span class="parameter-name">loop</span> = <span class="default-value">false</span>, </span><span class="parameter" id="zoomDown-param-zoomCenter"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a>?</span> <span class="parameter-name">zoomCenter</span></span>})
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">void</span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  
+  
+
+</dd>
+
+        <dt id="zoomUp" class="callable">
+  <span class="name"><a href="../pdfrx/PdfViewerController/zoomUp.html">zoomUp</a></span><span class="signature">(<wbr>{<span class="parameter" id="zoomUp-param-loop"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span> <span class="parameter-name">loop</span> = <span class="default-value">false</span>, </span><span class="parameter" id="zoomUp-param-zoomCenter"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Offset-class.html">Offset</a>?</span> <span class="parameter-name">zoomCenter</span></span>})
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">void</span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  
+  
+
+</dd>
+
+    </dl>
+  </div>
+    
+  <div class="summary offset-anchor inherited" id="operators">
+    <h2>Operators</h2>
+    <dl class="callables">
+        <dt id="operator ==" class="callable inherited">
+  <span class="name"><a href="https://api.flutter.dev/flutter/dart-core/Object/operator_equals.html">operator ==</a></span><span class="signature">(<wbr><span class="parameter" id="==-param-other"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/Object-class.html">Object</a></span> <span class="parameter-name">other</span></span>)
+    <span class="returntype parameter">→ <a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span>
+  </span>
+  
+
+</dt>
+<dd class="inherited">
+  The equality operator.
+  <div class="features"><span class="feature">inherited</span></div>
+
+</dd>
+
+    </dl>
+  </div>
+    
+    
+    
+
+  </div><div id="dartdoc-sidebar-left" class="sidebar sidebar-offcanvas-left"><header id="header-search-sidebar" class="hidden-l"><form class="search-sidebar" role="search"><input id="search-sidebar" class="form-control typeahead" type="text" placeholder="Loading search..." autocomplete="off"/></form></header><ol id="sidebar-nav" class="breadcrumbs gt-separated dark hidden-l"><li><a href="/packages/pdfrx">pdfrx package</a></li><li><a href="../index.html">documentation</a></li><li><a href="../pdfrx/">pdfrx</a></li><li class="self-crumb">PdfViewerController class</li></ol>
+    <!-- The search input and breadcrumbs below are only responsively visible at low resolutions. -->
+
+
+
+    <h5>pdfrx library</h5>
+    <div id="dartdoc-sidebar-left-content"></div>
+  </div><div id="dartdoc-sidebar-right" class="sidebar sidebar-offcanvas-right">
+  </div></main><footer><span class="no-break">pdfrx 1.1.11</span></footer><script src="/static/hash-d5cpu366/dartdoc/resources/highlight.pack.js"></script><script src="/static/hash-d5cpu366/dartdoc/resources/docs.dart.js"></script></body></html>

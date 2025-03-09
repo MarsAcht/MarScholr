@@ -37,7 +37,7 @@ class _ProjectPageState extends State<ProjectPage> {
     return Scaffold(
       key: _scaffoldKey,
       appBar: AppBar(
-        title: const Text('Projects'),
+        title: null,
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.menu),
@@ -113,7 +113,7 @@ class _ProjectPageState extends State<ProjectPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.folder_open, size: 64, color: AppTheme.darkTextSecondary),
+                const Icon(Icons.folder_open, size: 64, color: AppTheme.textSecondary),
                 const SizedBox(height: 16),
                 const Text('No projects directory selected'),
                 const SizedBox(height: 24),
@@ -134,7 +134,7 @@ class _ProjectPageState extends State<ProjectPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.folder_off, size: 64, color: AppTheme.darkTextSecondary),
+                const Icon(Icons.folder_off, size: 64, color: AppTheme.textSecondary),
                 const SizedBox(height: 16),
                 const Text('No projects available'),
                 const SizedBox(height: 24),
@@ -189,9 +189,9 @@ class _ProjectPageState extends State<ProjectPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.description, size: 16, color: AppTheme.darkTextSecondary),
+                      const Icon(Icons.description, size: 16, color: AppTheme.textSecondary),
                       const SizedBox(width: 4),
-                      Text('${project.documents.length}', style: const TextStyle(color: AppTheme.darkTextSecondary)),
+                      Text('${project.documents.length}', style: const TextStyle(color: AppTheme.textSecondary)),
                     ],
                   ),
                 ),
@@ -324,7 +324,7 @@ class _ProjectPageState extends State<ProjectPage> {
                 ),
                 const SizedBox(height: 16),
                 Text('Project will be created in:\n$rootPath',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.darkTextSecondary),
+                  style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
                 ),
               ],
             ),

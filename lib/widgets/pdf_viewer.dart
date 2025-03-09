@@ -105,11 +105,11 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> {
           right: 16,
           child: Container(
             decoration: BoxDecoration(
-              color: AppTheme.darkSurface.withValues(alpha: 0.8),
+              color: AppTheme.surface.withValues(alpha: 0.8),
               borderRadius: BorderRadius.circular(8),
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.darkSurface.withValues(alpha: 0.1),
+                  color: AppTheme.surface.withValues(alpha: 0.1),
                   blurRadius: 4,
                   offset: const Offset(0, 2),
                 ),

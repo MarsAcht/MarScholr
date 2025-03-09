@@ -99,7 +99,7 @@ class _EditorPageState extends State<EditorPage> {
               Text(
                 '${appState.preview.page}/${appState.preview.totalPages}',
                 style: const TextStyle(
-                  color: AppTheme.darkTextSecondary,
+                  color: AppTheme.textSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -107,7 +107,7 @@ class _EditorPageState extends State<EditorPage> {
               Text(
                 '${(appState.preview.zoom * 100).round()}%',
                 style: const TextStyle(
-                  color: AppTheme.darkTextSecondary,
+                  color: AppTheme.textSecondary,
                   fontSize: 12,
                 ),
               ),

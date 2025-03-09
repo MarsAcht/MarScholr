@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../main_scaffold.dart';
 import '../widgets/drawer.dart';
+import '../theme/app_theme.dart';
 
 class SettingPage extends StatefulWidget {
   const SettingPage({super.key});
@@ -27,7 +28,7 @@ class _SettingPageState extends State<SettingPage> {
     return Scaffold(
       key: _scaffoldKey,
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: null,
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.menu),

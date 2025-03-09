@@ -18,97 +18,116 @@ class AppTheme {
   // Base colors
   static const Color accent = Color(0xFF007AFF);       // macOS blue accent
   static const Color success = Color(0xFF34C759);      // macOS green
-  static const Color warning = Color(0xFFFF9500);      // macOS orange
+  static const Color warning = Color.fromRGBO(255, 149, 0, 1);      // macOS orange
   static const Color error = Color(0xFFFF3B30);        // macOS red
   static const Color info = Color(0xFF5AC8FA);         // macOS light blue
   
-  // Dark theme colors
-  static const Color darkBackground = Color(0xFF1E1E1E);      // Dark background
-  static const Color darkSurface = Color(0xFF2A2A2A);         // Dark surface
-  static const Color darkSurfaceVariant = Color(0xFF3A3A3A);  // Dark surface variant
-  static const Color darkBorder = Color(0xFF494949);          // Dark border
-  static const Color darkDivider = Color(0xFF494949);         // Dark divider
+  // Theme colors
+  static const Color background = Color(0xFFF5F5F7);     // Background (macOS light gray)
+  static const Color surface = Colors.white;             // Surface
+  static const Color surfaceVariant = Color(0xFFEFEFEF); // Surface variant
+  static const Color border = Color(0xFFD1D1D6);         // Border
+  static const Color divider = Color(0xFFD1D1D6);        // Divider
   
   // Text colors
-  static const Color darkText = Colors.white;                 // Primary text on dark
-  static const Color darkTextSecondary = Color(0xFFAAAAAA);   // Secondary text on dark
-  static const Color darkTextDisabled = Color(0xFF666666);    // Disabled text on dark
+  static const Color text = Color(0xFF000000);           // Primary text
+  static const Color textSecondary = Color(0xFF666666);  // Secondary text
+  static const Color textDisabled = Color(0xFFAAAAAA);   // Disabled text
   
-  // Editor specific colors
-  static const Color editorBackground = Color(0xFF1E1E1E);    // Editor background
+  // Editor specific colors (keeping these for compatibility)
+  static const Color editorBackground = Colors.grey;    // Editor background
   static const Color lineNumbersBackground = Color(0xFF2D2D2D); // Line numbers background
   static const Color lineNumber = Color(0xFFAAAAAA);          // Line number text
+  static Color editorDivider = Colors.black.withValues(alpha: 0.5);
+  static Color appBarBackground = Colors.grey[200]!;
+  static Color appBarLine = Colors.grey[600]!;
   
   // Utility method to create a color with custom alpha
   static Color withAlpha(Color color, int alpha) {
     return color.withAlpha(alpha);
   }
 
-  /// Get the dark theme
-  static ThemeData getDarkTheme() {
+  /// Get the theme
+  static ThemeData getTheme() {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: const ColorScheme.dark(
+      brightness: Brightness.light,
+      colorScheme: const ColorScheme.light(
         primary: accent,
         primaryContainer: accent,
-        secondary: darkText,
-        surface: darkSurface,
-        background: darkBackground,
+        secondary: text,
+        surface: surface,
+        background: background,
         error: error,
-        onPrimary: darkText,
-        onSecondary: darkText,
-        onSurface: darkText,
-        onBackground: darkText,
-        onError: darkText,
+        onPrimary: Colors.white,
+        onSecondary: Colors.white,
+        onSurface: text,
+        onBackground: text,
+        onError: Colors.white,
       ),
-      scaffoldBackgroundColor: darkBackground,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: darkSurface,
-        foregroundColor: darkText,
+      scaffoldBackgroundColor: background,
+      appBarTheme: AppBarTheme(
+        // backgroundColor: surface,
+        foregroundColor: text,
+        backgroundColor: appBarBackground,
+        shape: Border(
+          bottom: BorderSide(
+            color: appBarLine.withValues(alpha: 0.3),
+            width: 1
+          )
+        ),
+        elevation: 0,
         centerTitle: true,
       ),
-      cardTheme: const CardTheme(
-        color: darkSurface,
+      cardTheme: CardTheme(
+        color: surface,
+        elevation: 1,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
       ),
       dialogTheme: const DialogTheme(
-        backgroundColor: darkSurface,
+        backgroundColor: surface,
       ),
       dividerTheme: const DividerThemeData(
-        color: darkDivider,
+        color: divider,
         thickness: 1,
       ),
       iconTheme: const IconThemeData(
-        color: darkText,
+        color: text,
       ),
       textTheme: const TextTheme(
-        bodyLarge: TextStyle(color: darkText),
-        bodyMedium: TextStyle(color: darkText),
-        bodySmall: TextStyle(color: darkTextSecondary),
-        titleLarge: TextStyle(color: darkText),
-        titleMedium: TextStyle(color: darkText),
-        titleSmall: TextStyle(color: darkText),
+        bodyLarge: TextStyle(color: text),
+        bodyMedium: TextStyle(color: text),
+        bodySmall: TextStyle(color: textSecondary),
+        titleLarge: TextStyle(color: text),
+        titleMedium: TextStyle(color: text),
+        titleSmall: TextStyle(color: text),
       ),
       inputDecorationTheme: InputDecorationTheme(
         border: OutlineInputBorder(
-          borderSide: const BorderSide(color: darkBorder),
+          borderSide: const BorderSide(color: border),
           borderRadius: BorderRadius.circular(8),
         ),
         enabledBorder: OutlineInputBorder(
-          borderSide: const BorderSide(color: darkBorder),
+          borderSide: const BorderSide(color: border),
           borderRadius: BorderRadius.circular(8),
         ),
         focusedBorder: OutlineInputBorder(
           borderSide: const BorderSide(color: accent),
           borderRadius: BorderRadius.circular(8),
         ),
-        fillColor: darkSurfaceVariant,
+        fillColor: surfaceVariant,
         filled: true,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: accent,
-          foregroundColor: darkText,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -120,22 +139,18 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: accent,
           side: const BorderSide(color: accent),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
         ),
       ),
       toggleButtonsTheme: const ToggleButtonsThemeData(
-        selectedColor: darkText,
+        selectedColor: Colors.white,
         fillColor: accent,
-        color: darkTextSecondary,
-        borderColor: darkBorder,
+        color: textSecondary,
+        borderColor: border,
         selectedBorderColor: accent,
       ),
     );
-  }
-
-  /// Get the light theme (for future use)
-  static ThemeData getLightTheme() {
-    // For now, we'll just return the dark theme
-    // This can be expanded later to create a proper light theme
-    return getDarkTheme();
   }
 } 

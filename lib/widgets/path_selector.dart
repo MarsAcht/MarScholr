@@ -140,7 +140,7 @@ class _PathSelectorState extends State<PathSelector> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: AppTheme.darkBorder,
+                      color: AppTheme.border,
                       width: 1,
                     ),
                   ),
@@ -151,8 +151,8 @@ class _PathSelectorState extends State<PathSelector> {
                           _selectedPath ?? 'No directory selected',
                           style: TextStyle(
                             color: _selectedPath == null
-                                ? AppTheme.darkTextDisabled
-                                : AppTheme.darkText,
+                                ? AppTheme.textDisabled
+                                : AppTheme.text,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -228,7 +228,7 @@ class _PathSelectorState extends State<PathSelector> {
                   margin: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
                     border: Border.all(
-                      color: AppTheme.darkBorder.withValues(alpha: 0.5),
+                      color: AppTheme.border.withValues(alpha: 0.5),
                     ),
                     borderRadius: BorderRadius.circular(8),
                   ),

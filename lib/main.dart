@@ -53,7 +53,7 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         title: 'LaTeX Editor',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.getDarkTheme(),
+        theme: AppTheme.getTheme(),
         home: const MainScaffold(),
         routes: {},
       ),

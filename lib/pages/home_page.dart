@@ -30,7 +30,7 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       key: _scaffoldKey,
       appBar: AppBar(
-        title: const Text('LaTeX Editor'),
+        title: null,
         leading: IconButton(
           icon: const Icon(Icons.menu),
           onPressed: () {
@@ -123,7 +123,7 @@ class _HomePageState extends State<HomePage> {
                               Text(
                                 'You have $recentCount recent projects',
                                 style: TextStyle(
-                                  color: AppTheme.darkTextSecondary,
+                                  color: AppTheme.textSecondary,
                                 ),
                               ),
                             ],
@@ -283,13 +283,13 @@ class _HomePageState extends State<HomePage> {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.darkText,
+                color: AppTheme.text,
               ),
             ),
             Text(
               title,
               style: TextStyle(
-                color: AppTheme.darkTextSecondary,
+                color: AppTheme.textSecondary,
                 fontWeight: FontWeight.w500,
               ),
             ),

@@ -16,7 +16,7 @@ class Editor extends StatefulWidget {
 class _EditorState extends State<Editor> {
   late TextEditingController _textController;
   // Default split ratio (0.5 means 50% editor, 50% PDF viewer)
-  double _splitRatio = 0.5;
+  double _splitRatio = 0.4;
   // 跟踪内容是否已被修改但尚未保存
   bool _contentChanged = false;
   // Separate focus nodes for keyboard listener and text field
@@ -130,7 +130,7 @@ class _EditorState extends State<Editor> {
                           child: Text(
                             'No file selected. Please select a file from the sidebar.',
                             style: TextStyle(
-                              color: AppTheme.darkTextSecondary,
+                              color: AppTheme.textSecondary,
                               fontSize: 16,
                             ),
                             textAlign: TextAlign.center,
@@ -140,14 +140,14 @@ class _EditorState extends State<Editor> {
                           controller: _textController,
                           focusNode: _textFieldFocusNode,
                           style: const TextStyle(
-                            color: AppTheme.darkText,
+                            color: AppTheme.text,
                             fontFamily: 'Courier New',
                             fontSize: 14,
                           ),
                           decoration: InputDecoration(
                             border: InputBorder.none,
                             hintText: appState.currentTexFile == null ? 'No file selected' : 'Enter your LaTeX code here',
-                            hintStyle: TextStyle(color: AppTheme.darkTextDisabled),
+                            hintStyle: TextStyle(color: AppTheme.textDisabled),
                           ),
                           maxLines: null,
                           expands: true,
@@ -185,13 +185,13 @@ class _EditorState extends State<Editor> {
                     cursor: SystemMouseCursors.resizeLeftRight,
                     child: Container(
                       width: 8,
-                      color: Theme.of(context).dividerColor,
+                      color: AppTheme.editorDivider,
                       child: Center(
                         child: Container(
                           width: 2,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: AppTheme.darkText.withValues(alpha: 0.3),
+                            color: AppTheme.text.withValues(alpha: 0.8),
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
@@ -203,7 +203,7 @@ class _EditorState extends State<Editor> {
                 // Preview section
                 Expanded(
                   child: Container(
-                    color: AppTheme.darkSurfaceVariant,
+                    color: AppTheme.surfaceVariant,
                     child: const CustomPdfViewer(
                       pdfPath: 'assets/pdfs/example.pdf',
                     ),
@@ -224,7 +224,7 @@ class _EditorState extends State<Editor> {
                       ? 'No file selected'
                       : 'Line: ${appState.editor.cursor.line + 1}, Column: ${appState.editor.cursor.column + 1}',
                   style: TextStyle(
-                    color: AppTheme.darkText.withValues(alpha: 0.7),
+                    color: AppTheme.text.withValues(alpha: 0.7),
                     fontSize: 12,
                   ),
                 ),
@@ -250,7 +250,7 @@ class _EditorState extends State<Editor> {
                 Text(
                   appState.currentTexFile ?? '',
                   style: TextStyle(
-                    color: AppTheme.darkText.withValues(alpha: 0.7),
+                    color: AppTheme.text.withValues(alpha: 0.7),
                     fontSize: 12,
                   ),
                 ),

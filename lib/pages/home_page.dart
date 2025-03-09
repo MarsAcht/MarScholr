@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../models/app_state.dart';
+import '../app_state.dart';
 import '../models/project.dart';
 import '../main_scaffold.dart';
+import '../theme/app_theme.dart';
+import '../widgets/drawer.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -19,7 +21,7 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     // Set the navigation index to Home (0) when this page is loaded
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      MainScaffold.of(context)?.navigateTo(0);
+      MainScaffold.of(context)?.resetToHomePage();
     });
   }
 
@@ -63,64 +65,7 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(width: 16),
         ],
       ),
-      drawer: Drawer(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            UserAccountsDrawerHeader(
-              accountName: const Text('Michael Liu'),
-              accountEmail: const Text('michael.liu@example.com'),
-              currentAccountPicture: CircleAvatar(
-                backgroundColor: Colors.white,
-                child: Text(
-                  'M8',
-                  style: TextStyle(
-                    fontSize: 24,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-              ),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.dashboard),
-              title: const Text('Dashboard'),
-              selected: true, // Always selected on this page
-              onTap: () {
-                Navigator.pop(context); // Close the drawer
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.description),
-              title: const Text('Projects'),
-              onTap: () {
-                Navigator.pop(context); // Close the drawer
-                // Navigate to Projects tab
-                MainScaffold.of(context)?.navigateTo(1);
-              },
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.settings),
-              title: const Text('Settings'),
-              onTap: () {
-                // Navigate to settings
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.help),
-              title: const Text('Help & Feedback'),
-              onTap: () {
-                // Show help
-                Navigator.pop(context);
-              },
-            ),
-          ],
-        ),
-      ),
+      drawer: const AppDrawer(selectedIndex: 0),
       body: _buildBody(),
       floatingActionButton: FloatingActionButton(
         heroTag: 'home_fab',
@@ -178,7 +123,7 @@ class _HomePageState extends State<HomePage> {
                               Text(
                                 'You have $recentCount recent projects',
                                 style: TextStyle(
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                  color: AppTheme.darkTextSecondary,
                                 ),
                               ),
                             ],
@@ -211,7 +156,7 @@ class _HomePageState extends State<HomePage> {
                         'Projects',
                         total.toString(),
                         Icons.folder,
-                        Colors.blue,
+                        AppTheme.accent,
                       );
                     }
                   ),
@@ -223,7 +168,7 @@ class _HomePageState extends State<HomePage> {
                     'Comments',
                     '0',
                     Icons.comment,
-                    Colors.orange,
+                    AppTheme.warning,
                   ),
                 ),
               ],
@@ -338,13 +283,13 @@ class _HomePageState extends State<HomePage> {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.onSurface,
+                color: AppTheme.darkText,
               ),
             ),
             Text(
               title,
               style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                color: AppTheme.darkTextSecondary,
                 fontWeight: FontWeight.w500,
               ),
             ),

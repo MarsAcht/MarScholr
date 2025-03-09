@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'pages/home_page.dart';
 import 'pages/project_page.dart';
-import 'pages/menu_page.dart';
+import 'pages/setting_page.dart';
 
 class MainScaffold extends StatefulWidget {
   const MainScaffold({super.key});
@@ -22,8 +22,22 @@ class MainScaffoldState extends State<MainScaffold> {
   static const List<Widget> _pages = [
     HomePage(),
     ProjectPage(),
-    MenuPage(),
+    SettingPage(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    // Ensure we always start with the home page
+    resetToHomePage();
+  }
+
+  // Public method to reset to home page
+  void resetToHomePage() {
+    setState(() {
+      _selectedIndex = 0;
+    });
+  }
 
   // Public method to navigate to a specific tab
   void navigateTo(int index) {
@@ -54,8 +68,8 @@ class MainScaffoldState extends State<MainScaffold> {
             label: 'Projects',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.menu),
-            label: 'Menu',
+            icon: Icon(Icons.settings),
+            label: 'Settings',
           ),
         ],
         currentIndex: _selectedIndex,

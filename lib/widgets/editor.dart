@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:io' show Platform;
 import 'package:provider/provider.dart';
-import '../models/app_state.dart' as app_models;
-import '../theme/app_colors.dart';
+import '../app_state.dart' as app_models;
+import '../theme/app_theme.dart';
 import 'pdf_viewer.dart';
 
 class Editor extends StatefulWidget {
@@ -123,14 +123,14 @@ class _EditorState extends State<Editor> {
                 SizedBox(
                   width: screenWidth * _splitRatio,
                   child: Container(
-                    color: AppColors.editorBackground,
+                    color: AppTheme.editorBackground,
                     padding: const EdgeInsets.all(16.0),
                     child: appState.currentTexFile == null 
                       ? Center(
                           child: Text(
                             'No file selected. Please select a file from the sidebar.',
                             style: TextStyle(
-                              color: Colors.grey[400],
+                              color: AppTheme.darkTextSecondary,
                               fontSize: 16,
                             ),
                             textAlign: TextAlign.center,
@@ -140,14 +140,14 @@ class _EditorState extends State<Editor> {
                           controller: _textController,
                           focusNode: _textFieldFocusNode,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.darkText,
                             fontFamily: 'Courier New',
                             fontSize: 14,
                           ),
                           decoration: InputDecoration(
                             border: InputBorder.none,
                             hintText: appState.currentTexFile == null ? 'No file selected' : 'Enter your LaTeX code here',
-                            hintStyle: TextStyle(color: Colors.grey),
+                            hintStyle: TextStyle(color: AppTheme.darkTextDisabled),
                           ),
                           maxLines: null,
                           expands: true,
@@ -191,7 +191,7 @@ class _EditorState extends State<Editor> {
                           width: 2,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                            color: AppTheme.darkText.withValues(alpha: 0.3),
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
@@ -203,7 +203,7 @@ class _EditorState extends State<Editor> {
                 // Preview section
                 Expanded(
                   child: Container(
-                    color: Colors.grey[200],
+                    color: AppTheme.darkSurfaceVariant,
                     child: const CustomPdfViewer(
                       pdfPath: 'assets/pdfs/example.pdf',
                     ),
@@ -224,7 +224,7 @@ class _EditorState extends State<Editor> {
                       ? 'No file selected'
                       : 'Line: ${appState.editor.cursor.line + 1}, Column: ${appState.editor.cursor.column + 1}',
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                    color: AppTheme.darkText.withValues(alpha: 0.7),
                     fontSize: 12,
                   ),
                 ),
@@ -234,7 +234,7 @@ class _EditorState extends State<Editor> {
                   Text(
                     '• Modified',
                     style: TextStyle(
-                      color: Colors.orange,
+                      color: AppTheme.warning,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
@@ -250,7 +250,7 @@ class _EditorState extends State<Editor> {
                 Text(
                   appState.currentTexFile ?? '',
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                    color: AppTheme.darkText.withValues(alpha: 0.7),
                     fontSize: 12,
                   ),
                 ),

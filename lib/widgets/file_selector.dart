@@ -4,6 +4,8 @@ import 'package:path/path.dart' as path;
 import '../models/project.dart';
 import '../models/document.dart';
 import '../services/file_system_service.dart';
+import '../app_state.dart';
+import '../theme/app_theme.dart';
 
 class FileSelector extends StatefulWidget {
   final Project project;
@@ -63,7 +65,7 @@ class _FileSelectorState extends State<FileSelector> {
           // 项目标题
           Container(
             padding: const EdgeInsets.all(16),
-            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+            color: AppTheme.accent.withValues(alpha: 0.1),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -173,7 +175,7 @@ class _FileSelectorState extends State<FileSelector> {
                           dense: true,
                           leading: Icon(
                             Icons.description,
-                            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.7),
+                            color: AppTheme.accent.withValues(alpha: 0.7),
                           ),
                           title: Text(fileName),
                           selected: isSelected,
@@ -202,7 +204,7 @@ class _FileSelectorState extends State<FileSelector> {
                                 createdAt: stat.changed,
                                 lastModified: stat.modified,
                                 author: 'User',
-                                color: Colors.blue,
+                                color: AppTheme.accent,
                                 files: [
                                   TexFile(
                                     name: fileName,

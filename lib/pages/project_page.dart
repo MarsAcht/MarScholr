@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../models/app_state.dart';
+import '../app_state.dart';
 import '../models/project.dart';
 import '../widgets/path_selector.dart';
 import 'editor_page.dart';
 import '../services/file_system_service.dart';
 import '../main_scaffold.dart';
+import '../theme/app_theme.dart';
+import '../widgets/drawer.dart';
 
 class ProjectPage extends StatefulWidget {
   const ProjectPage({super.key});
@@ -16,6 +18,7 @@ class ProjectPage extends StatefulWidget {
 
 class _ProjectPageState extends State<ProjectPage> {
   bool _showPathSelector = false;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   
   @override
   void initState() {
@@ -32,9 +35,16 @@ class _ProjectPageState extends State<ProjectPage> {
     final appState = Provider.of<AppState>(context);
     
     return Scaffold(
+      key: _scaffoldKey,
       appBar: AppBar(
         title: const Text('Projects'),
         centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.menu),
+          onPressed: () {
+            _scaffoldKey.currentState?.openDrawer();
+          },
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.folder_open),
@@ -47,6 +57,7 @@ class _ProjectPageState extends State<ProjectPage> {
           ),
         ],
       ),
+      drawer: const AppDrawer(selectedIndex: 1),
       body: _showPathSelector 
           ? _buildPathSelector()
           : _buildProjectsList(appState),
@@ -102,7 +113,7 @@ class _ProjectPageState extends State<ProjectPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.folder_open, size: 64, color: Colors.grey),
+                const Icon(Icons.folder_open, size: 64, color: AppTheme.darkTextSecondary),
                 const SizedBox(height: 16),
                 const Text('No projects directory selected'),
                 const SizedBox(height: 24),
@@ -123,7 +134,7 @@ class _ProjectPageState extends State<ProjectPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.folder_off, size: 64, color: Colors.grey),
+                const Icon(Icons.folder_off, size: 64, color: AppTheme.darkTextSecondary),
                 const SizedBox(height: 16),
                 const Text('No projects available'),
                 const SizedBox(height: 24),
@@ -178,9 +189,9 @@ class _ProjectPageState extends State<ProjectPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.description, size: 16, color: Colors.grey),
+                      const Icon(Icons.description, size: 16, color: AppTheme.darkTextSecondary),
                       const SizedBox(width: 4),
-                      Text('${project.documents.length}', style: const TextStyle(color: Colors.grey)),
+                      Text('${project.documents.length}', style: const TextStyle(color: AppTheme.darkTextSecondary)),
                     ],
                   ),
                 ),
@@ -313,7 +324,7 @@ class _ProjectPageState extends State<ProjectPage> {
                 ),
                 const SizedBox(height: 16),
                 Text('Project will be created in:\n$rootPath',
-                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  style: const TextStyle(fontSize: 12, color: AppTheme.darkTextSecondary),
                 ),
               ],
             ),
@@ -380,7 +391,7 @@ class _ProjectPageState extends State<ProjectPage> {
               child: const Text('Cancel'),
             ),
             TextButton(
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              style: TextButton.styleFrom(foregroundColor: AppTheme.error),
               onPressed: () async {
                 if (appState.usingFileSystem) {
                   // Display a message that this feature is not implemented yet

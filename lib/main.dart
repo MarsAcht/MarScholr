@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
-import 'models/app_state.dart';
+import 'app_state.dart';
 import 'theme/app_theme.dart';
 import 'main_scaffold.dart';
 

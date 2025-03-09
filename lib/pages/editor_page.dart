@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../models/app_state.dart';
+import '../app_state.dart';
 import '../models/project.dart';
 import '../models/document.dart';
 import '../widgets/editor.dart';
 import '../widgets/file_selector.dart';
+import '../theme/app_theme.dart';
 
 class EditorPage extends StatefulWidget {
   final Project project;
@@ -87,10 +88,10 @@ class _EditorPageState extends State<EditorPage> {
                           : 'Ready',
                   style: TextStyle(
                     color: appState.compilation.status == 'error'
-                        ? Colors.red
+                        ? AppTheme.error
                         : appState.compilation.status == 'compiling'
-                            ? Colors.orange
-                            : Colors.green,
+                            ? AppTheme.warning
+                            : AppTheme.success,
                     fontSize: 12,
                   ),
                 ),
@@ -98,7 +99,7 @@ class _EditorPageState extends State<EditorPage> {
               Text(
                 '${appState.preview.page}/${appState.preview.totalPages}',
                 style: const TextStyle(
-                  color: Colors.grey,
+                  color: AppTheme.darkTextSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -106,7 +107,7 @@ class _EditorPageState extends State<EditorPage> {
               Text(
                 '${(appState.preview.zoom * 100).round()}%',
                 style: const TextStyle(
-                  color: Colors.grey,
+                  color: AppTheme.darkTextSecondary,
                   fontSize: 12,
                 ),
               ),

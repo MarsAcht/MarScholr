@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../services/project_service.dart';
-import '../services/file_system_service.dart';
-import 'document.dart';
-import 'project.dart';
+import 'services/project_service.dart';
+import 'services/file_system_service.dart';
+import 'models/document.dart';
+import 'models/project.dart';
 import 'package:path/path.dart' as path;
 
 class CursorPosition {

@@ -4,6 +4,7 @@ import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/project.dart';
 import '../models/document.dart';
+import '../theme/app_theme.dart';
 
 /// Custom exception for path access issues
 class PathAccessException implements Exception {
@@ -112,7 +113,7 @@ class FileSystemService {
               createdAt: projectInfo['createdAt'] ?? lastModified,
               lastModified: lastModified,
               author: projectInfo['author'] ?? 'User',
-              color: Colors.primaries[projects.length % Colors.primaries.length],
+              color: AppTheme.accent,
               documents: documents,
               mainDocument: files.isNotEmpty ? files.first.path : null,
             ));
@@ -274,7 +275,7 @@ class FileSystemService {
           createdAt: lastModified,
           lastModified: lastModified,
           author: 'User',
-          color: Colors.primaries[i % Colors.primaries.length],
+          color: AppTheme.accent,
           files: texFiles,
           mainFile: mainFileName,
           category: 'Document',
@@ -437,7 +438,7 @@ This is a new document in your LaTeX project.
         createdAt: now,
         lastModified: now,
         author: 'User',
-        color: Colors.green,
+        color: AppTheme.success,
         files: [
           TexFile(
             name: '$documentName.tex',

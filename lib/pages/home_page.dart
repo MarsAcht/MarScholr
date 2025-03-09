@@ -26,7 +26,13 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Dashboard'),
+        title: Text(
+          'Dashboard',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.black.withValues(alpha: 0.8),
+          ),
+        ),
         automaticallyImplyLeading: false,
         actions: [
           IconButton(

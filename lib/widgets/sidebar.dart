@@ -11,6 +11,7 @@ class AppSidebar extends StatelessWidget {
     // Get the current navigation index from the context if not provided
     final MainScaffoldState? scaffoldState = MainScaffold.of(context);
     final int currentIndex = selectedIndex ?? 0;
+    const double sideBarIconSize = 30;
     
     return Material(
       color: Theme.of(context).colorScheme.surface,
@@ -45,6 +46,7 @@ class AppSidebar extends StatelessWidget {
           SidebarTile(
             icon: Icons.home,
             isSelected: currentIndex == 0,
+            iconSize: sideBarIconSize,
             onTap: () {
               if (currentIndex != 0) {
                 scaffoldState?.resetToHomePage();
@@ -55,6 +57,7 @@ class AppSidebar extends StatelessWidget {
           SidebarTile(
             icon: Icons.description,
             isSelected: currentIndex == 1,
+            iconSize: sideBarIconSize,
             onTap: () {
               if (currentIndex != 1) {
                 scaffoldState?.navigateTo(1);
@@ -65,6 +68,7 @@ class AppSidebar extends StatelessWidget {
           SidebarTile(
             icon: Icons.settings,
             isSelected: currentIndex == 2,
+            iconSize: sideBarIconSize,
             onTap: () {
               if (currentIndex != 2) {
                 scaffoldState?.navigateTo(2);
@@ -78,12 +82,13 @@ class AppSidebar extends StatelessWidget {
           // Help tile
           SidebarTile(
             icon: Icons.help,
+            iconSize: sideBarIconSize,
             onTap: () {
               showDialog(
                 context: context,
                 builder: (context) => AlertDialog(
                   title: const Text('Help & Feedback'),
-                  content: const Text('Need help? Contact us at support@latexflutter.com'),
+                  content: const Text('Need help? Contact us at support@mars8.com'),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(context),
@@ -104,12 +109,14 @@ class SidebarTile extends StatefulWidget {
   final IconData icon;
   final bool isSelected;
   final VoidCallback onTap;
+  final double? iconSize;
 
   const SidebarTile({
     super.key,
     required this.icon,
     this.isSelected = false,
     required this.onTap,
+    this.iconSize,
   });
 
   @override
@@ -163,6 +170,7 @@ class _SidebarTileState extends State<SidebarTile> {
           child: Center(
             child: Icon(
               widget.icon,
+              size: widget.iconSize,
               color: isActive
                   ? Colors.white
                   : Theme.of(context).iconTheme.color,

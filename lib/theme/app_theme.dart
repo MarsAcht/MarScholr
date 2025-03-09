@@ -67,7 +67,6 @@ class AppTheme {
       ),
       scaffoldBackgroundColor: background,
       appBarTheme: AppBarTheme(
-        // backgroundColor: surface,
         foregroundColor: text,
         backgroundColor: appBarBackground,
         shape: Border(

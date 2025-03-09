@@ -24,7 +24,13 @@ class _SettingPageState extends State<SettingPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: Text(
+          'Settings',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.black.withValues(alpha: 0.8),
+          ),
+        ),
         automaticallyImplyLeading: false,
       ),
       body: const Center(

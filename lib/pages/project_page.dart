@@ -34,7 +34,13 @@ class _ProjectPageState extends State<ProjectPage> {
     
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Projects'),
+        title: Text(
+          'Projects',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.black.withValues(alpha: 0.8),
+          ),
+        ),
         automaticallyImplyLeading: false,
         actions: [
           IconButton(

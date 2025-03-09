@@ -173,20 +173,11 @@ class AppState extends ChangeNotifier {
     }
   }
   
-  // Get recent projects
-  Future<List<Project>> getRecentProjects({int limit = 3}) async {
-    final projects = await getAllProjects();
-    projects.sort((a, b) => b.lastModified.compareTo(a.lastModified));
-    return projects.take(limit).toList();
-  }
-  
   Future<Map<String, int>> getProjectStats() async {
     final projects = await getAllProjects();
-    final recent = await getRecentProjects(limit: 5);
     
     return {
       'total': projects.length,
-      'recent': recent.length,
       'shared': 0,
     };
   }

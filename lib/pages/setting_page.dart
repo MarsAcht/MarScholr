@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../main_scaffold.dart';
-import '../widgets/drawer.dart';
 import '../theme/app_theme.dart';
 
 class SettingPage extends StatefulWidget {
@@ -11,8 +10,6 @@ class SettingPage extends StatefulWidget {
 }
 
 class _SettingPageState extends State<SettingPage> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  
   @override
   void initState() {
     super.initState();
@@ -26,18 +23,10 @@ class _SettingPageState extends State<SettingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      key: _scaffoldKey,
       appBar: AppBar(
-        title: null,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.menu),
-          onPressed: () {
-            _scaffoldKey.currentState?.openDrawer();
-          },
-        ),
+        title: const Text('Settings'),
+        automaticallyImplyLeading: false,
       ),
-      drawer: const AppDrawer(selectedIndex: 2),
       body: const Center(
         child: Text('Settings page is empty'),
       ),

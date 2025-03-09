@@ -7,7 +7,6 @@ import 'editor_page.dart';
 import '../services/file_system_service.dart';
 import '../main_scaffold.dart';
 import '../theme/app_theme.dart';
-import '../widgets/drawer.dart';
 
 class ProjectPage extends StatefulWidget {
   const ProjectPage({super.key});
@@ -18,7 +17,6 @@ class ProjectPage extends StatefulWidget {
 
 class _ProjectPageState extends State<ProjectPage> {
   bool _showPathSelector = false;
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   
   @override
   void initState() {
@@ -35,16 +33,9 @@ class _ProjectPageState extends State<ProjectPage> {
     final appState = Provider.of<AppState>(context);
     
     return Scaffold(
-      key: _scaffoldKey,
       appBar: AppBar(
-        title: null,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.menu),
-          onPressed: () {
-            _scaffoldKey.currentState?.openDrawer();
-          },
-        ),
+        title: const Text('Projects'),
+        automaticallyImplyLeading: false,
         actions: [
           IconButton(
             icon: const Icon(Icons.folder_open),
@@ -57,7 +48,6 @@ class _ProjectPageState extends State<ProjectPage> {
           ),
         ],
       ),
-      drawer: const AppDrawer(selectedIndex: 1),
       body: _showPathSelector 
           ? _buildPathSelector()
           : _buildProjectsList(appState),
@@ -168,64 +158,70 @@ class _ProjectPageState extends State<ProjectPage> {
   Widget _buildProjectCard(BuildContext context, Project project, AppState appState) {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            title: Text(
-              project.title,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            subtitle: Text(project.description),
-            leading: CircleAvatar(
-              backgroundColor: project.color.withOpacity(0.2),
-              child: Icon(Icons.folder, color: project.color),
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Tooltip(
-                  message: 'Number of LaTeX documents',
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.description, size: 16, color: AppTheme.textSecondary),
-                      const SizedBox(width: 4),
-                      Text('${project.documents.length}', style: const TextStyle(color: AppTheme.textSecondary)),
-                    ],
-                  ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () async {
+          await appState.setCurrentProject(project);
+          
+          if (context.mounted) {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => EditorPage(project: project),
+              ),
+            );
+          }
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: project.color.withOpacity(0.2),
+                child: Icon(Icons.folder, color: project.color),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      project.title,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    if (project.description.isNotEmpty)
+                      Text(project.description),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                if (!appState.usingFileSystem)
-                  IconButton(
-                    icon: const Icon(Icons.edit),
-                    onPressed: () {
-                      // Implement edit project dialog in the future
-                    },
-                  ),
+              ),
+              Tooltip(
+                message: 'Number of LaTeX documents',
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.description, size: 16, color: AppTheme.textSecondary),
+                    const SizedBox(width: 4),
+                    Text('${project.documents.length}', 
+                      style: const TextStyle(color: AppTheme.textSecondary)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (!appState.usingFileSystem)
                 IconButton(
-                  icon: const Icon(Icons.delete),
+                  icon: const Icon(Icons.edit),
                   onPressed: () {
-                    _showDeleteConfirmationDialog(context, project, appState);
+                    // Implement edit project dialog in the future
                   },
                 ),
-              ],
-            ),
-            onTap: () async {
-              await appState.setCurrentProject(project);
-              
-              if (context.mounted) {
-                // Navigate to the new editor page
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => EditorPage(project: project),
-                  ),
-                );
-              }
-            },
+              IconButton(
+                icon: const Icon(Icons.delete),
+                onPressed: () {
+                  _showDeleteConfirmationDialog(context, project, appState);
+                },
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-        ],
+        ),
       ),
     );
   }

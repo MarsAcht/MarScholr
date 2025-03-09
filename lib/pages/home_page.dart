@@ -4,7 +4,6 @@ import '../app_state.dart';
 import '../models/project.dart';
 import '../main_scaffold.dart';
 import '../theme/app_theme.dart';
-import '../widgets/drawer.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -14,8 +13,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-
   @override
   void initState() {
     super.initState();
@@ -28,15 +25,9 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      key: _scaffoldKey,
       appBar: AppBar(
-        title: null,
-        leading: IconButton(
-          icon: const Icon(Icons.menu),
-          onPressed: () {
-            _scaffoldKey.currentState?.openDrawer();
-          },
-        ),
+        title: const Text('Dashboard'),
+        automaticallyImplyLeading: false,
         actions: [
           IconButton(
             icon: const Icon(Icons.search),
@@ -50,22 +41,8 @@ class _HomePageState extends State<HomePage> {
               // Show notifications
             },
           ),
-          const SizedBox(width: 8),
-          CircleAvatar(
-            radius: 16,
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            child: const Text(
-              'M8',
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
         ],
       ),
-      drawer: const AppDrawer(selectedIndex: 0),
       body: _buildBody(),
       floatingActionButton: FloatingActionButton(
         heroTag: 'home_fab',
@@ -105,30 +82,18 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                     const SizedBox(width: 16),
-                    Expanded(
-                      child: FutureBuilder<List<Project>>(
-                        future: appState.getRecentProjects(),
-                        builder: (context, snapshot) {
-                          final recentCount = snapshot.hasData ? snapshot.data!.length : 0;
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Welcome back, Michael!',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                'You have $recentCount recent projects',
-                                style: TextStyle(
-                                  color: AppTheme.textSecondary,
-                                ),
-                              ),
-                            ],
-                          );
-                        }
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Welcome back, Michael!',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     IconButton(
@@ -175,75 +140,7 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 24),
             
-            // Recent projects section
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Recent Projects',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    // Navigate to Projects tab
-                    MainScaffold.of(context)?.navigateTo(1);
-                  },
-                  child: const Text('View All'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            FutureBuilder<List<Project>>(
-              future: appState.getAllProjects(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: SizedBox(
-                      height: 180,
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                  );
-                } else if (snapshot.hasError || !snapshot.hasData) {
-                  return Center(
-                    child: SizedBox(
-                      height: 180,
-                      child: Text('No recent projects found'),
-                    ),
-                  );
-                } else {
-                  final projects = snapshot.data!.take(3).toList();
-                  return ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: projects.length,
-                    itemBuilder: (context, index) {
-                      final project = projects[index];
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: ListTile(
-                          title: Text(project.title),
-                          subtitle: Text(
-                            '${project.documents.length} document${project.documents.length != 1 ? 's' : ''} • ${project.lastEditedString}',
-                          ),
-                          leading: CircleAvatar(
-                            backgroundColor: project.color.withOpacity(0.2),
-                            child: Icon(Icons.folder, color: project.color),
-                          ),
-                          onTap: () async {
-                            await appState.setCurrentProject(project);
-                            // Navigate to Projects tab
-                            MainScaffold.of(context)?.navigateTo(1);
-                          },
-                        ),
-                      );
-                    },
-                  );
-                }
-              },
-            ),
+            // Removed Recent Projects section
           ],
         ),
       ),

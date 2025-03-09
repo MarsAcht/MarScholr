@@ -77,7 +77,7 @@ class AppTheme {
           )
         ),
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
       ),
       cardTheme: CardTheme(
         color: surface,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'pages/home_page.dart';
 import 'pages/project_page.dart';
 import 'pages/setting_page.dart';
+import 'widgets/sidebar.dart';
 
 class MainScaffold extends StatefulWidget {
   const MainScaffold({super.key});
@@ -46,35 +47,29 @@ class MainScaffoldState extends State<MainScaffold> {
     });
   }
 
-  void _onItemTapped(int index) {
-    navigateTo(index);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _pages,
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Dashboard',
+      body: Row(
+        children: [
+          // Permanent sidebar (renamed from BottomNavigationBar)
+          SizedBox(
+            width: 90, // Width of the sidebar
+            child: AppSidebar(selectedIndex: _selectedIndex),
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.description),
-            label: 'Projects',
+          // Vertical divider between sidebar and content
+          const VerticalDivider(
+            width: 1,
+            thickness: 1,
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.settings),
-            label: 'Settings',
+          // Main content area
+          Expanded(
+            child: IndexedStack(
+              index: _selectedIndex,
+              children: _pages,
+            ),
           ),
         ],
-        currentIndex: _selectedIndex,
-        type: BottomNavigationBarType.fixed,
-        onTap: _onItemTapped,
       ),
     );
   }

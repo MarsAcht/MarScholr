@@ -5,7 +5,12 @@ import 'pages/setting_page.dart';
 import 'widgets/sidebar.dart';
 
 class MainScaffold extends StatefulWidget {
-  const MainScaffold({super.key});
+  final double sidebarWidth;
+  
+  const MainScaffold({
+    super.key, 
+    this.sidebarWidth = 60,
+  });
 
   // Static method to get the current state
   static MainScaffoldState? of(BuildContext context) {
@@ -54,8 +59,11 @@ class MainScaffoldState extends State<MainScaffold> {
         children: [
           // Permanent sidebar (renamed from BottomNavigationBar)
           SizedBox(
-            width: 90, // Width of the sidebar
-            child: AppSidebar(selectedIndex: _selectedIndex),
+            width: widget.sidebarWidth, // Use the customizable width
+            child: AppSidebar(
+              selectedIndex: _selectedIndex,
+              sidebarWidth: widget.sidebarWidth, // Pass width to sidebar
+            ),
           ),
           // Vertical divider between sidebar and content
           const VerticalDivider(

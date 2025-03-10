@@ -39,8 +39,11 @@ class AppTheme {
   static const Color lineNumbersBackground = Color(0xFF2D2D2D); // Line numbers background
   static const Color lineNumber = Color(0xFFAAAAAA);          // Line number text
   static Color editorDivider = Colors.black.withValues(alpha: 0.5);
-  static Color appBarBackground = Colors.grey[200]!;
-  static Color appBarLine = Colors.grey[600]!;
+  static Color appBarBackground = Colors.grey;
+  static Color appBarLine = Colors.grey;
+
+  // side bar colors
+  static Color sideBarBackground = Colors.grey;
   
   // Utility method to create a color with custom alpha
   static Color withAlpha(Color color, int alpha) {

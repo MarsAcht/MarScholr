@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import '../main_scaffold.dart';
+import '../theme/app_theme.dart';
 
 class AppSidebar extends StatelessWidget {
   final int? selectedIndex;
+  final double sidebarWidth;
   
-  const AppSidebar({super.key, this.selectedIndex});
+  const AppSidebar({
+    super.key, 
+    this.selectedIndex,
+    this.sidebarWidth = 90, // Default width matching MainScaffold default
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -13,40 +19,48 @@ class AppSidebar extends StatelessWidget {
     final int currentIndex = selectedIndex ?? 0;
     const double sideBarIconSize = 30;
     
+    // Calculate tile width based on sidebar width
+    final double tileWidth = sidebarWidth - 30; // Give some padding
+    
     return Material(
-      color: Theme.of(context).colorScheme.surface,
+      color: AppTheme.sideBarBackground.withValues(alpha: 0.1),
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
           Container(
-            height: 90,
-            padding: const EdgeInsets.all(15),
+            height: 56.0,
+            padding: const EdgeInsets.only(left: 10, right: 10, top: 8, bottom: 8),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary,
+              color: AppTheme.accent,
+              border: Border.all(
+                color: AppTheme.appBarLine.withValues(alpha: 0.3),
+                width: 1.0,
+              ),
+              // Add border radius to make it look better with full border
+              borderRadius: BorderRadius.circular(0.0),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                CircleAvatar(
-                  backgroundColor: Colors.white,
-                  radius: 30,
-                  child: Text(
-                    'M8',
-                    style: TextStyle(
-                      fontSize: 24,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
+            child: Align(
+              alignment: Alignment.center,
+              child: CircleAvatar(
+                backgroundColor: Colors.white,
+                radius: 18, // Slightly reduced radius to prevent overflow
+                child: Text(
+                  'M8',
+                  style: TextStyle(
+                    fontSize: 18, // Adjusted for smaller avatar
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
-              ],
+              ),
             ),
           ),
+          const SizedBox(height: 6),
           // Home tile
           SidebarTile(
             icon: Icons.home,
             isSelected: currentIndex == 0,
             iconSize: sideBarIconSize,
+            width: tileWidth,
             onTap: () {
               if (currentIndex != 0) {
                 scaffoldState?.resetToHomePage();
@@ -58,6 +72,7 @@ class AppSidebar extends StatelessWidget {
             icon: Icons.description,
             isSelected: currentIndex == 1,
             iconSize: sideBarIconSize,
+            width: tileWidth,
             onTap: () {
               if (currentIndex != 1) {
                 scaffoldState?.navigateTo(1);
@@ -69,6 +84,7 @@ class AppSidebar extends StatelessWidget {
             icon: Icons.settings,
             isSelected: currentIndex == 2,
             iconSize: sideBarIconSize,
+            width: tileWidth,
             onTap: () {
               if (currentIndex != 2) {
                 scaffoldState?.navigateTo(2);
@@ -76,13 +92,14 @@ class AppSidebar extends StatelessWidget {
             },
           ),
           const Divider(
-            height: 24,
+            height: 8,
             thickness: 1,
           ),
           // Help tile
           SidebarTile(
             icon: Icons.help,
             iconSize: sideBarIconSize,
+            width: tileWidth,
             onTap: () {
               showDialog(
                 context: context,
@@ -110,6 +127,7 @@ class SidebarTile extends StatefulWidget {
   final bool isSelected;
   final VoidCallback onTap;
   final double? iconSize;
+  final double? width;
 
   const SidebarTile({
     super.key,
@@ -117,6 +135,7 @@ class SidebarTile extends StatefulWidget {
     this.isSelected = false,
     required this.onTap,
     this.iconSize,
+    this.width,
   });
 
   @override
@@ -133,13 +152,11 @@ class _SidebarTileState extends State<SidebarTile> {
     
     return Center(
       child: Container(
-        width: 60,
-        height: 60,
+        width: 40,
+        height: 40,
         margin: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: isActive
-              ? Theme.of(context).colorScheme.primaryContainer
-              : Colors.transparent,
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
         child: InkWell(
@@ -172,8 +189,8 @@ class _SidebarTileState extends State<SidebarTile> {
               widget.icon,
               size: widget.iconSize,
               color: isActive
-                  ? Colors.white
-                  : Theme.of(context).iconTheme.color,
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.black.withValues(alpha: 0.6),
             ),
           ),
         ),

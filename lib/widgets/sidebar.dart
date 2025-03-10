@@ -23,7 +23,7 @@ class AppSidebar extends StatelessWidget {
     final double tileWidth = sidebarWidth - 30; // Give some padding
     
     return Material(
-      color: AppTheme.sideBarBackground.withValues(alpha: 0.1),
+      color: AppTheme.appBarBackground.withValues(alpha: 0.2),
       child: ListView(
         padding: EdgeInsets.zero,
         children: [

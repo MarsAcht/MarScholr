@@ -41,9 +41,6 @@ class AppTheme {
   static Color editorDivider = Colors.black.withValues(alpha: 0.5);
   static Color appBarBackground = Colors.grey;
   static Color appBarLine = Colors.grey;
-
-  // side bar colors
-  static Color sideBarBackground = Colors.grey;
   
   // Utility method to create a color with custom alpha
   static Color withAlpha(Color color, int alpha) {
@@ -71,7 +68,7 @@ class AppTheme {
       scaffoldBackgroundColor: background,
       appBarTheme: AppBarTheme(
         foregroundColor: text,
-        backgroundColor: appBarBackground,
+        backgroundColor: appBarBackground.withValues(alpha: 0.2),
         shape: Border(
           bottom: BorderSide(
             color: appBarLine.withValues(alpha: 0.3),

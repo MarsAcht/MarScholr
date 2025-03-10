@@ -42,9 +42,9 @@ class _ProjectPageState extends State<ProjectPage> {
         ),
         automaticallyImplyLeading: false,
         actions: [
-          IconButton(
+          TextButton.icon(
             icon: const Icon(Icons.folder_open),
-            tooltip: 'Set Projects Directory',
+            label: const Text('Set Projects Directory'),
             onPressed: () {
               setState(() {
                 _showPathSelector = true;

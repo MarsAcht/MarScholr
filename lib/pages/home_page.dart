@@ -16,10 +16,9 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    // Set the navigation index to Home (0) when this page is loaded
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      MainScaffold.of(context)?.resetToHomePage();
-    });
+    // Removing the navigation call that was causing the issue
+    // We don't need to force navigation to this page when it's loaded
+    // as the MainScaffold will handle navigation properly
   }
 
   @override
@@ -31,6 +30,7 @@ class _HomePageState extends State<HomePage> {
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: Colors.black.withValues(alpha: 0.8),
+            fontSize: 20,
           ),
         ),
         automaticallyImplyLeading: false,
@@ -56,7 +56,10 @@ class _HomePageState extends State<HomePage> {
           // Navigate to Projects tab
           MainScaffold.of(context)?.navigateTo(1);
         },
-        child: const Icon(Icons.add),
+        child: const Icon(
+          Icons.add,
+          color: Colors.white,
+        ),
       ),
     );
   }

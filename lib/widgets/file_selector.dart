@@ -326,51 +326,6 @@ class _FileSelectorState extends State<FileSelector> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Project title
-          Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: PhysicalModel(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(16.0),
-              shadowColor: Colors.black,
-              elevation: 2.0,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16.0),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 10.0, sigmaY: 10.0),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[200]!,
-                      borderRadius: BorderRadius.circular(16.0),
-                      border: Border.all(
-                        color: Colors.grey[600]!.withOpacity(0.5),
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.project.title,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          widget.project.description,
-                          style: Theme.of(context).textTheme.bodySmall,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-
           // Search box
           Padding(
             padding: const EdgeInsets.all(8.0),
@@ -391,6 +346,7 @@ class _FileSelectorState extends State<FileSelector> {
               },
             ),
           ),
+          
 
           // File tree
           Expanded(
@@ -457,68 +413,79 @@ class _FileSelectorState extends State<FileSelector> {
           // Bottom buttons
           Padding(
             padding: const EdgeInsets.all(8.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Row(
               children: [
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.add),
-                  label: const Text('New File'),
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: const Text('New LaTeX File'),
-                        content: TextField(
-                          autofocus: true,
-                          decoration: const InputDecoration(
-                            hintText: 'Enter file name (without .tex)',
-                            labelText: 'File Name',
-                          ),
-                          onSubmitted: (value) async {
-                            if (value.isNotEmpty) {
-                              final document = await _fileSystemService
-                                  .createDocument(widget.project.id, value);
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12.0),
+                      side: BorderSide(color: Colors.grey),
+                      foregroundColor: Colors.grey,
+                    ),
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('New LaTeX File'),
+                          content: TextField(
+                            autofocus: true,
+                            decoration: const InputDecoration(
+                              hintText: 'Enter file name (without .tex)',
+                              labelText: 'File Name',
+                            ),
+                            onSubmitted: (value) async {
+                              if (value.isNotEmpty) {
+                                final document = await _fileSystemService
+                                    .createDocument(widget.project.id, value);
 
-                              if (document != null && context.mounted) {
-                                widget.onFileSelected(
-                                  document,
-                                  '${value}.tex',
-                                );
-                                setState(() {
-                                  _refreshFiles();
-                                  _selectedDocumentId = '.';
-                                  _selectedFileName = '${value}.tex';
-                                });
-                                Navigator.of(context).pop();
+                                if (document != null && context.mounted) {
+                                  widget.onFileSelected(
+                                    document,
+                                    '${value}.tex',
+                                  );
+                                  setState(() {
+                                    _refreshFiles();
+                                    _selectedDocumentId = '.';
+                                    _selectedFileName = '${value}.tex';
+                                  });
+                                  Navigator.of(context).pop();
+                                }
                               }
-                            }
-                          },
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(),
-                            child: const Text('Cancel'),
-                          ),
-                          TextButton(
-                            onPressed: () {
-                              // Handle creation in onSubmitted
                             },
-                            child: const Text('Create'),
                           ),
-                        ],
-                      ),
-                    );
-                  },
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(context).pop(),
+                              child: const Text('Cancel'),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                // Handle creation in onSubmitted
+                              },
+                              child: const Text('Create'),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                    child: const Icon(Icons.add, color: Colors.grey),
+                  ),
                 ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Refresh'),
-                  onPressed: () {
-                    setState(() {
-                      _refreshFiles();
-                    });
-                  },
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12.0),
+                      side: BorderSide(color: Colors.grey),
+                      foregroundColor: Colors.grey,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _refreshFiles();
+                      });
+                    },
+                    child: const Icon(Icons.refresh, color: Colors.grey),
+                  ),
                 ),
               ],
             ),

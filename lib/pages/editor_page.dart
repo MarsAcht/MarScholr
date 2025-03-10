@@ -46,7 +46,15 @@ class _EditorPageState extends State<EditorPage> {
     
     return Scaffold(
       appBar: AppBar(
-        title: null,
+        title: Text(
+          widget.project.title,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.black.withValues(alpha: 0.8),
+            fontSize: 20,
+          ),
+        ),
+        centerTitle: true,
         automaticallyImplyLeading: false,
         flexibleSpace: Container(
           alignment: Alignment.centerLeft,

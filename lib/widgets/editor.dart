@@ -213,9 +213,9 @@ class _EditorState extends State<Editor> {
             ),
           ),
           
-          // Status bar with save button
+          // Lower status bar
           Container(
-            color: Theme.of(context).colorScheme.surface,
+            color: AppTheme.editorBackground.withValues(alpha: 0.2),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Row(
               children: [
@@ -231,29 +231,48 @@ class _EditorState extends State<Editor> {
                 const Spacer(),
                 // Add an indicator to show if file has unsaved changes
                 if (_contentChanged) 
-                  Text(
-                    '• Modified',
-                    style: TextStyle(
-                      color: AppTheme.warning,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  Row(
+                    children: [
+                      Icon(Icons.data_saver_off, size: 18, color: AppTheme.warning,),
+                      Text(
+                        ' Modified',
+                        style: TextStyle(
+                          color: AppTheme.warning,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
                   ),
-                const SizedBox(width: 8),
-                // Add a visible save button as an alternative to keyboard shortcut
-                IconButton(
-                  icon: const Icon(Icons.save, size: 18),
-                  tooltip: 'Save file (⌘S)',
-                  onPressed: appState.currentTexFile == null ? null : _saveFile,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  appState.currentTexFile ?? '',
-                  style: TextStyle(
-                    color: AppTheme.text.withValues(alpha: 0.7),
-                    fontSize: 12,
+                if (!_contentChanged)
+                  Row(
+                    children: [
+                      Icon(Icons.data_saver_off, size: 18, color: AppTheme.success),
+                      Text(
+                        ' Saved',
+                        style: TextStyle(
+                          color: AppTheme.success,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
+                // const SizedBox(width: 8),
+                // // Add a visible save button as an alternative to keyboard shortcut
+                // IconButton(
+                //   icon: const Icon(Icons.save, size: 18),
+                //   tooltip: 'Save file (⌘S)',
+                //   onPressed: appState.currentTexFile == null ? null : _saveFile,
+                // ),
+                // const SizedBox(width: 8),
+                // Text(
+                //   appState.currentTexFile ?? '',
+                //   style: TextStyle(
+                //     color: AppTheme.text.withValues(alpha: 0.7),
+                //     fontSize: 12,
+                //   ),
+                // ),
               ],
             ),
           ),

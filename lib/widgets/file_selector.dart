@@ -57,7 +57,10 @@ class FileSelector extends StatefulWidget {
 }
 
 class _FileSelectorState extends State<FileSelector> {
+  // File system service
   final FileSystemService _fileSystemService = FileSystemService();
+  
+  // State variables
   Future<FileTreeNode>? _rootFuture;
   TreeController<FileTreeNode>? _treeController;
   String? _selectedDocumentId;
@@ -66,6 +69,36 @@ class _FileSelectorState extends State<FileSelector> {
   
   // Track expanded nodes separately
   final Set<String> _expandedPaths = {};
+  
+  // Colors
+  final Color _folderIconColor = Colors.amber;
+  final Color _fileIconColor = AppTheme.accent.withValues(alpha: 0.7);
+  final Color _dropTargetHighlightColor = Colors.green.withOpacity(0.3);
+  final Color _transparentColor = Colors.transparent;
+  final Color _dropTargetBorderColor = Colors.green;
+  final Color _dropTargetTextColor = Colors.green[800]!;
+  final Color _dropTargetIconColor = Colors.green;
+  final Color _feedbackTextColor = Colors.black87;
+
+  final Color _buttonBorderColor = Colors.grey;
+  final Color _buttonForegroundColor = Colors.grey;
+  final Color _buttonIconColor = Colors.grey;
+
+  final Color _errorColor = Colors.red;
+  final Color _warningColor = Colors.orange;
+  final Color _successColor = Colors.green;
+  
+  // File selector container colors
+  final Color _selectorBackgroundColor = Colors.grey[200]!.withValues(alpha: 0.8);
+  final Color _selectorBorderColor = Colors.grey;
+  final Color _selectorShadowColor = Colors.black.withValues(alpha: 0.1);
+  
+  // Selection colors
+  final Color _selectedItemBackgroundColor = Colors.blue.withOpacity(0.3);
+  final Color _selectedItemBorderColor = Colors.blue;
+
+  final double _editorSideBarWidth = 250;
+  final Color _editorSideBarColor = AppTheme.appBarBackground.withValues(alpha: 0.2);
   
   @override
   void initState() {
@@ -298,7 +331,7 @@ class _FileSelectorState extends State<FileSelector> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(response.message!),
-            backgroundColor: Colors.green,
+            backgroundColor: _successColor,
           ),
         );
         break;
@@ -307,7 +340,7 @@ class _FileSelectorState extends State<FileSelector> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(response.message!),
-            backgroundColor: Colors.red,
+            backgroundColor: _errorColor,
           ),
         );
         break;
@@ -320,7 +353,7 @@ class _FileSelectorState extends State<FileSelector> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(response.message!),
-            backgroundColor: Colors.red,
+            backgroundColor: _errorColor,
           ),
         );
         break;
@@ -357,14 +390,14 @@ class _FileSelectorState extends State<FileSelector> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(overwriteResponse.message!),
-            backgroundColor: Colors.green,
+            backgroundColor: _successColor,
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(overwriteResponse.message!),
-            backgroundColor: Colors.red,
+            backgroundColor: _errorColor,
           ),
         );
       }
@@ -388,7 +421,7 @@ class _FileSelectorState extends State<FileSelector> {
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: TextButton.styleFrom(
-              foregroundColor: Colors.red,
+              foregroundColor: _errorColor,
             ),
             child: const Text('Replace'),
           ),
@@ -533,7 +566,7 @@ class _FileSelectorState extends State<FileSelector> {
         value: 'delete',
         child: Row(
           children: [
-            Icon(Icons.delete, color: Colors.red, size: 20),
+            Icon(Icons.delete, color: _errorColor, size: 20),
             SizedBox(width: 8),
             Text('Delete ${node.isDirectory ? 'Folder' : 'File'}'),
           ],
@@ -776,7 +809,7 @@ class _FileSelectorState extends State<FileSelector> {
           ),
           TextButton(
             style: TextButton.styleFrom(
-              foregroundColor: Colors.red,
+              foregroundColor: _errorColor,
             ),
             onPressed: () {
               Navigator.of(context).pop();
@@ -1151,9 +1184,9 @@ class _FileSelectorState extends State<FileSelector> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 250,
+      width: _editorSideBarWidth,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: _editorSideBarColor,
         border: Border(
           right: BorderSide(color: AppTheme.appBarLine.withValues(alpha: 0.3)),
         ),
@@ -1162,8 +1195,8 @@ class _FileSelectorState extends State<FileSelector> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildSearchBox(),
+          _buildCustomButtons(),
           _buildFileList(),
-          _buildBottomButtons(),
         ],
       ),
     );
@@ -1171,17 +1204,15 @@ class _FileSelectorState extends State<FileSelector> {
   
   /// Builds the search box at the top
   Widget _buildSearchBox() {
-    return Padding(
-      padding: const EdgeInsets.all(8.0),
+    return Container(
+      padding: const EdgeInsets.only(left: 8, right: 8, top: 8, bottom: 2),
+      height: 40,
       child: TextField(
         decoration: InputDecoration(
-          hintText: 'Search files',
+          hintText: 'Search',
           prefixIcon: const Icon(Icons.search),
           isDense: true,
-          contentPadding: const EdgeInsets.symmetric(vertical: 8),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          contentPadding: const EdgeInsets.symmetric(vertical: 0),
         ),
         onChanged: (value) {
           // Save current expanded paths before refreshing for search
@@ -1192,6 +1223,67 @@ class _FileSelectorState extends State<FileSelector> {
             _rootFuture = _loadProjectFiles(previousExpandedPaths: expandedPathsCopy);
           });
         },
+      ),
+    );
+  }
+
+  /// Builds the bottom action buttons
+  Widget _buildCustomButtons() {
+    return Container(
+      padding: const EdgeInsets.only(left: 8, right: 8, top: 8, bottom: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 12.0),
+                side: BorderSide(color: _buttonBorderColor),
+                foregroundColor: _buttonForegroundColor,
+              ),
+              onPressed: () => _showCreateFileDialog(),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.note_add, color: _buttonIconColor, size: 18),
+                  const SizedBox(width: 4),
+                  const Text('File', style: TextStyle(fontSize: 12))
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 12.0),
+                side: BorderSide(color: _buttonBorderColor),
+                foregroundColor: _buttonForegroundColor,
+              ),
+              onPressed: () => _showCreateFolderDialog(parentDirectory: widget.project.id),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.create_new_folder, color: _buttonIconColor, size: 18),
+                  const SizedBox(width: 4),
+                  const Text('Folder', style: TextStyle(fontSize: 12))
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 40,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 12.0),
+                side: BorderSide(color: _buttonBorderColor),
+                foregroundColor: _buttonForegroundColor,
+              ),
+              onPressed: _refreshFiles,
+              child: Icon(Icons.refresh, color: _buttonIconColor, size: 18),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1298,17 +1390,18 @@ class _FileSelectorState extends State<FileSelector> {
             }
           }
 
+          final itemBorderRadius = BorderRadius.circular(6.0);
           return Container(
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface.withOpacity(0.7),
-              borderRadius: BorderRadius.circular(12.0),
+              color: _selectorBackgroundColor,
+              borderRadius: itemBorderRadius,
               border: Border.all(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.9),
+                color: _selectorBorderColor,
                 width: 1.0,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: _selectorShadowColor,
                   blurRadius: 4,
                   offset: const Offset(0, 2),
                 ),
@@ -1316,7 +1409,7 @@ class _FileSelectorState extends State<FileSelector> {
             ),
             margin: const EdgeInsets.fromLTRB(12.0, 8.0, 12.0, 8.0),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12.0),
+              borderRadius: itemBorderRadius,
               child: TreeView<FileTreeNode>(
                 treeController: _treeController!,
                 nodeBuilder: (context, entry) {
@@ -1341,7 +1434,7 @@ class _FileSelectorState extends State<FileSelector> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text('Cannot move a folder into itself or its subfolder'),
-                                backgroundColor: Colors.red,
+                                backgroundColor: _errorColor,
                               ),
                             );
                             return;
@@ -1410,15 +1503,15 @@ class _FileSelectorState extends State<FileSelector> {
                       }
                       
                       final highlightColor = isDropTarget && canAcceptDrop
-                          ? Colors.green.withOpacity(0.3)
-                          : Colors.transparent;
+                          ? _dropTargetHighlightColor
+                          : _transparentColor;
                                             
                       Widget content = Material(
                         color: Colors.transparent,
                         child: Container(
                           decoration: BoxDecoration(
                             color: isSelected 
-                                ? Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3)
+                                ? _selectedItemBackgroundColor
                                 : isDropTarget && canAcceptDrop
                                     ? highlightColor
                                     : null,
@@ -1426,14 +1519,14 @@ class _FileSelectorState extends State<FileSelector> {
                             border: isSelected 
                                 ? Border(
                                     left: BorderSide(
-                                      color: Theme.of(context).colorScheme.primary,
+                                      color: _selectedItemBorderColor,
                                       width: 3.0,
                                     ),
                                   )
                                 : isDropTarget && canAcceptDrop
                                     ? Border(
                                         left: BorderSide(
-                                          color: Colors.green,
+                                          color: _dropTargetBorderColor,
                                           width: 3.0,
                                         ),
                                       )
@@ -1452,12 +1545,12 @@ class _FileSelectorState extends State<FileSelector> {
                                   if (node.isDirectory)
                                     Icon(
                                       entry.isExpanded ? Icons.folder_open : Icons.folder,
-                                      color: Colors.amber,
+                                      color: _folderIconColor,
                                     )
                                   else
                                     Icon(
                                       Icons.description,
-                                      color: AppTheme.accent.withValues(alpha: 0.7),
+                                      color: _fileIconColor,
                                     ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -1465,13 +1558,13 @@ class _FileSelectorState extends State<FileSelector> {
                                       node.name,
                                       style: TextStyle(
                                         fontWeight: node.isDirectory ? FontWeight.bold : FontWeight.normal,
-                                        color: isDropTarget && canAcceptDrop ? Colors.green[800] : null,
+                                        color: isDropTarget && canAcceptDrop ? _dropTargetTextColor : null,
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                   if (isDropTarget && canAcceptDrop)
-                                    const Icon(Icons.add, color: Colors.green, size: 16),
+                                    Icon(Icons.add, color: _dropTargetIconColor, size: 16),
                                 ],
                               ),
                             ),
@@ -1497,14 +1590,14 @@ class _FileSelectorState extends State<FileSelector> {
                                 children: [
                                   Icon(
                                     Icons.description,
-                                    color: AppTheme.accent.withValues(alpha: 0.7),
+                                    color: _fileIconColor,
                                     size: 20,
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
                                     node.name,
-                                    style: const TextStyle(
-                                      color: Colors.black87,
+                                    style: TextStyle(
+                                      color: _feedbackTextColor,
                                     ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -1545,14 +1638,14 @@ class _FileSelectorState extends State<FileSelector> {
                               children: [
                                 Icon(
                                   entry.isExpanded ? Icons.folder_open : Icons.folder,
-                                  color: Colors.amber,
+                                  color: _folderIconColor,
                                   size: 20,
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
                                   node.name,
-                                  style: const TextStyle(
-                                    color: Colors.black87,
+                                  style: TextStyle(
+                                    color: _feedbackTextColor,
                                     fontWeight: FontWeight.bold,
                                   ),
                                   overflow: TextOverflow.ellipsis,
@@ -1582,67 +1675,6 @@ class _FileSelectorState extends State<FileSelector> {
             ),
           );
         },
-      ),
-    );
-  }
-  
-  /// Builds the bottom action buttons
-  Widget _buildBottomButtons() {
-    return Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: Row(
-        children: [
-          Expanded(
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 12.0),
-                side: const BorderSide(color: Colors.grey),
-                foregroundColor: Colors.grey,
-              ),
-              onPressed: () => _showCreateFileDialog(),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.note_add, color: Colors.grey, size: 18),
-                  SizedBox(width: 4),
-                  Text('File', style: TextStyle(fontSize: 12))
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 12.0),
-                side: const BorderSide(color: Colors.grey),
-                foregroundColor: Colors.grey,
-              ),
-              onPressed: () => _showCreateFolderDialog(parentDirectory: widget.project.id),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.create_new_folder, color: Colors.grey, size: 18),
-                  SizedBox(width: 4),
-                  Text('Folder', style: TextStyle(fontSize: 12))
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 40,
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 12.0),
-                side: const BorderSide(color: Colors.grey),
-                foregroundColor: Colors.grey,
-              ),
-              onPressed: _refreshFiles,
-              child: const Icon(Icons.refresh, color: Colors.grey, size: 18),
-            ),
-          ),
-        ],
       ),
     );
   }

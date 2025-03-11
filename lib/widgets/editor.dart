@@ -258,21 +258,6 @@ class _EditorState extends State<Editor> {
                       ),
                     ],
                   ),
-                // const SizedBox(width: 8),
-                // // Add a visible save button as an alternative to keyboard shortcut
-                // IconButton(
-                //   icon: const Icon(Icons.save, size: 18),
-                //   tooltip: 'Save file (⌘S)',
-                //   onPressed: appState.currentTexFile == null ? null : _saveFile,
-                // ),
-                // const SizedBox(width: 8),
-                // Text(
-                //   appState.currentTexFile ?? '',
-                //   style: TextStyle(
-                //     color: AppTheme.text.withValues(alpha: 0.7),
-                //     fontSize: 12,
-                //   ),
-                // ),
               ],
             ),
           ),

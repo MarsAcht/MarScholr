@@ -16,6 +16,31 @@ class PathAccessException implements Exception {
   String toString() => message;
 }
 
+/// Enum representing possible outcomes when moving a file
+enum MoveFileResult {
+  success,
+  fileNotExists,
+  targetFileAlreadyExists,
+  error
+}
+
+/// Result class for move operation
+class MoveFileResponse {
+  final MoveFileResult result;
+  final String? message;
+  final String? fileName;
+  final String? targetDirName;
+
+  MoveFileResponse({
+    required this.result,
+    this.message,
+    this.fileName,
+    this.targetDirName,
+  });
+
+  bool get isSuccess => result == MoveFileResult.success;
+}
+
 class FileSystemService {
   // 单例模式
   static final FileSystemService _instance = FileSystemService._internal();
@@ -516,6 +541,208 @@ This is a new document in your LaTeX project.
     } catch (e) {
       print("Error deleting directory: $e");
       return false;
+    }
+  }
+
+  // Delete a file
+  Future<bool> deleteFile(String filePath) async {
+    try {
+      final file = File(filePath);
+      if (await file.exists()) {
+        await file.delete();
+        return true;
+      }
+      return false;
+    } catch (e) {
+      print("Error deleting file: $e");
+      return false;
+    }
+  }
+
+  /// Move a file from one directory to another
+  /// 
+  /// Returns a [MoveFileResponse] with details about the success or failure of the operation
+  Future<MoveFileResponse> moveFile({
+    required String sourcePath, 
+    required String targetDirPath,
+    bool overwrite = false,
+  }) async {
+    // Normalize paths to ensure consistent handling
+    final normalizedSourcePath = path.normalize(sourcePath);
+    final normalizedTargetDirPath = path.normalize(targetDirPath);
+    
+    final fileName = path.basename(normalizedSourcePath);
+    final targetPath = path.join(normalizedTargetDirPath, fileName);
+    
+    // Log the operation for debugging
+    print('Moving file: "$normalizedSourcePath" to "$targetPath"');
+    
+    // Don't move if source and target are the same
+    if (normalizedSourcePath == targetPath) {
+      return MoveFileResponse(
+        result: MoveFileResult.success,
+        message: 'File is already in the target directory',
+        fileName: fileName,
+        targetDirName: path.basename(normalizedTargetDirPath),
+      );
+    }
+    
+    try {
+      // Create a file object for the source
+      final file = File(normalizedSourcePath);
+      
+      // Check if source file exists
+      if (!await file.exists()) {
+        print('Source file does not exist: $normalizedSourcePath');
+        return MoveFileResponse(
+          result: MoveFileResult.fileNotExists,
+          message: 'File "$fileName" does not exist',
+          fileName: fileName,
+        );
+      }
+      
+      // Ensure target directory exists
+      final targetDirObj = Directory(normalizedTargetDirPath);
+      if (!await targetDirObj.exists()) {
+        print('Creating target directory: $normalizedTargetDirPath');
+        await targetDirObj.create(recursive: true);
+      }
+      
+      // Check if the target file already exists and we're not overwriting
+      final targetFile = File(targetPath);
+      if (!overwrite && await targetFile.exists()) {
+        return MoveFileResponse(
+          result: MoveFileResult.targetFileAlreadyExists,
+          message: 'A file named "$fileName" already exists in the destination folder',
+          fileName: fileName,
+          targetDirName: path.basename(normalizedTargetDirPath),
+        );
+      }
+      
+      // Read the file content
+      final content = await file.readAsString();
+      
+      // Write content to the new location
+      await targetFile.writeAsString(content);
+      print('Wrote content to new location: $targetPath');
+      
+      // Delete the original file
+      await file.delete();
+      print('Deleted original file: $normalizedSourcePath');
+      
+      return MoveFileResponse(
+        result: MoveFileResult.success,
+        message: 'Moved "$fileName" to ${path.basename(normalizedTargetDirPath)}',
+        fileName: fileName,
+        targetDirName: path.basename(normalizedTargetDirPath),
+      );
+    } catch (e) {
+      print('Error moving file: $e');
+      return MoveFileResponse(
+        result: MoveFileResult.error,
+        message: 'Error moving file: $e',
+        fileName: fileName,
+      );
+    }
+  }
+
+  /// Move a folder and all its contents to another location
+  Future<MoveFileResponse> moveFolder({
+    required String sourceFolderPath,
+    required String targetParentPath,
+    bool overwrite = false,
+  }) async {
+    final folderName = path.basename(sourceFolderPath);
+    final targetPath = path.join(targetParentPath, folderName);
+    
+    // Don't move if source and target are the same
+    if (sourceFolderPath == targetPath) {
+      return MoveFileResponse(
+        result: MoveFileResult.success,
+        message: 'Folder is already in the target directory',
+        fileName: folderName,
+        targetDirName: path.basename(targetParentPath),
+      );
+    }
+    
+    try {
+      // Create directory objects
+      final sourceDir = Directory(sourceFolderPath);
+      final targetDir = Directory(targetPath);
+      
+      // Check if source directory exists
+      if (!await sourceDir.exists()) {
+        return MoveFileResponse(
+          result: MoveFileResult.fileNotExists,
+          message: 'Folder "$folderName" does not exist',
+          fileName: folderName,
+        );
+      }
+      
+      // Check if target directory already exists and we're not overwriting
+      if (!overwrite && await targetDir.exists()) {
+        return MoveFileResponse(
+          result: MoveFileResult.targetFileAlreadyExists,
+          message: 'A folder named "$folderName" already exists in the destination folder',
+          fileName: folderName,
+          targetDirName: path.basename(targetParentPath),
+        );
+      }
+      
+      // Ensure parent directory exists
+      final targetParentDir = Directory(targetParentPath);
+      if (!await targetParentDir.exists()) {
+        await targetParentDir.create(recursive: true);
+      }
+      
+      // Create the target directory
+      if (!await targetDir.exists()) {
+        await targetDir.create();
+      }
+      
+      // Copy all files recursively
+      final entities = await sourceDir.list(recursive: false).toList();
+      
+      for (var entity in entities) {
+        if (entity is File) {
+          // For files, copy them to the new location
+          final relPath = path.relative(entity.path, from: sourceFolderPath);
+          final newFilePath = path.join(targetPath, relPath);
+          
+          final newFile = File(newFilePath);
+          await newFile.writeAsString(await entity.readAsString());
+        } else if (entity is Directory) {
+          // For directories, recursively move them
+          final relPath = path.relative(entity.path, from: sourceFolderPath);
+          final subDirTargetPath = path.join(targetPath, relPath);
+          
+          // Create the subdirectory
+          await Directory(subDirTargetPath).create();
+          
+          // Move all contents of the subdirectory
+          await moveFolder(
+            sourceFolderPath: entity.path,
+            targetParentPath: path.dirname(subDirTargetPath),
+            overwrite: overwrite,
+          );
+        }
+      }
+      
+      // Delete the original directory
+      await sourceDir.delete(recursive: true);
+      
+      return MoveFileResponse(
+        result: MoveFileResult.success,
+        message: 'Moved folder "$folderName" to ${path.basename(targetParentPath)}',
+        fileName: folderName,
+        targetDirName: path.basename(targetParentPath),
+      );
+    } catch (e) {
+      return MoveFileResponse(
+        result: MoveFileResult.error,
+        message: 'Error moving folder: $e',
+        fileName: folderName,
+      );
     }
   }
 } 

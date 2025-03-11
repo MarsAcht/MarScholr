@@ -7,7 +7,7 @@ import 'package:flutter_fancy_tree_view/flutter_fancy_tree_view.dart';
 import '../models/project.dart';
 import '../models/document.dart';
 import '../services/file_system_service.dart';
-import '../app_state.dart';
+import '../app_state.dart' hide TextSelection;  // Hide TextSelection from app_state.dart
 import '../theme/app_theme.dart';
 
 /// Represents a node in the file tree
@@ -252,19 +252,31 @@ class _FileSelectorState extends State<FileSelector> {
     
     // Use the FileSystemService to handle the file move operation
     try {
-      final response = await _fileSystemService.moveFile(
-        sourcePath: sourcePath,
-        targetDirPath: targetDir,
-        overwrite: false,
-      );
+      MoveFileResponse response;
+      
+      if (node.isDirectory) {
+        // If node is a directory, use moveFolder method
+        response = await _fileSystemService.moveFolder(
+          sourceFolderPath: sourcePath,
+          targetParentPath: targetDir,
+          overwrite: false,
+        );
+      } else {
+        // If node is a file, use moveFile method
+        response = await _fileSystemService.moveFile(
+          sourcePath: sourcePath,
+          targetDirPath: targetDir,
+          overwrite: false,
+        );
+      }
       
       _handleMoveFileResponse(response, node.name, sourcePath, targetDir);
     } catch (e) {
-      debugPrint('Error moving file: $e');
+      debugPrint('Error moving ${node.isDirectory ? 'folder' : 'file'}: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error moving file: $e'),
+            content: Text('Error moving ${node.isDirectory ? 'folder' : 'file'}: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -319,15 +331,25 @@ class _FileSelectorState extends State<FileSelector> {
   Future<void> _handleFileExists(String fileName, String sourcePath, String targetDir) async {
     if (!mounted) return;
     
+    // Determine if we're working with a file or a folder
+    final isDirectory = Directory(sourcePath).existsSync();
+    final itemType = isDirectory ? 'folder' : 'file';
+    
     // Prompt user for confirmation to overwrite
-    final shouldOverwrite = await _confirmOverwriteFile(fileName);
+    final shouldOverwrite = await _confirmOverwriteItem(fileName, itemType);
     if (shouldOverwrite) {
       // Retry with overwrite flag set to true
-      final overwriteResponse = await _fileSystemService.moveFile(
-        sourcePath: sourcePath,
-        targetDirPath: targetDir,
-        overwrite: true,
-      );
+      final overwriteResponse = isDirectory 
+          ? await _fileSystemService.moveFolder(
+              sourceFolderPath: sourcePath,
+              targetParentPath: targetDir,
+              overwrite: true,
+            )
+          : await _fileSystemService.moveFile(
+              sourcePath: sourcePath,
+              targetDirPath: targetDir,
+              overwrite: true,
+            );
       
       if (overwriteResponse.isSuccess) {
         _refreshFiles();
@@ -349,17 +371,58 @@ class _FileSelectorState extends State<FileSelector> {
     }
   }
   
+  /// Confirm whether to overwrite an existing file or folder
+  Future<bool> _confirmOverwriteItem(String itemName, String itemType) async {
+    if (!mounted) return false;
+    
+    bool? result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('$itemType Already Exists'),
+        content: Text('A $itemType named "$itemName" already exists in the destination folder. Do you want to replace it?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.red,
+            ),
+            child: const Text('Replace'),
+          ),
+        ],
+      ),
+    );
+    
+    return result ?? false;
+  }
+  
   /// Deletes a file and updates the state
   Future<void> _deleteFile(FileTreeNode node) async {
-    final filePath = node.path;
-    final fileName = node.name;
+    final itemPath = node.path;
+    final itemName = node.name;
+    final isDirectory = node.isDirectory;
     
     // Check if this is the currently selected file
-    final isSelectedFile = _selectedFileName == fileName && 
-                         path.dirname(filePath) == _selectedDocumentId;
+    final isSelectedFile = !isDirectory && 
+                          _selectedFileName == itemName && 
+                          path.dirname(itemPath) == _selectedDocumentId;
     
-    // Delete the file
-    final success = await _fileSystemService.deleteFile(filePath);
+    // Delete the file or directory
+    bool success;
+    if (isDirectory) {
+      try {
+        await Directory(itemPath).delete(recursive: true);
+        success = true;
+      } catch (e) {
+        debugPrint('Error deleting directory: $e');
+        success = false;
+      }
+    } else {
+      success = await _fileSystemService.deleteFile(itemPath);
+    }
     
     if (!success || !mounted) return;
     
@@ -368,7 +431,7 @@ class _FileSelectorState extends State<FileSelector> {
       final appState = Provider.of<AppState>(context, listen: false);
       
       // Clear the current document if it's the one being deleted
-      if (appState.currentTexFile == fileName) {
+      if (appState.currentTexFile == itemName) {
         // Reset the editor state instead of trying to set null document
         final newEditor = appState.editor.copyWith(
           content: '',
@@ -397,18 +460,254 @@ class _FileSelectorState extends State<FileSelector> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('File "${node.name}" deleted'),
+          content: Text('${isDirectory ? 'Folder' : 'File'} "${node.name}" deleted'),
           duration: const Duration(seconds: 2),
         ),
       );
     }
   }
 
+  /// Shows a context menu for a file or folder
+  void _showFileContextMenu(FileTreeNode node, BuildContext context) {
+    final RenderBox button = context.findRenderObject() as RenderBox;
+    final RenderBox overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final RelativeRect position = RelativeRect.fromRect(
+      Rect.fromPoints(
+        button.localToGlobal(Offset.zero, ancestor: overlay),
+        button.localToGlobal(button.size.bottomRight(Offset.zero), ancestor: overlay),
+      ),
+      Offset.zero & overlay.size,
+    );
+
+    final List<PopupMenuEntry> menuItems = [];
+    
+    // Different menu items depending on whether it's a file or directory
+    if (node.isDirectory) {
+      // Directory-specific options
+      menuItems.add(
+        PopupMenuItem(
+          value: 'newFile',
+          child: Row(
+            children: const [
+              Icon(Icons.note_add, color: Colors.blue, size: 20),
+              SizedBox(width: 8),
+              Text('New File'),
+            ],
+          ),
+        ),
+      );
+      
+      menuItems.add(
+        PopupMenuItem(
+          value: 'newFolder',
+          child: Row(
+            children: const [
+              Icon(Icons.create_new_folder, color: Colors.blue, size: 20),
+              SizedBox(width: 8),
+              Text('New Folder'),
+            ],
+          ),
+        ),
+      );
+      
+      menuItems.add(const PopupMenuDivider());
+    }
+    
+    // Rename option for both files and folders
+    menuItems.add(
+      PopupMenuItem(
+        value: 'rename',
+        child: Row(
+          children: const [
+            Icon(Icons.edit, color: Colors.blue, size: 20),
+            SizedBox(width: 8),
+            Text('Rename'),
+          ],
+        ),
+      ),
+    );
+    
+    // Delete option for both files and folders
+    menuItems.add(
+      PopupMenuItem(
+        value: 'delete',
+        child: Row(
+          children: [
+            Icon(Icons.delete, color: Colors.red, size: 20),
+            SizedBox(width: 8),
+            Text('Delete ${node.isDirectory ? 'Folder' : 'File'}'),
+          ],
+        ),
+      ),
+    );
+
+    showMenu(
+      context: context,
+      position: position,
+      items: menuItems,
+    ).then((value) {
+      if (value == 'delete') {
+        _confirmDeleteFile(node);
+      } else if (value == 'newFile') {
+        _showCreateFileDialog(initialDirectory: node.path);
+      } else if (value == 'newFolder') {
+        _showCreateFolderDialog(parentDirectory: node.path);
+      } else if (value == 'rename') {
+        _showRenameDialog(node);
+      }
+    });
+  }
+
+  /// Shows a dialog to create a new file with optional initial directory
+  void _showCreateFileDialog({String? initialDirectory}) {
+    final textController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('New LaTeX File'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (initialDirectory != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8.0),
+                child: Text(
+                  'Location: ${initialDirectory.replaceFirst(widget.project.id, '')}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            TextField(
+              controller: textController,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'Enter file name (without .tex)',
+                labelText: 'File Name',
+              ),
+              onSubmitted: (value) => _createNewFile(value, parentDir: initialDirectory),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => _createNewFile(textController.text, parentDir: initialDirectory),
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  /// Shows a dialog to create a new folder
+  void _showCreateFolderDialog({required String parentDirectory}) {
+    final textController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('New Folder'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8.0),
+              child: Text(
+                'Location: ${parentDirectory.replaceFirst(widget.project.id, '')}',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            TextField(
+              controller: textController,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'Enter folder name',
+                labelText: 'Folder Name',
+              ),
+              onSubmitted: (value) => _createNewFolder(value, parentDirectory),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => _createNewFolder(textController.text, parentDirectory),
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  /// Creates a new folder
+  Future<void> _createNewFolder(String folderName, String parentDirectory) async {
+    if (folderName.isEmpty) return;
+    
+    try {
+      final newFolderPath = path.join(parentDirectory, folderName);
+      final directory = Directory(newFolderPath);
+      
+      // Check if directory already exists
+      if (await directory.exists()) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Folder "$folderName" already exists'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
+      
+      // Create the directory
+      await directory.create();
+      
+      // Refresh the file tree
+      _refreshFiles();
+      
+      // Show a success message
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Folder "$folderName" created'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+      
+      Navigator.of(context).pop();
+    } catch (e) {
+      debugPrint('Error creating folder: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error creating folder: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   /// Creates a new file and updates the state to display it
-  Future<void> _createNewFile(String fileName) async {
+  Future<void> _createNewFile(String fileName, {String? parentDir}) async {
     if (fileName.isEmpty) return;
     
-    final document = await _fileSystemService.createDocument(widget.project.id, fileName);
+    final directory = parentDir ?? widget.project.id;
+    final document = await _fileSystemService.createDocument(directory, fileName);
     if (document == null || !mounted) return;
     
     // Save current expanded paths before refreshing
@@ -461,71 +760,15 @@ class _FileSelectorState extends State<FileSelector> {
   // UI Helpers and Dialogs
   //----------------------------------------------------------------------------
 
-  /// Shows a dialog to create a new file
-  void _showCreateFileDialog() {
-    final textController = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('New LaTeX File'),
-        content: TextField(
-          controller: textController,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Enter file name (without .tex)',
-            labelText: 'File Name',
-          ),
-          onSubmitted: (value) => _createNewFile(value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => _createNewFile(textController.text),
-            child: const Text('Create'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Confirm whether to overwrite an existing file
-  Future<bool> _confirmOverwriteFile(String fileName) async {
-    if (!mounted) return false;
-    
-    bool? result = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('File Already Exists'),
-        content: Text('A file named "$fileName" already exists in the destination folder. Do you want to replace it?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: Colors.red,
-            ),
-            child: const Text('Replace'),
-          ),
-        ],
-      ),
-    );
-    
-    return result ?? false;
-  }
-  
   /// Shows a confirmation dialog for file deletion
   void _confirmDeleteFile(FileTreeNode node) {
+    final itemType = node.isDirectory ? 'Folder' : 'File';
+    
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete File'),
-        content: Text('Are you sure you want to delete "${node.name}"?'),
+        title: Text('Delete $itemType'),
+        content: Text('Are you sure you want to delete "${node.name}"?${node.isDirectory ? ' This will delete all contents inside the folder.' : ''}'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -546,40 +789,6 @@ class _FileSelectorState extends State<FileSelector> {
     );
   }
   
-  /// Shows a context menu for a file
-  void _showFileContextMenu(FileTreeNode node, BuildContext context) {
-    final RenderBox button = context.findRenderObject() as RenderBox;
-    final RenderBox overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
-    final RelativeRect position = RelativeRect.fromRect(
-      Rect.fromPoints(
-        button.localToGlobal(Offset.zero, ancestor: overlay),
-        button.localToGlobal(button.size.bottomRight(Offset.zero), ancestor: overlay),
-      ),
-      Offset.zero & overlay.size,
-    );
-
-    showMenu(
-      context: context,
-      position: position,
-      items: [
-        PopupMenuItem(
-          value: 'delete',
-          child: Row(
-            children: const [
-              Icon(Icons.delete, color: Colors.red, size: 20),
-              SizedBox(width: 8),
-              Text('Delete'),
-            ],
-          ),
-        ),
-      ],
-    ).then((value) {
-      if (value == 'delete') {
-        _confirmDeleteFile(node);
-      }
-    });
-  }
-
   /// Updates the app state with the newly created file
   Future<void> _updateAppStateWithNewFile(Document document, String fileName) async {
     final appState = Provider.of<AppState>(context, listen: false);
@@ -634,6 +843,304 @@ class _FileSelectorState extends State<FileSelector> {
     } catch (e) {
       debugPrint('Error creating document: $e');
       return null;
+    }
+  }
+
+  /// Shows a dialog to rename a file or folder
+  void _showRenameDialog(FileTreeNode node) {
+    final isDirectory = node.isDirectory;
+    final itemType = isDirectory ? 'Folder' : 'File';
+    
+    // Initialize controller with current name (without .tex extension for files)
+    final String initialName = isDirectory 
+        ? node.name 
+        : path.basenameWithoutExtension(node.name);
+    
+    final textController = TextEditingController(text: initialName);
+    
+    // Select all text initially to make it easy to replace
+    textController.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: initialName.length,
+    );
+    
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Rename $itemType'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: textController,
+              autofocus: true,
+              decoration: InputDecoration(
+                hintText: 'Enter new name${isDirectory ? '' : ' (without .tex)'}',
+                labelText: '$itemType Name',
+              ),
+              onSubmitted: (value) => _renameItem(node, value),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => _renameItem(node, textController.text),
+            child: const Text('Rename'),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  /// Rename a file or folder
+  Future<void> _renameItem(FileTreeNode node, String newName) async {
+    if (newName.isEmpty) {
+      Navigator.of(context).pop();
+      return;
+    }
+    
+    final isDirectory = node.isDirectory;
+    final oldPath = node.path;
+    final parentDir = path.dirname(oldPath);
+    final oldName = path.basename(oldPath);
+    
+    // For files, add .tex extension if not already present
+    final String finalNewName = isDirectory 
+        ? newName 
+        : newName.endsWith('.tex') ? newName : '$newName.tex';
+    
+    // Determine the new path
+    final String newPath = path.join(parentDir, finalNewName);
+    
+    // Check if the name is actually changing
+    if (finalNewName == oldName) {
+      Navigator.of(context).pop();
+      return; // Same name, nothing to do
+    }
+    
+    // Check if the target already exists
+    final bool targetExists = await FileSystemEntity.isDirectory(newPath) || 
+                             await FileSystemEntity.isFile(newPath);
+    
+    if (targetExists) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('A ${isDirectory ? 'folder' : 'file'} with this name already exists'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      Navigator.of(context).pop();
+      return;
+    }
+    
+    try {
+      bool success = false;
+      
+      if (isDirectory) {
+        // For directories
+        try {
+          // Manual approach for folder renaming
+          final newDir = Directory(newPath);
+          
+          // Check if source directory exists
+          final oldDir = Directory(oldPath);
+          if (!await oldDir.exists()) {
+            throw Exception('Source directory does not exist');
+          }
+          
+          // Create the new directory
+          await newDir.create();
+          
+          // Copy all contents from old directory to new directory
+          await _copyDirectory(oldPath, newPath);
+          
+          try {
+            // Try to delete the old directory and its contents
+            await oldDir.delete(recursive: true);
+          } catch (e) {
+            debugPrint('Warning: Could not delete old directory: $e');
+            // Even if we can't delete the old directory, we've still completed the rename
+            // So we'll consider this a success and let the user know about any potential duplicates
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Warning: Could not remove the original folder. You may have duplicates.'),
+                  backgroundColor: Colors.orange,
+                  duration: const Duration(seconds: 5),
+                ),
+              );
+            }
+          }
+          
+          success = true;
+        } catch (e) {
+          debugPrint('Error during folder renaming: $e');
+          success = false;
+          
+          // If we created the new directory but failed during copy or delete,
+          // try to clean up by deleting the new directory
+          try {
+            final newDir = Directory(newPath);
+            if (await newDir.exists()) {
+              await newDir.delete(recursive: true);
+            }
+          } catch (cleanupError) {
+            debugPrint('Error cleaning up after failed rename: $cleanupError');
+          }
+        }
+      } else {
+        // For files
+        try {
+          final isSelectedFile = _selectedFileName == node.name && 
+                                path.dirname(oldPath) == _selectedDocumentId;
+          
+          // Check if source file exists
+          final oldFile = File(oldPath);
+          if (!await oldFile.exists()) {
+            throw Exception('Source file does not exist');
+          }
+          
+          // Try the faster copy-and-delete approach first
+          try {
+            await oldFile.copy(newPath);
+            await oldFile.delete();
+          } catch (e) {
+            debugPrint('File copy failed, falling back to read/write: $e');
+            // Fall back to read/write approach
+            final content = await _fileSystemService.readFile(oldPath);
+            final newFile = File(newPath);
+            await newFile.writeAsString(content);
+            await oldFile.delete();
+          }
+          
+          success = true;
+          
+          // Update selection if necessary
+          if (isSelectedFile && mounted) {
+            setState(() {
+              _selectedFileName = finalNewName;
+            });
+            
+            // Update app state
+            final appState = Provider.of<AppState>(context, listen: false);
+            if (appState.currentTexFile == node.name) {
+              // Try to get the new file content
+              String newContent;
+              try {
+                newContent = await _fileSystemService.readFile(newPath);
+              } catch (e) {
+                // If we can't read the new file, use an empty string as a fallback
+                debugPrint('Error reading new file: $e');
+                newContent = '';
+              }
+              
+              // Create a temporary document with the new file
+              final stat = await File(newPath).stat();
+              final document = Document(
+                id: newPath,
+                title: path.basenameWithoutExtension(finalNewName),
+                description: 'LaTeX Document',
+                createdAt: stat.changed,
+                lastModified: stat.modified,
+                author: 'User',
+                color: AppTheme.accent,
+                files: [
+                  TexFile(
+                    name: finalNewName,
+                    content: newContent,
+                    lastModified: stat.modified,
+                  ),
+                ],
+                mainFile: finalNewName,
+                category: 'Document',
+              );
+              
+              // Update the editor
+              await appState.setCurrentDocument(path.dirname(newPath), texFile: finalNewName);
+              
+              // Notify parent through callback
+              widget.onFileSelected(document, finalNewName);
+            }
+          }
+        } catch (e) {
+          debugPrint('Error renaming file: $e');
+          success = false;
+          
+          // If we created the new file but failed during the process,
+          // try to clean up by deleting the new file
+          try {
+            final newFile = File(newPath);
+            if (await newFile.exists()) {
+              await newFile.delete();
+            }
+          } catch (cleanupError) {
+            debugPrint('Error cleaning up after failed rename: $cleanupError');
+          }
+        }
+      }
+      
+      // Show success message and refresh file tree
+      if (success && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${isDirectory ? 'Folder' : 'File'} renamed to "$finalNewName"'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        _refreshFiles();
+      }
+    } catch (e) {
+      debugPrint('Error in rename operation: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error renaming ${isDirectory ? 'folder' : 'file'}: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+    
+    Navigator.of(context).pop();
+  }
+
+  /// Helper method to recursively copy directory contents
+  Future<void> _copyDirectory(String sourcePath, String targetPath) async {
+    final sourceDir = Directory(sourcePath);
+    final targetDir = Directory(targetPath);
+    
+    if (!await targetDir.exists()) {
+      await targetDir.create(recursive: true);
+    }
+    
+    try {
+      await for (var entity in sourceDir.list()) {
+        final String entityBasename = path.basename(entity.path);
+        final String newEntityPath = path.join(targetPath, entityBasename);
+        
+        if (entity is File) {
+          try {
+            // Try the faster copy method first
+            await entity.copy(newEntityPath);
+          } catch (e) {
+            // Fall back to read/write if copy fails
+            final content = await entity.readAsString();
+            await File(newEntityPath).writeAsString(content);
+          }
+        } else if (entity is Directory) {
+          await _copyDirectory(entity.path, newEntityPath);
+        }
+      }
+    } catch (e) {
+      debugPrint('Error copying directory contents: $e');
+      rethrow;
     }
   }
 
@@ -796,7 +1303,7 @@ class _FileSelectorState extends State<FileSelector> {
               color: Theme.of(context).colorScheme.surface.withOpacity(0.7),
               borderRadius: BorderRadius.circular(12.0),
               border: Border.all(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                color: Theme.of(context).colorScheme.outline.withOpacity(0.9),
                 width: 1.0,
               ),
               boxShadow: [
@@ -817,7 +1324,7 @@ class _FileSelectorState extends State<FileSelector> {
                   final isSelected = !node.isDirectory && 
                                   _selectedFileName == node.name && 
                                   path.dirname(node.path) == _selectedDocumentId;
-                                  
+                                      
                   return TreeDragTarget<FileTreeNode>(
                     node: node,
                     onNodeAccepted: (details) {
@@ -825,6 +1332,21 @@ class _FileSelectorState extends State<FileSelector> {
                       if (node.isDirectory) {
                         // Remember expansion state before moving the file
                         final wasExpanded = _expandedPaths.contains(node.path);
+                        
+                        // Additional validation for directories
+                        if (details.draggedNode.isDirectory) {
+                          // Prevent dropping a directory into itself or its subdirectories
+                          if (node.path.startsWith(details.draggedNode.path)) {
+                            // Show an error message
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Cannot move a folder into itself or its subfolder'),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                            return;
+                          }
+                        }
                         
                         // Move the file
                         _moveFile(details.draggedNode, node).then((_) {
@@ -855,14 +1377,42 @@ class _FileSelectorState extends State<FileSelector> {
                       final isDropTarget = details != null;
                       
                       // Don't allow dropping on self or non-directories
-                      final canAcceptDrop = node.isDirectory && 
+                      bool canAcceptDrop = node.isDirectory && 
                                           details?.draggedNode.path != node.path &&
                                           path.dirname(details?.draggedNode.path ?? '') != node.path;
                                           
+                      // Additional validation for directories
+                      if (canAcceptDrop && 
+                          details != null && 
+                          details.draggedNode.isDirectory && 
+                          node.path.startsWith(details.draggedNode.path)) {
+                        canAcceptDrop = false;
+                      }
+                      
+                      // Auto-expand folders when hovering during drag
+                      if (canAcceptDrop && 
+                          node.isDirectory && 
+                          !_expandedPaths.contains(node.path) && 
+                          details != null) {
+                        // Use a delayed future to expand after a short hover
+                        Future.delayed(Duration(milliseconds: 600), () {
+                          if (mounted && 
+                              canAcceptDrop && 
+                              node.isDirectory && 
+                              !_expandedPaths.contains(node.path) && 
+                              _treeController != null) {
+                            setState(() {
+                              _expandedPaths.add(node.path);
+                              _treeController!.setExpansionState(node, true);
+                            });
+                          }
+                        });
+                      }
+                      
                       final highlightColor = isDropTarget && canAcceptDrop
                           ? Colors.green.withOpacity(0.3)
                           : Colors.transparent;
-                                        
+                                            
                       Widget content = Material(
                         color: Colors.transparent,
                         child: Container(
@@ -872,27 +1422,32 @@ class _FileSelectorState extends State<FileSelector> {
                                 : isDropTarget && canAcceptDrop
                                     ? highlightColor
                                     : null,
-                            borderRadius: BorderRadius.circular(8.0),
+                            // Use border left instead of full border for selection
                             border: isSelected 
-                                ? Border.all(
-                                    color: Theme.of(context).colorScheme.primary,
-                                    width: 1.5,
+                                ? Border(
+                                    left: BorderSide(
+                                      color: Theme.of(context).colorScheme.primary,
+                                      width: 3.0,
+                                    ),
                                   )
                                 : isDropTarget && canAcceptDrop
-                                    ? Border.all(
-                                        color: Colors.green,
-                                        width: 1.5,
+                                    ? Border(
+                                        left: BorderSide(
+                                          color: Colors.green,
+                                          width: 3.0,
+                                        ),
                                       )
                                     : null,
                           ),
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(8.0),
                             onTap: () => _handleFileSelection(node),
-                            onLongPress: node.isDirectory ? null : () => _showFileContextMenu(node, context),
-                            onSecondaryTap: node.isDirectory ? null : () => _showFileContextMenu(node, context),
+                            onLongPress: () => _showFileContextMenu(node, context),
+                            onSecondaryTap: () => _showFileContextMenu(node, context),
+                            // Remove borderRadius to make it a full line
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+                              padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 4.0),
                               child: Row(
+                                mainAxisSize: MainAxisSize.max, // Ensure row takes full width
                                 children: [
                                   if (node.isDirectory)
                                     Icon(
@@ -973,11 +1528,52 @@ class _FileSelectorState extends State<FileSelector> {
                         );
                       }
                       
-                      // Return non-draggable content for directories
-                      return TreeIndentation(
-                        entry: entry,
-                        guide: customIndentGuide,
-                        child: content,
+                      // Make directory nodes draggable too
+                      return TreeDraggable<FileTreeNode>(
+                        node: node,
+                        feedback: Material(
+                          elevation: 4.0,
+                          borderRadius: BorderRadius.circular(8.0),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(8.0),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  entry.isExpanded ? Icons.folder_open : Icons.folder,
+                                  color: Colors.amber,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  node.name,
+                                  style: const TextStyle(
+                                    color: Colors.black87,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        child: TreeIndentation(
+                          entry: entry,
+                          guide: customIndentGuide,
+                          child: content,
+                        ),
+                        childWhenDragging: Opacity(
+                          opacity: 0.5,
+                          child: TreeIndentation(
+                            entry: entry,
+                            guide: customIndentGuide,
+                            child: content,
+                          ),
+                        ),
                       );
                     },
                   );
@@ -1003,8 +1599,15 @@ class _FileSelectorState extends State<FileSelector> {
                 side: const BorderSide(color: Colors.grey),
                 foregroundColor: Colors.grey,
               ),
-              onPressed: _showCreateFileDialog,
-              child: const Icon(Icons.add, color: Colors.grey),
+              onPressed: () => _showCreateFileDialog(),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.note_add, color: Colors.grey, size: 18),
+                  SizedBox(width: 4),
+                  Text('File', style: TextStyle(fontSize: 12))
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -1015,8 +1618,28 @@ class _FileSelectorState extends State<FileSelector> {
                 side: const BorderSide(color: Colors.grey),
                 foregroundColor: Colors.grey,
               ),
+              onPressed: () => _showCreateFolderDialog(parentDirectory: widget.project.id),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.create_new_folder, color: Colors.grey, size: 18),
+                  SizedBox(width: 4),
+                  Text('Folder', style: TextStyle(fontSize: 12))
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 40,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 12.0),
+                side: const BorderSide(color: Colors.grey),
+                foregroundColor: Colors.grey,
+              ),
               onPressed: _refreshFiles,
-              child: const Icon(Icons.refresh, color: Colors.grey),
+              child: const Icon(Icons.refresh, color: Colors.grey, size: 18),
             ),
           ),
         ],

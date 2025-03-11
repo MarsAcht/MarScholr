@@ -11,140 +11,271 @@ class CustomPdfViewer extends StatefulWidget {
   State<CustomPdfViewer> createState() => _CustomPdfViewerState();
 }
 
-class _CustomPdfViewerState extends State<CustomPdfViewer> {
+class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingObserver {
   double _zoomFactor = 1.0;
   final PdfViewerController _controller = PdfViewerController();
+  bool _isFitToWidth = true; // Track if the view is currently fit to width
+  bool _isDocumentLoaded = false;
+  Size? _lastScreenSize;
+  double? _lastAvailableWidth;
+  final _zoomDelay = const Duration(milliseconds: 10);
+
+  @override
+  void initState() {
+    super.initState();
+    
+    // Register this object as an observer to detect app lifecycle changes
+    WidgetsBinding.instance.addObserver(this);
+    
+    // Check if document is loaded after a reasonable delay
+    Future.delayed(const Duration(seconds: 1), () {
+      if (mounted) {
+        _checkIfDocumentLoaded();
+      }
+    });
+  }
+
+  @override
+  void didChangeMetrics() {
+    // This is called when screen metrics change (including window resize)
+    if (!mounted || !_isDocumentLoaded) return;
+    
+    // Get current screen size
+    final newSize = MediaQuery.of(context).size;
+    
+    // Only handle if size actually changed
+    if (_lastScreenSize != null && 
+        (_lastScreenSize!.width != newSize.width || _lastScreenSize!.height != newSize.height)) {
+      
+      // Update stored size
+      _lastScreenSize = newSize;
+      
+      // If we're in fit-to-width mode, we need to refit
+      if (_isFitToWidth) {
+        // Wait a bit for the viewer to adjust
+        Future.delayed(_zoomDelay, () {
+          _resetZoom();
+        });
+      } else {
+        // Just update zoom factor
+        Future.delayed(_zoomDelay, () {
+          _updateZoomFactor();
+        });
+      }
+    } else if (_lastScreenSize == null) {
+      _lastScreenSize = newSize;
+    }
+  }
 
   @override
   void dispose() {
-    // No need to dispose the controller as it doesn't have a dispose method
+    // Unregister the observer
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  void _zoomIn() {
-    final center = Offset(
-      MediaQuery.of(context).size.width / 2,
-      MediaQuery.of(context).size.height / 2,
-    );
-    _controller.zoomUp(zoomCenter: center);
-    
-    // Update the zoom factor display after a short delay to allow the zoom to complete
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (mounted) {
+  void _checkIfDocumentLoaded() {
+    // Consider document loaded if we can access pageCount
+    try {
+      if (_controller.pageCount != null && _controller.pageCount! > 0) {
         setState(() {
-          _zoomFactor = _controller.currentZoom;
+          _isDocumentLoaded = true;
+          // Store initial screen size
+          _lastScreenSize = MediaQuery.of(context).size;
+          _updateZoomFactor();
+        });
+      } else {
+        // Try again after a short delay if not loaded yet
+        Future.delayed(_zoomDelay, () {
+          if (mounted) {
+            _checkIfDocumentLoaded();
+          }
         });
       }
-    });
-  }
-
-  void _zoomOut() {
-    final center = Offset(
-      MediaQuery.of(context).size.width / 2,
-      MediaQuery.of(context).size.height / 2,
-    );
-    _controller.zoomDown(zoomCenter: center);
-    
-    // Update the zoom factor display after a short delay to allow the zoom to complete
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (mounted) {
-        setState(() {
-          _zoomFactor = _controller.currentZoom;
-        });
-      }
-    });
-  }
-
-  void _resetZoom() {
-    // Instead of using zoomDown with loop parameter, we'll use the calcMatrixFitWidthForPage method
-    // to fit the current page width to the viewer width
-    
-    // Get the current page number (default to 1 if not available)
-    final currentPage = _controller.pageNumber ?? 1;
-    
-    // Calculate the matrix that fits the width of the current page to the view
-    final fitWidthMatrix = _controller.calcMatrixFitWidthForPage(pageNumber: currentPage);
-    
-    if (fitWidthMatrix != null) {
-      // Apply the matrix to the controller
-      _controller.value = fitWidthMatrix;
-      
-      // Update the zoom factor display
-      Future.delayed(const Duration(milliseconds: 100), () {
+    } catch (e) {
+      // If error, try again after a short delay
+      Future.delayed(_zoomDelay, () {
         if (mounted) {
-          setState(() {
-            _zoomFactor = _controller.currentZoom;
-          });
+          _checkIfDocumentLoaded();
         }
       });
     }
   }
 
+  void _updateZoomFactor() {
+    // Only attempt to get the zoom factor if document is loaded
+    if (mounted && _isDocumentLoaded) {
+      try {
+        // Use a safer approach to get the zoom
+        final zoom = _controller.currentZoom;
+        if (zoom != null && zoom > 0) {
+          setState(() {
+            _zoomFactor = zoom;
+          });
+        }
+      } catch (e) {
+        // Silently handle any errors accessing the controller
+      }
+    }
+  }
+
+  void _zoomIn() {
+    if (!_isDocumentLoaded) return;
+    
+    try {
+      // Don't specify a zoom center - let it use the current view position
+      _controller.zoomUp();
+      
+      // Update the zoom factor display after a short delay to allow the zoom to complete
+      Future.delayed(_zoomDelay, () {
+        _updateZoomFactor();
+        setState(() {
+          _isFitToWidth = false; // No longer fit to width after manual zoom
+        });
+      });
+    } catch (e) {
+      // Silently handle errors
+    }
+  }
+
+  void _zoomOut() {
+    if (!_isDocumentLoaded) return;
+    
+    try {
+      // Don't specify a zoom center - let it use the current view position
+      _controller.zoomDown();
+      
+      // Update the zoom factor display after a short delay to allow the zoom to complete
+      Future.delayed(_zoomDelay, () {
+        _updateZoomFactor();
+        setState(() {
+          _isFitToWidth = false; // No longer fit to width after manual zoom
+        });
+      });
+    } catch (e) {
+      // Silently handle errors
+    }
+  }
+
+  void _resetZoom() {
+    if (!_isDocumentLoaded) return;
+    
+    try {
+      // Get the current page number (default to 1 if not available)
+      final currentPage = _controller.pageNumber ?? 1;
+      
+      // Calculate the matrix that fits the width of the current page to the view
+      final fitWidthMatrix = _controller.calcMatrixFitWidthForPage(pageNumber: currentPage);
+      
+      if (fitWidthMatrix != null) {
+        // Apply the matrix to the controller
+        _controller.value = fitWidthMatrix;
+        
+        // Update the zoom factor display immediately to avoid flickering
+        Future.delayed(_zoomDelay, () {
+          _updateZoomFactor();
+          setState(() {
+            _isFitToWidth = true; // Mark as fit to width
+          });
+        });
+      }
+    } catch (e) {
+      // Silently handle any errors trying to fit to width
+    }
+  }
+
+  // Format zoom percentage with 1 decimal place
+  String _formatZoomPercentage() {
+    if (_zoomFactor <= 0) return '100%'; // Avoid division by zero
+    
+    final percentage = (_zoomFactor * 100);
+    // If it's close to a whole number, show without decimals
+    if ((percentage - percentage.round()).abs() < 0.05) {
+      return '${percentage.round()}%';
+    }
+    // Otherwise show with 1 decimal place
+    return '${percentage.toStringAsFixed(1)}%';
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        PdfViewer.asset(
-          widget.pdfPath,
-          controller: _controller,
-          params: PdfViewerParams(
-            enableTextSelection: true,
-            // Listen for interaction end to update the zoom factor
-            onInteractionEnd: (details) {
-              if (mounted) {
-                setState(() {
-                  _zoomFactor = _controller.currentZoom;
-                });
+    // Use LayoutBuilder to detect available width changes
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth;
+        
+        // Check if availableWidth has changed significantly
+        if (_isDocumentLoaded && 
+            (_lastAvailableWidth == null || (_lastAvailableWidth! - availableWidth).abs() > 1.0)) {
+          
+          // Update the stored width
+          _lastAvailableWidth = availableWidth;
+          
+          // Don't do immediate updates on first build
+          if (_lastAvailableWidth != null) {
+            // Schedule a zoom reset for the next frame
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (_isFitToWidth) {
+                _resetZoom();
+              } else {
+                _updateZoomFactor();
               }
-            },
-          ),
-        ),
-        // Zoom controls
-        Positioned(
-          bottom: 16,
-          right: 16,
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppTheme.surface.withValues(alpha: 0.8),
-              borderRadius: BorderRadius.circular(8),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.surface.withValues(alpha: 0.1),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+            });
+          }
+        }
+        
+        return Stack(
+          children: [
+            PdfViewer.asset(
+              widget.pdfPath,
+              controller: _controller,
+              params: const PdfViewerParams(
+                enableTextSelection: true,
+              ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.zoom_in),
-                  onPressed: _zoomIn,
-                  tooltip: 'Zoom In',
+            // Zoom controls
+            Positioned(
+              bottom: 16,
+              right: 16,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppTheme.surface.withValues(alpha: 0.8),
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.surface.withValues(alpha: 0.1),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  icon: const Icon(Icons.zoom_out),
-                  onPressed: _zoomOut,
-                  tooltip: 'Zoom Out',
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.zoom_in),
+                      onPressed: _isDocumentLoaded ? _zoomIn : null,
+                      tooltip: 'Zoom In',
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.zoom_out),
+                      onPressed: _isDocumentLoaded ? _zoomOut : null,
+                      tooltip: 'Zoom Out',
+                    ),
+                    IconButton(
+                      icon: _isFitToWidth 
+                        ? const Icon(Icons.fit_screen, color: Colors.blue)
+                        : const Icon(Icons.fit_screen),
+                      onPressed: _isDocumentLoaded ? _resetZoom : null,
+                      tooltip: 'Fit to Width',
+                    ),
+                  ],
                 ),
-                IconButton(
-                  icon: const Icon(Icons.refresh),
-                  onPressed: _resetZoom,
-                  tooltip: 'Reset Zoom',
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    '${(_zoomFactor * 100).toInt()}%',
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 } 

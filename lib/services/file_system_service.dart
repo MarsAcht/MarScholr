@@ -41,6 +41,31 @@ class MoveFileResponse {
   bool get isSuccess => result == MoveFileResult.success;
 }
 
+/// Enum representing possible errors when renaming
+enum RenameErrorType {
+  sourceNotExists,
+  targetExists,
+  copyFailed,
+  unknown
+}
+
+/// Result class for rename operations
+class RenameResponse {
+  final bool success;
+  final String message;
+  final RenameErrorType? errorType;
+  final String? newPath;
+  final bool warning;
+
+  RenameResponse({
+    required this.success,
+    required this.message,
+    this.errorType,
+    this.newPath,
+    this.warning = false,
+  });
+}
+
 class FileSystemService {
   // 单例模式
   static final FileSystemService _instance = FileSystemService._internal();
@@ -743,6 +768,196 @@ This is a new document in your LaTeX project.
         message: 'Error moving folder: $e',
         fileName: folderName,
       );
+    }
+  }
+
+  /// Copy a directory and all its contents to another location
+  Future<bool> copyDirectory(String sourcePath, String targetPath) async {
+    try {
+      final sourceDir = Directory(sourcePath);
+      final targetDir = Directory(targetPath);
+      
+      // Check if source directory exists
+      if (!await sourceDir.exists()) {
+        return false;
+      }
+      
+      // Create the target directory if it doesn't exist
+      if (!await targetDir.exists()) {
+        await targetDir.create(recursive: true);
+      }
+      
+      try {
+        await for (var entity in sourceDir.list()) {
+          final String entityBasename = path.basename(entity.path);
+          final String newEntityPath = path.join(targetPath, entityBasename);
+          
+          if (entity is File) {
+            try {
+              // Try the faster copy method first
+              await entity.copy(newEntityPath);
+            } catch (e) {
+              // Fall back to read/write if copy fails
+              final content = await entity.readAsString();
+              await File(newEntityPath).writeAsString(content);
+            }
+          } else if (entity is Directory) {
+            await copyDirectory(entity.path, newEntityPath);
+          }
+        }
+        return true;
+      } catch (e) {
+        print('Error copying directory contents: $e');
+        return false;
+      }
+    } catch (e) {
+      print('Error in copyDirectory: $e');
+      return false;
+    }
+  }
+
+  /// Rename a file
+  Future<RenameResponse> renameFile({
+    required String oldPath, 
+    required String newName,
+    bool overwrite = false
+  }) async {
+    try {
+      final parentDir = path.dirname(oldPath);
+      final newPath = path.join(parentDir, newName);
+      
+      // Check if the source file exists
+      final oldFile = File(oldPath);
+      if (!await oldFile.exists()) {
+        return RenameResponse(
+          success: false,
+          message: 'Source file does not exist',
+          errorType: RenameErrorType.sourceNotExists
+        );
+      }
+      
+      // Check if target already exists and we're not overwriting
+      final newFile = File(newPath);
+      if (!overwrite && await newFile.exists()) {
+        return RenameResponse(
+          success: false,
+          message: 'A file with this name already exists',
+          errorType: RenameErrorType.targetExists,
+          newPath: newPath
+        );
+      }
+      
+      try {
+        // Try the faster copy-and-delete approach first
+        await oldFile.copy(newPath);
+        await oldFile.delete();
+      } catch (e) {
+        print('File copy failed, falling back to read/write: $e');
+        // Fall back to read/write approach
+        final content = await readFile(oldPath);
+        await writeFile(newPath, content);
+        await oldFile.delete();
+      }
+      
+      return RenameResponse(
+        success: true,
+        message: 'File renamed successfully',
+        newPath: newPath
+      );
+    } catch (e) {
+      print('Error renaming file: $e');
+      return RenameResponse(
+        success: false,
+        message: 'Error renaming file: $e',
+        errorType: RenameErrorType.unknown
+      );
+    }
+  }
+  
+  /// Rename a folder
+  Future<RenameResponse> renameFolder({
+    required String oldPath, 
+    required String newName,
+    bool overwrite = false
+  }) async {
+    try {
+      final parentDir = path.dirname(oldPath);
+      final newPath = path.join(parentDir, newName);
+      
+      // Check if source directory exists
+      final oldDir = Directory(oldPath);
+      if (!await oldDir.exists()) {
+        return RenameResponse(
+          success: false,
+          message: 'Source directory does not exist',
+          errorType: RenameErrorType.sourceNotExists
+        );
+      }
+      
+      // Check if target already exists and we're not overwriting
+      final newDir = Directory(newPath);
+      if (!overwrite && await newDir.exists()) {
+        return RenameResponse(
+          success: false,
+          message: 'A folder with this name already exists',
+          errorType: RenameErrorType.targetExists,
+          newPath: newPath
+        );
+      }
+      
+      // Create the new directory
+      await newDir.create();
+      
+      // Copy all contents from old directory to new directory
+      final copySuccess = await copyDirectory(oldPath, newPath);
+      if (!copySuccess) {
+        // Clean up if copy failed
+        if (await newDir.exists()) {
+          await newDir.delete(recursive: true);
+        }
+        return RenameResponse(
+          success: false,
+          message: 'Failed to copy directory contents',
+          errorType: RenameErrorType.copyFailed
+        );
+      }
+      
+      try {
+        // Try to delete the old directory and its contents
+        await oldDir.delete(recursive: true);
+      } catch (e) {
+        print('Warning: Could not delete old directory: $e');
+        return RenameResponse(
+          success: true,
+          message: 'Folder renamed but could not remove the original folder. You may have duplicates.',
+          warning: true,
+          newPath: newPath
+        );
+      }
+      
+      return RenameResponse(
+        success: true,
+        message: 'Folder renamed successfully',
+        newPath: newPath
+      );
+    } catch (e) {
+      print('Error renaming folder: $e');
+      return RenameResponse(
+        success: false,
+        message: 'Error renaming folder: $e',
+        errorType: RenameErrorType.unknown
+      );
+    }
+  }
+
+  /// Check if a file or directory exists at the given path
+  Future<bool> exists(String filePath) async {
+    try {
+      final entity = FileSystemEntity.typeSync(filePath);
+      return entity != FileSystemEntityType.notFound;
+    } catch (e) {
+      print('Error checking if path exists: $e');
+      return false;
     }
   }
 } 

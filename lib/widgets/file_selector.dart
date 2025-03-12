@@ -140,7 +140,7 @@ class _FileSelectorState extends State<FileSelector> {
     }
     
     try {
-      if (await projectDir.exists()) {
+      if (await _fileSystemService.exists(widget.project.id)) {
         final allEntities = await projectDir
             .list(recursive: true)
             .where((entity) => 
@@ -310,7 +310,7 @@ class _FileSelectorState extends State<FileSelector> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error moving ${node.isDirectory ? 'folder' : 'file'}: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: _errorColor,
           ),
         );
       }
@@ -365,7 +365,8 @@ class _FileSelectorState extends State<FileSelector> {
     if (!mounted) return;
     
     // Determine if we're working with a file or a folder
-    final isDirectory = Directory(sourcePath).existsSync();
+    final isDirectory = await _fileSystemService.exists(sourcePath) && 
+                        Directory(sourcePath).existsSync();
     final itemType = isDirectory ? 'folder' : 'file';
     
     // Prompt user for confirmation to overwrite
@@ -446,13 +447,7 @@ class _FileSelectorState extends State<FileSelector> {
     // Delete the file or directory
     bool success;
     if (isDirectory) {
-      try {
-        await Directory(itemPath).delete(recursive: true);
-        success = true;
-      } catch (e) {
-        debugPrint('Error deleting directory: $e');
-        success = false;
-      }
+      success = await _fileSystemService.deleteDirectory(itemPath);
     } else {
       success = await _fileSystemService.deleteFile(itemPath);
     }
@@ -939,7 +934,6 @@ class _FileSelectorState extends State<FileSelector> {
     
     final isDirectory = node.isDirectory;
     final oldPath = node.path;
-    final parentDir = path.dirname(oldPath);
     final oldName = path.basename(oldPath);
     
     // For files, add .tex extension if not already present
@@ -947,115 +941,35 @@ class _FileSelectorState extends State<FileSelector> {
         ? newName 
         : newName.endsWith('.tex') ? newName : '$newName.tex';
     
-    // Determine the new path
-    final String newPath = path.join(parentDir, finalNewName);
-    
     // Check if the name is actually changing
     if (finalNewName == oldName) {
       Navigator.of(context).pop();
       return; // Same name, nothing to do
     }
     
-    // Check if the target already exists
-    final bool targetExists = await FileSystemEntity.isDirectory(newPath) || 
-                             await FileSystemEntity.isFile(newPath);
-    
-    if (targetExists) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('A ${isDirectory ? 'folder' : 'file'} with this name already exists'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-      Navigator.of(context).pop();
-      return;
-    }
-    
     try {
-      bool success = false;
+      RenameResponse response;
       
       if (isDirectory) {
         // For directories
-        try {
-          // Manual approach for folder renaming
-          final newDir = Directory(newPath);
-          
-          // Check if source directory exists
-          final oldDir = Directory(oldPath);
-          if (!await oldDir.exists()) {
-            throw Exception('Source directory does not exist');
-          }
-          
-          // Create the new directory
-          await newDir.create();
-          
-          // Copy all contents from old directory to new directory
-          await _copyDirectory(oldPath, newPath);
-          
-          try {
-            // Try to delete the old directory and its contents
-            await oldDir.delete(recursive: true);
-          } catch (e) {
-            debugPrint('Warning: Could not delete old directory: $e');
-            // Even if we can't delete the old directory, we've still completed the rename
-            // So we'll consider this a success and let the user know about any potential duplicates
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Warning: Could not remove the original folder. You may have duplicates.'),
-                  backgroundColor: Colors.orange,
-                  duration: const Duration(seconds: 5),
-                ),
-              );
-            }
-          }
-          
-          success = true;
-        } catch (e) {
-          debugPrint('Error during folder renaming: $e');
-          success = false;
-          
-          // If we created the new directory but failed during copy or delete,
-          // try to clean up by deleting the new directory
-          try {
-            final newDir = Directory(newPath);
-            if (await newDir.exists()) {
-              await newDir.delete(recursive: true);
-            }
-          } catch (cleanupError) {
-            debugPrint('Error cleaning up after failed rename: $cleanupError');
-          }
-        }
+        response = await _fileSystemService.renameFolder(
+          oldPath: oldPath,
+          newName: finalNewName,
+          overwrite: false
+        );
       } else {
         // For files
-        try {
+        response = await _fileSystemService.renameFile(
+          oldPath: oldPath,
+          newName: finalNewName,
+          overwrite: false
+        );
+        
+        // Update selection and app state if this was the selected file
+        if (response.success && response.newPath != null) {
           final isSelectedFile = _selectedFileName == node.name && 
                                 path.dirname(oldPath) == _selectedDocumentId;
-          
-          // Check if source file exists
-          final oldFile = File(oldPath);
-          if (!await oldFile.exists()) {
-            throw Exception('Source file does not exist');
-          }
-          
-          // Try the faster copy-and-delete approach first
-          try {
-            await oldFile.copy(newPath);
-            await oldFile.delete();
-          } catch (e) {
-            debugPrint('File copy failed, falling back to read/write: $e');
-            // Fall back to read/write approach
-            final content = await _fileSystemService.readFile(oldPath);
-            final newFile = File(newPath);
-            await newFile.writeAsString(content);
-            await oldFile.delete();
-          }
-          
-          success = true;
-          
-          // Update selection if necessary
+                                
           if (isSelectedFile && mounted) {
             setState(() {
               _selectedFileName = finalNewName;
@@ -1067,7 +981,7 @@ class _FileSelectorState extends State<FileSelector> {
               // Try to get the new file content
               String newContent;
               try {
-                newContent = await _fileSystemService.readFile(newPath);
+                newContent = await _fileSystemService.readFile(response.newPath!);
               } catch (e) {
                 // If we can't read the new file, use an empty string as a fallback
                 debugPrint('Error reading new file: $e');
@@ -1075,9 +989,9 @@ class _FileSelectorState extends State<FileSelector> {
               }
               
               // Create a temporary document with the new file
-              final stat = await File(newPath).stat();
+              final stat = await File(response.newPath!).stat();
               final document = Document(
-                id: newPath,
+                id: response.newPath!,
                 title: path.basenameWithoutExtension(finalNewName),
                 description: 'LaTeX Document',
                 createdAt: stat.changed,
@@ -1096,38 +1010,41 @@ class _FileSelectorState extends State<FileSelector> {
               );
               
               // Update the editor
-              await appState.setCurrentDocument(path.dirname(newPath), texFile: finalNewName);
+              await appState.setCurrentDocument(path.dirname(response.newPath!), texFile: finalNewName);
               
               // Notify parent through callback
               widget.onFileSelected(document, finalNewName);
             }
           }
-        } catch (e) {
-          debugPrint('Error renaming file: $e');
-          success = false;
-          
-          // If we created the new file but failed during the process,
-          // try to clean up by deleting the new file
-          try {
-            final newFile = File(newPath);
-            if (await newFile.exists()) {
-              await newFile.delete();
-            }
-          } catch (cleanupError) {
-            debugPrint('Error cleaning up after failed rename: $cleanupError');
-          }
         }
       }
       
-      // Show success message and refresh file tree
-      if (success && mounted) {
+      // Handle the response
+      if (response.success) {
+        // Show success message and refresh file tree
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${isDirectory ? 'Folder' : 'File'} renamed to "$finalNewName"'),
-            backgroundColor: Colors.green,
+            content: Text(response.message),
+            backgroundColor: response.warning ? _warningColor : _successColor,
           ),
         );
         _refreshFiles();
+      } else if (response.errorType == RenameErrorType.targetExists) {
+        // Handle case when target already exists - could add confirmation dialog here
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(response.message),
+            backgroundColor: _errorColor,
+          ),
+        );
+      } else {
+        // Handle other errors
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(response.message),
+            backgroundColor: _errorColor,
+          ),
+        );
       }
     } catch (e) {
       debugPrint('Error in rename operation: $e');
@@ -1135,46 +1052,13 @@ class _FileSelectorState extends State<FileSelector> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error renaming ${isDirectory ? 'folder' : 'file'}: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: _errorColor,
           ),
         );
       }
     }
     
     Navigator.of(context).pop();
-  }
-
-  /// Helper method to recursively copy directory contents
-  Future<void> _copyDirectory(String sourcePath, String targetPath) async {
-    final sourceDir = Directory(sourcePath);
-    final targetDir = Directory(targetPath);
-    
-    if (!await targetDir.exists()) {
-      await targetDir.create(recursive: true);
-    }
-    
-    try {
-      await for (var entity in sourceDir.list()) {
-        final String entityBasename = path.basename(entity.path);
-        final String newEntityPath = path.join(targetPath, entityBasename);
-        
-        if (entity is File) {
-          try {
-            // Try the faster copy method first
-            await entity.copy(newEntityPath);
-          } catch (e) {
-            // Fall back to read/write if copy fails
-            final content = await entity.readAsString();
-            await File(newEntityPath).writeAsString(content);
-          }
-        } else if (entity is Directory) {
-          await _copyDirectory(entity.path, newEntityPath);
-        }
-      }
-    } catch (e) {
-      debugPrint('Error copying directory contents: $e');
-      rethrow;
-    }
   }
 
   //----------------------------------------------------------------------------

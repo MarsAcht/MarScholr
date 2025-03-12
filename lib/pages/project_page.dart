@@ -196,8 +196,8 @@ class _ProjectPageState extends State<ProjectPage> {
           child: Row(
             children: [
               CircleAvatar(
-                backgroundColor: project.color.withOpacity(0.2),
-                child: Icon(Icons.folder, color: project.color),
+                backgroundColor: AppTheme.accent.withOpacity(0.2),
+                child: Icon(Icons.folder, color: AppTheme.accent),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -208,8 +208,6 @@ class _ProjectPageState extends State<ProjectPage> {
                       project.title,
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
-                    if (project.description.isNotEmpty)
-                      Text(project.description),
                   ],
                 ),
               ),
@@ -271,7 +269,6 @@ class _ProjectPageState extends State<ProjectPage> {
 
   void _showCreateProjectDialog(BuildContext context, AppState appState) {
     final titleController = TextEditingController();
-    final descriptionController = TextEditingController();
 
     showDialog(
       context: context,
@@ -288,15 +285,6 @@ class _ProjectPageState extends State<ProjectPage> {
                   hintText: 'Enter project title',
                 ),
               ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: descriptionController,
-                decoration: const InputDecoration(
-                  labelText: 'Description',
-                  hintText: 'Enter project description',
-                ),
-                maxLines: 3,
-              ),
             ],
           ),
           actions: [
@@ -307,10 +295,7 @@ class _ProjectPageState extends State<ProjectPage> {
             ElevatedButton(
               onPressed: () async {
                 if (titleController.text.isNotEmpty) {
-                  await appState.createNewProject(
-                    titleController.text,
-                    descriptionController.text,
-                  );
+                  await appState.createNewProject(titleController.text);
                   Navigator.of(context).pop();
                 }
               },
@@ -401,11 +386,8 @@ class _ProjectPageState extends State<ProjectPage> {
         return AlertDialog(
           title: const Text('Delete Project'),
           content: Text(
-            appState.usingFileSystem
-                ? 'Are you sure you want to remove "${project.title}" from the project list? '
-                  'The actual files will not be deleted.'
-                : 'Are you sure you want to delete "${project.title}"? '
-                  'This will remove all documents associated with this project.',
+            'Are you sure you want to delete "${project.title}"? '
+            'This will remove all documents associated with this project.',
           ),
           actions: [
             TextButton(
@@ -415,14 +397,10 @@ class _ProjectPageState extends State<ProjectPage> {
             TextButton(
               style: TextButton.styleFrom(foregroundColor: AppTheme.error),
               onPressed: () async {
-                if (appState.usingFileSystem) {
-                  _showNotImplementedSnackBar('Remove from list');
-                } else {
-                  await appState.deleteProject(project.id);
-                }
+                await appState.deleteProject(project.id);
                 Navigator.of(context).pop();
               },
-              child: Text(appState.usingFileSystem ? 'Remove' : 'Delete'),
+              child: Text('Delete'),
             ),
           ],
         );

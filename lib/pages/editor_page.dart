@@ -32,7 +32,7 @@ class _EditorPageState extends State<EditorPage> {
   
   Future<void> _selectDocument(Document document, String fileName) async {
     final appState = Provider.of<AppState>(context, listen: false);
-    await appState.setCurrentDocument(document.id, texFile: fileName);
+    await appState.setCurrentDocumentById(document.id, texFile: fileName);
     
     setState(() {
       _selectedDocument = document;

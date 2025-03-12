@@ -161,13 +161,10 @@ class FileSystemService {
             final documents = await _getProjectDocuments(dir.path);
             
             projects.add(Project(
-              id: dir.path,  // 使用路径作为ID
+              id: dir.path,
               title: projectInfo['title'] ?? dirName,
-              description: projectInfo['description'] ?? 'LaTeX Project',
               createdAt: projectInfo['createdAt'] ?? lastModified,
               lastModified: lastModified,
-              author: projectInfo['author'] ?? 'User',
-              color: AppTheme.accent,
               documents: documents,
               mainDocument: files.isNotEmpty ? files.first.path : null,
             ));
@@ -187,49 +184,13 @@ class FileSystemService {
     }
   }
   
-  // 获取项目信息（从项目目录下的info.txt文件或推断）
+  // 获取项目信息（使用目录名作为项目名称）
   Future<Map<String, dynamic>> _getProjectInfo(String projectPath) async {
-    final infoFile = _fs.file(path.join(projectPath, 'info.txt'));
-    
-    if (await infoFile.exists()) {
-      try {
-        final content = await infoFile.readAsString();
-        final lines = content.split('\n');
-        final info = <String, dynamic>{};
-        
-        for (var line in lines) {
-          final parts = line.split(':');
-          if (parts.length >= 2) {
-            final key = parts[0].trim();
-            final value = parts.sublist(1).join(':').trim();
-            
-            if (key == 'title') {
-              info['title'] = value;
-            }
-            else if (key == 'description') {
-              info['description'] = value;
-            }
-            else if (key == 'author') {
-              info['author'] = value;
-            }
-            else if (key == 'createdAt') {
-              try {
-                info['createdAt'] = DateTime.parse(value);
-              } catch (e) {
-                // 无法解析日期
-              }
-            }
-          }
-        }
-        
-        return info;
-      } catch (e) {
-        // 文件读取错误，返回空信息
-      }
-    }
-    
-    // 默认返回空信息
-    return {};
+    // 使用目录名作为项目名称
+    final dirName = path.basename(projectPath);
+    return {
+      'title': dirName
+    };
   }
   
   // 获取目录中最新修改日期
@@ -257,16 +218,31 @@ class FileSystemService {
     final dir = _fs.directory(projectPath);
     
     try {
-      // First, find all potential main documents (files that contain \documentclass)
-      final allTexFiles = await dir.list(recursive: true)
-        .where((entity) => entity is File && entity.path.toLowerCase().endsWith('.tex'))
+      // Define a list of supported file extensions
+      final supportedExtensions = ['.tex', '.txt', '.md', '.json', '.yaml', '.css', '.html', '.js'];
+      
+      // Get all supported files
+      final allSupportedFiles = await dir.list(recursive: true)
+        .where((entity) => entity is File && 
+                         supportedExtensions.contains(path.extension(entity.path).toLowerCase()))
         .cast<File>()
+        .toList();
+      
+      // Separate TeX files for special handling
+      final allTexFiles = allSupportedFiles
+        .where((file) => path.extension(file.path).toLowerCase() == '.tex')
+        .toList();
+      
+      // Get non-TeX files
+      final nonTexFiles = allSupportedFiles
+        .where((file) => path.extension(file.path).toLowerCase() != '.tex')
         .toList();
       
       // Find files that are likely main document files
       final mainDocumentFiles = <File>[];
       final regularFiles = <File>[];
       
+      // Process TeX files
       for (final file in allTexFiles) {
         final fileName = path.basename(file.path);
         final content = await file.readAsString();
@@ -287,7 +263,7 @@ class FileSystemService {
         regularFiles.clear();
       }
       
-      // For each main document file, create a document with related files
+      // Process TeX files first
       for (int i = 0; i < mainDocumentFiles.length; i++) {
         final mainFile = mainDocumentFiles[i];
         final mainFilePath = mainFile.path;
@@ -308,31 +284,41 @@ class FileSystemService {
           }
         }
         
-        // Create TexFile objects for all related files
-        final texFiles = await Future.wait(relatedFiles.map((file) async {
-          final content = await file.readAsString();
-          final stat = await file.stat();
-          
-          return TexFile(
-            name: path.basename(file.path),
-            content: content,
-            lastModified: stat.modified,
-          );
-        }));
-        
         final lastModified = await _getLatestModificationDate(mainFileDir);
         
         documents.add(Document(
           id: mainFilePath,
           title: documentTitle,
-          description: 'LaTeX Document',
           createdAt: lastModified,
           lastModified: lastModified,
-          author: 'User',
-          color: AppTheme.accent,
-          files: texFiles,
-          mainFile: mainFileName,
-          category: 'Document',
+          file: GeneralFile(
+            content: await mainFile.readAsString(),
+            fileType: path.extension(mainFileName).replaceFirst('.', ''),
+          ),
+          filename: mainFileName,
+        ));
+      }
+      
+      // Process non-TeX files
+      for (final file in nonTexFiles) {
+        final filePath = file.path;
+        final fileName = path.basename(filePath);
+        // No need to store fileDir since we're not using it
+        final documentTitle = _getDocumentTitle(filePath, projectPath);
+        final fileExtension = path.extension(fileName).replaceFirst('.', '');
+        
+        final stat = await file.stat();
+        
+        documents.add(Document(
+          id: filePath,
+          title: documentTitle,
+          createdAt: stat.changed,
+          lastModified: stat.modified,
+          file: GeneralFile(
+            content: await file.readAsString(),
+            fileType: fileExtension,
+          ),
+          filename: fileName,
         ));
       }
       
@@ -412,45 +398,29 @@ Hello, this is a new LaTeX document!
 \\end{document}
 ''');
 
-      // 创建项目信息文件
-      final infoFile = _fs.file(path.join(projectPath, 'info.txt'));
       final now = DateTime.now();
-      await infoFile.writeAsString('''title: $projectName
-description: A LaTeX project
-author: User
-createdAt: ${now.toIso8601String()}
-''');
 
       // 返回新项目
       return Project(
         id: projectPath,
         title: projectName,
-        description: 'A LaTeX project',
         createdAt: now,
         lastModified: now,
-        author: 'User',
-        color: Colors.blue,
         documents: [
           Document(
             id: projectPath,
             title: projectName,
-            description: 'Main document',
             createdAt: now,
             lastModified: now,
-            author: 'User',
-            color: Colors.blue,
-            files: [
-              TexFile(
-                name: 'main.tex',
-                content: await mainFile.readAsString(),
-                lastModified: now,
-              ),
-            ],
-            mainFile: 'main.tex',
-            category: 'Document',
+  
+            file: GeneralFile(
+              content: await mainFile.readAsString(),
+              fileType: 'tex',
+            ),
+            filename: 'main.tex',
           )
         ],
-        mainDocument: projectPath,
+        mainDocument: 'main.tex',
       );
     } catch (e) {
       print('Error creating project: $e');
@@ -488,20 +458,13 @@ This is a new document in your LaTeX project.
       return Document(
         id: documentFilePath,
         title: documentName,
-        description: 'LaTeX Document',
         createdAt: now,
         lastModified: now,
-        author: 'User',
-        color: AppTheme.success,
-        files: [
-          TexFile(
-            name: '$documentName.tex',
-            content: await file.readAsString(),
-            lastModified: now,
-          ),
-        ],
-        mainFile: '$documentName.tex',
-        category: 'Document',
+        file: GeneralFile(
+          content: await file.readAsString(),
+          fileType: 'tex',
+        ),
+        filename: '$documentName.tex',
       );
     } catch (e) {
       print('Error creating document: $e');
@@ -521,24 +484,27 @@ This is a new document in your LaTeX project.
       final projectInfo = await _getProjectInfo(projectPath);
       final documents = await _getProjectDocuments(projectPath);
       
-      // Find main file
+      // Define a list of supported file extensions
+      final supportedExtensions = ['.tex', '.txt', '.md', '.json', '.yaml', '.css', '.html', '.js'];
+      
+      // Find all supported files
       final files = await dir.list()
-        .where((entity) => entity is File && entity.path.toLowerCase().endsWith('.tex'))
+        .where((entity) => entity is File && 
+                         supportedExtensions.contains(path.extension(entity.path).toLowerCase()))
         .map((entity) => entity.path)
         .toList();
       
-      String? mainDocument = files.isNotEmpty ? files.first : null;
+      // Prioritize .tex files for main document
+      final texFiles = files.where((file) => file.toLowerCase().endsWith('.tex')).toList();
+      String? mainDocument = texFiles.isNotEmpty ? texFiles.first : (files.isNotEmpty ? files.first : null);
       
       return Project(
         id: projectPath,
         title: projectInfo['title'] ?? path.basename(projectPath),
-        description: projectInfo['description'] ?? 'LaTeX Project',
         createdAt: projectInfo['createdAt'] ?? lastModified,
         lastModified: lastModified,
-        author: projectInfo['author'] ?? 'User',
-        color: Colors.blue,
         documents: documents,
-        mainDocument: mainDocument,
+        mainDocument: mainDocument ?? '',
       );
     } catch (e) {
       print("Error getting project: $e");
@@ -954,5 +920,25 @@ This is a new document in your LaTeX project.
       print('Error checking if path exists: $e');
       return false;
     }
+  }
+
+  Future<Document> _createDocumentFromFile(File mainFile, String projectPath) async {
+    final mainFilePath = mainFile.path;
+    final mainFileName = path.basename(mainFilePath);
+    final mainFileDir = path.dirname(mainFilePath);
+    final documentTitle = _getDocumentTitle(mainFilePath, projectPath);
+    final lastModified = await _getLatestModificationDate(mainFileDir);
+
+    return Document(
+      id: mainFilePath,
+      title: documentTitle,
+      createdAt: lastModified,
+      lastModified: lastModified,
+      file: GeneralFile(
+        content: await mainFile.readAsString(),
+        fileType: path.extension(mainFileName).replaceFirst('.', ''),
+      ),
+      filename: mainFileName,
+    );
   }
 } 

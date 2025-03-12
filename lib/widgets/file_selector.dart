@@ -125,7 +125,7 @@ class _FileSelectorState extends State<FileSelector> {
     });
   }
 
-  /// Loads all .tex files from the project directory and builds the tree
+  /// Loads all files from the project directory and builds the tree
   Future<FileTreeNode> _loadProjectFiles({Set<String>? previousExpandedPaths}) async {
     final projectDir = Directory(widget.project.id);
     final root = FileTreeNode(
@@ -141,11 +141,14 @@ class _FileSelectorState extends State<FileSelector> {
     
     try {
       if (await _fileSystemService.exists(widget.project.id)) {
+        // Define a list of supported file extensions
+        final supportedExtensions = ['.tex', '.txt', '.md', '.json', '.yaml', '.css', '.html', '.js'];
+        
         final allEntities = await projectDir
             .list(recursive: true)
             .where((entity) => 
                 entity is File && 
-                path.extension(entity.path).toLowerCase() == '.tex' ||
+                supportedExtensions.contains(path.extension(entity.path).toLowerCase()) ||
                 entity is Directory)
             .toList();
         
@@ -589,10 +592,11 @@ class _FileSelectorState extends State<FileSelector> {
   /// Shows a dialog to create a new file with optional initial directory
   void _showCreateFileDialog({String? initialDirectory}) {
     final textController = TextEditingController();
+    final fileTypeController = TextEditingController(text: 'tex');
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('New LaTeX File'),
+        title: const Text('New File'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -612,10 +616,22 @@ class _FileSelectorState extends State<FileSelector> {
               controller: textController,
               autofocus: true,
               decoration: const InputDecoration(
-                hintText: 'Enter file name (without .tex)',
+                hintText: 'Enter file name (without extension)',
                 labelText: 'File Name',
               ),
-              onSubmitted: (value) => _createNewFile(value, parentDir: initialDirectory),
+              onSubmitted: (value) => _createNewFile(
+                value, 
+                parentDir: initialDirectory, 
+                fileType: fileTypeController.text,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: fileTypeController,
+              decoration: const InputDecoration(
+                hintText: 'Enter file extension (without dot)',
+                labelText: 'File Type',
+              ),
             ),
           ],
         ),
@@ -625,7 +641,11 @@ class _FileSelectorState extends State<FileSelector> {
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () => _createNewFile(textController.text, parentDir: initialDirectory),
+            onPressed: () => _createNewFile(
+              textController.text, 
+              parentDir: initialDirectory, 
+              fileType: fileTypeController.text,
+            ),
             child: const Text('Create'),
           ),
         ],
@@ -731,12 +751,61 @@ class _FileSelectorState extends State<FileSelector> {
   }
 
   /// Creates a new file and updates the state to display it
-  Future<void> _createNewFile(String fileName, {String? parentDir}) async {
+  Future<void> _createNewFile(String fileName, {String? parentDir, String fileType = 'tex'}) async {
     if (fileName.isEmpty) return;
     
     final directory = parentDir ?? widget.project.id;
-    final document = await _fileSystemService.createDocument(directory, fileName);
-    if (document == null || !mounted) return;
+    
+    // Create a file path with the specified extension
+    final fullFileName = '${fileName}.${fileType}';
+    final filePath = path.join(directory, fullFileName);
+    
+    // Create the file with appropriate content based on file type
+    String initialContent = '';
+    if (fileType == 'tex') {
+      initialContent = '''\documentclass{article}
+\title{$fileName}
+\author{User}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+This is a new document in your project.
+
+\end{document}
+''';
+    } else if (fileType == 'txt') {
+      initialContent = 'This is a new text file.';
+    } else if (fileType == 'md') {
+      initialContent = '# ${fileName} This is a new markdown file.';
+    }
+    
+    // Write the file
+    final success = await _fileSystemService.writeFile(filePath, initialContent);
+    if (!success || !mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to create file: $fullFileName'),
+          backgroundColor: _errorColor,
+        ),
+      );
+      return;
+    }
+    
+    // Create a document object
+    final now = DateTime.now();
+    final document = Document(
+      id: filePath,
+      title: fileName,
+      createdAt: now,
+      lastModified: now,
+      file: GeneralFile(
+        content: initialContent,
+        fileType: fileType,
+      ),
+      filename: fullFileName,
+    );
     
     // Save current expanded paths before refreshing
     final expandedPathsCopy = Set<String>.from(_expandedPaths);
@@ -744,12 +813,12 @@ class _FileSelectorState extends State<FileSelector> {
     // Update local state
     setState(() {
       _rootFuture = _loadProjectFiles(previousExpandedPaths: expandedPathsCopy);
-      _selectedDocumentId = document.id;
-      _selectedFileName = '${fileName}.tex';
+      _selectedDocumentId = directory;
+      _selectedFileName = fullFileName;
     });
     
     // Update app state
-    await _updateAppStateWithNewFile(document, fileName);
+    await _updateAppStateWithNewFile(document, fullFileName);
     
     Navigator.of(context).pop();
   }
@@ -827,11 +896,11 @@ class _FileSelectorState extends State<FileSelector> {
       await appState.setCurrentProject(updatedProject);
     }
     
-    // Set the current document
-    await appState.setCurrentDocument(document.id, texFile: '${fileName}.tex');
+    // Set the current document - pass the full file path directly
+    await appState.setCurrentDocumentById(document.id);
     
     // Notify parent through callback
-    widget.onFileSelected(document, '${fileName}.tex');
+    widget.onFileSelected(document, fileName);
   }
   
   /// Finds an existing document or creates a temporary one
@@ -840,7 +909,7 @@ class _FileSelectorState extends State<FileSelector> {
     for (var doc in widget.project.documents) {
       if (doc.id == filePath ||
           (doc.id == path.dirname(filePath) &&
-              doc.files.any((f) => f.name == fileName))) {
+              doc.filename == fileName)) {
         return doc;
       }
     }
@@ -851,22 +920,15 @@ class _FileSelectorState extends State<FileSelector> {
       final stat = await File(filePath).stat();
 
       return Document(
-        id: filePath, // Use full file path as document ID
+        id: filePath,
         title: path.basenameWithoutExtension(fileName),
-        description: 'LaTeX Document',
         createdAt: stat.changed,
         lastModified: stat.modified,
-        author: 'User',
-        color: AppTheme.accent,
-        files: [
-          TexFile(
-            name: fileName,
-            content: content,
-            lastModified: stat.modified,
-          ),
-        ],
-        mainFile: fileName,
-        category: 'Document',
+        file: GeneralFile(
+          content: content,
+          fileType: path.extension(fileName).replaceFirst('.', ''),
+        ),
+        filename: fileName,
       );
     } catch (e) {
       debugPrint('Error creating document: $e');
@@ -879,12 +941,19 @@ class _FileSelectorState extends State<FileSelector> {
     final isDirectory = node.isDirectory;
     final itemType = isDirectory ? 'Folder' : 'File';
     
-    // Initialize controller with current name (without .tex extension for files)
-    final String initialName = isDirectory 
-        ? node.name 
-        : path.basenameWithoutExtension(node.name);
+    // For files, get the base name and extension
+    String initialName;
+    String initialExtension = '';
+    
+    if (isDirectory) {
+      initialName = node.name;
+    } else {
+      initialName = path.basenameWithoutExtension(node.name);
+      initialExtension = path.extension(node.name).replaceFirst('.', '');
+    }
     
     final textController = TextEditingController(text: initialName);
+    final fileTypeController = TextEditingController(text: initialExtension);
     
     // Select all text initially to make it easy to replace
     textController.selection = TextSelection(
@@ -904,11 +973,28 @@ class _FileSelectorState extends State<FileSelector> {
               controller: textController,
               autofocus: true,
               decoration: InputDecoration(
-                hintText: 'Enter new name${isDirectory ? '' : ' (without .tex)'}',
+                hintText: 'Enter new name${isDirectory ? '' : ' (without extension)'}',
                 labelText: '$itemType Name',
               ),
-              onSubmitted: (value) => _renameItem(node, value),
+              onSubmitted: isDirectory 
+                ? (value) => _renameItem(node, value) 
+                : null,
             ),
+            if (!isDirectory) ...[  
+              const SizedBox(height: 16),
+              TextField(
+                controller: fileTypeController,
+                decoration: const InputDecoration(
+                  hintText: 'Enter file extension (without dot)',
+                  labelText: 'File Type',
+                ),
+                onSubmitted: (value) => _renameItem(
+                  node, 
+                  textController.text, 
+                  fileType: value,
+                ),
+              ),
+            ],
           ],
         ),
         actions: [
@@ -917,7 +1003,11 @@ class _FileSelectorState extends State<FileSelector> {
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () => _renameItem(node, textController.text),
+            onPressed: () => _renameItem(
+              node, 
+              textController.text, 
+              fileType: isDirectory ? null : fileTypeController.text,
+            ),
             child: const Text('Rename'),
           ),
         ],
@@ -926,7 +1016,7 @@ class _FileSelectorState extends State<FileSelector> {
   }
   
   /// Rename a file or folder
-  Future<void> _renameItem(FileTreeNode node, String newName) async {
+  Future<void> _renameItem(FileTreeNode node, String newName, {String? fileType}) async {
     if (newName.isEmpty) {
       Navigator.of(context).pop();
       return;
@@ -936,10 +1026,15 @@ class _FileSelectorState extends State<FileSelector> {
     final oldPath = node.path;
     final oldName = path.basename(oldPath);
     
-    // For files, add .tex extension if not already present
-    final String finalNewName = isDirectory 
-        ? newName 
-        : newName.endsWith('.tex') ? newName : '$newName.tex';
+    // For files, add the extension
+    String finalNewName;
+    if (isDirectory) {
+      finalNewName = newName;
+    } else {
+      // If fileType is provided, use it; otherwise extract from the old name
+      final extension = fileType ?? path.extension(oldName).replaceFirst('.', '');
+      finalNewName = newName.contains('.') ? newName : '$newName.$extension';
+    }
     
     // Check if the name is actually changing
     if (finalNewName == oldName) {
@@ -993,24 +1088,20 @@ class _FileSelectorState extends State<FileSelector> {
               final document = Document(
                 id: response.newPath!,
                 title: path.basenameWithoutExtension(finalNewName),
-                description: 'LaTeX Document',
                 createdAt: stat.changed,
                 lastModified: stat.modified,
-                author: 'User',
-                color: AppTheme.accent,
-                files: [
-                  TexFile(
-                    name: finalNewName,
-                    content: newContent,
-                    lastModified: stat.modified,
-                  ),
-                ],
-                mainFile: finalNewName,
-                category: 'Document',
+                file: GeneralFile(
+                  content: newContent,
+                  fileType: path.extension(finalNewName).replaceFirst('.', ''),
+                ),
+                filename: finalNewName,
               );
               
               // Update the editor
-              await appState.setCurrentDocument(path.dirname(response.newPath!), texFile: finalNewName);
+              await appState.setCurrentDocumentById(
+                path.dirname(response.newPath!), 
+                texFile: finalNewName
+              );
               
               // Notify parent through callback
               widget.onFileSelected(document, finalNewName);

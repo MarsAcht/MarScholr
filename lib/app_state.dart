@@ -182,38 +182,47 @@ class AppState extends ChangeNotifier {
     };
   }
   
-  Future<void> setCurrentDocument(String documentId, {String? texFile}) async {
-    if (_currentProject == null) return;
-    
-    Document? document;
-    
-    // 在项目的文档列表中查找
-    for (var doc in _currentProject!.documents) {
-      if (doc.id == documentId) {
-        document = doc;
-        break;
-      }
-    }
-    
-    if (document != null) {
-      _currentDocument = document;
+  void setCurrentDocument(Document document) {
+    _currentDocument = document;
+    _currentTexFile = document.filename;
+    _loadFileContent();
+  }
+
+  Future<void> setCurrentDocumentById(String documentId, {String? texFile}) async {
+    if (_usingFileSystem) {
+      // Check if documentId is a direct file path or a directory
+      final bool isFilePath = path.extension(documentId).isNotEmpty;
       
-      // 设置当前文件
-      if (texFile != null) {
-        _currentTexFile = texFile;
-      } else if (document.mainFile != null) {
-        _currentTexFile = document.mainFile;
-      } else if (document.files.isNotEmpty) {
-        _currentTexFile = document.files.first.name;
+      String filePath;
+      String fileName;
+      
+      if (isFilePath) {
+        // If documentId is already a file path
+        filePath = documentId;
+        fileName = path.basename(documentId);
       } else {
-        _currentTexFile = null;
+        // If documentId is a directory
+        fileName = texFile ?? 'document.tex';
+        filePath = path.join(documentId, fileName);
       }
       
-      // 更新编辑器内容
-      await _updateEditorContent();
+      final content = await _fileSystemService.readFile(filePath);
+      final fileExtension = path.extension(fileName).replaceFirst('.', '');
       
-      notifyListeners();
+      final document = Document(
+        id: filePath, // Store the full file path as the document ID
+        title: path.basenameWithoutExtension(fileName),
+        createdAt: DateTime.now(),
+        lastModified: DateTime.now(),
+        file: GeneralFile(
+          content: content,
+          fileType: fileExtension,
+        ),
+        filename: fileName
+      );
+      setCurrentDocument(document);
     }
+    notifyListeners();
   }
 
   // Method to update the current file content
@@ -223,25 +232,18 @@ class AppState extends ChangeNotifier {
     }
     
     if (_usingFileSystem) {
-      // 写入文件系统
       final projectPath = _currentProject?.id;
       if (projectPath == null) return false;
       
       final documentPath = _currentDocument!.id;
       
-      // Fix: Use proper path joining instead of string concatenation
       String filePath;
-      
-      // Check if the document ID is already a full file path
       if (documentPath.endsWith('.tex')) {
-        // If it's already a file path, use it directly
         filePath = documentPath;
       } else {
-        // Otherwise join the document path with the tex file name
         filePath = path.join(documentPath, _currentTexFile!);
       }
       
-      print('Saving file to: $filePath');
       final success = await _fileSystemService.writeFile(filePath, content);
       if (success) {
         _editor = _editor.copyWith(content: content);
@@ -249,7 +251,6 @@ class AppState extends ChangeNotifier {
       }
       return success;
     } else {
-      // 直接更新编辑器内容，但不保存
       _editor = _editor.copyWith(content: content);
       notifyListeners();
       return true;
@@ -271,20 +272,20 @@ class AppState extends ChangeNotifier {
     final success = await _fileSystemService.writeFile('$documentId/main.tex', initialContent);
     if (!success) return;
     
-    // Reload the current project to get the new document
-    final updatedProject = await _fileSystemService.getProjectById(projectPath);
-    if (updatedProject != null) {
-      _currentProject = updatedProject;
-      
-      // Find the new document in the updated project
-      for (var doc in updatedProject.documents) {
-        if (doc.id == documentId) {
-          await setCurrentDocument(doc.id);
-          break;
-        }
-      }
-    }
+    // Directly create and set the document instead of reloading project
+    final document = Document(
+      id: documentId,
+      title: title,
+      createdAt: DateTime.now(),
+      lastModified: DateTime.now(),
+      file: GeneralFile(
+        content: initialContent,
+        fileType: 'tex',
+      ),
+      filename: 'main.tex'
+    );
     
+    setCurrentDocument(document);
     notifyListeners();
   }
   
@@ -335,22 +336,33 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
   
-  Future<Project> createNewProject(String title, String description) async {
-    final project = await _projectService.createProject(title, description);
+  Future<Project> createNewProject(String title) async {
+    final project = await _projectService.createProject(title);
     _currentProject = project;
     notifyListeners();
     return project;
   }
   
-  Future<void> deleteProject(String projectId) async {
-    await _projectService.deleteProject(projectId);
+  Future<bool> deleteProject(String projectId) async {
+    bool success = false;
+    
+    if (_usingFileSystem) {
+      // If using file system, delete the project directory
+      success = await _fileSystemService.deleteDirectory(projectId);
+    } else {
+      // Otherwise use the project service
+      success = await _projectService.deleteProject(projectId);
+    }
+    
     // If the deleted project is the current one, clear current project
-    if (_currentProject != null && _currentProject!.id == projectId) {
+    if (success && _currentProject != null && _currentProject!.id == projectId) {
       _currentProject = null;
       _currentDocument = null;
       _currentTexFile = null;
     }
+    
     notifyListeners();
+    return success;
   }
   
   Future<void> addDocumentToProject(String projectId, Document document) async {
@@ -371,57 +383,41 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
   
-  // 更新编辑器内容
-  Future<void> _updateEditorContent() async {
-    if (_currentDocument == null || _currentTexFile == null) {
-      _editor = _editor.copyWith(content: '');
-      return;
-    }
-    
-    String content = '';
-    
-    // 查找文件内容
-    if (_usingFileSystem) {
-      // 从本地文件系统读取
-      final documentPath = _currentDocument!.id;
-      String filePath;
-      
-      // Check if the document ID is already a full file path
-      if (documentPath.endsWith('.tex')) {
-        // If it's already a file path, use the directory as document path
-        filePath = documentPath;
-      } else {
-        // Otherwise join the document path with the tex file name
-        filePath = path.join(documentPath, _currentTexFile!);
-      }
-      
-      content = await _fileSystemService.readFile(filePath);
-      // Print debug info
-      print('Reading file: $filePath');
-      print('Content length: ${content.length}');
-    } else {
-      // 从内存中查找
-      for (var file in _currentDocument!.files) {
-        if (file.name == _currentTexFile) {
-          content = file.content;
-          break;
-        }
-      }
-    }
-    
-    _editor = _editor.copyWith(
-      currentFile: _currentTexFile,
-      content: content,
-      cursor: CursorPosition(line: 0, column: 0),
-      timestamp: DateTime.now().millisecondsSinceEpoch,
-    );
-    
-    notifyListeners();
-  }
-
   // 添加 updateEditor 方法
   void updateEditor(EditorState newEditor) {
     _editor = newEditor;
+    notifyListeners();
+  }
+
+  // Add this method to load file content
+  Future<void> _loadFileContent() async {
+    if (_currentDocument == null) {
+      _editor = _editor.copyWith(content: '');
+      return;
+    }
+
+    String content = '';
+    if (_usingFileSystem) {
+      // If the document ID is a file path (ends with a file extension)
+      if (path.extension(_currentDocument!.id).isNotEmpty) {
+        content = await _fileSystemService.readFile(_currentDocument!.id);
+      } 
+      // If it's a directory and we have a specific file
+      else if (_currentTexFile != null) {
+        final filePath = path.join(_currentDocument!.id, _currentTexFile!);
+        content = await _fileSystemService.readFile(filePath);
+      }
+    } else {
+      // Use the content directly from the GeneralFile object
+      content = _currentDocument?.file.content ?? '';
+    }
+
+    _editor = _editor.copyWith(
+      content: content,
+      currentFile: _currentTexFile,
+      cursor: CursorPosition(line: 0, column: 0),
+      timestamp: DateTime.now().millisecondsSinceEpoch,
+    );
     notifyListeners();
   }
 } 

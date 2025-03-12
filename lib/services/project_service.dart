@@ -16,15 +16,12 @@ class ProjectService {
   }
 
   // Create a new project (implementation kept for future use)
-  Future<Project> createProject(String title, String description) async {
+  Future<Project> createProject(String title) async {
     final newProject = Project(
       id: 'project_${DateTime.now().millisecondsSinceEpoch}',
       title: title,
-      description: description,
       createdAt: DateTime.now(),
       lastModified: DateTime.now(),
-      author: 'User',
-      color: AppTheme.accent,
       documents: [],
       mainDocument: null,
     );
@@ -37,9 +34,19 @@ class ProjectService {
     // No implementation needed
   }
 
-  // Delete a project (implementation kept for future use)
-  Future<void> deleteProject(String projectId) async {
-    // No implementation needed
+  // Delete a project by its ID
+  Future<bool> deleteProject(String projectId) async {
+    try {
+      // In a real application, this would delete the project from a database
+      // or perform other cleanup operations
+      
+      // For now, we'll just return success since the actual deletion
+      // is handled by FileSystemService in the app_state.dart
+      return true;
+    } catch (e) {
+      print('Error deleting project: $e');
+      return false;
+    }
   }
 
   // Set main document for a project (implementation kept for future use)

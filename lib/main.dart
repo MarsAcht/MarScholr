@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'app_state.dart';
 import 'theme/app_theme.dart';
 import 'main_scaffold.dart';
+import 'package:flutter/services.dart';
 
 // Ensure plugins are initialized before app starts
 Future<void> main() async {
@@ -31,6 +32,10 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
     return ChangeNotifierProvider(
       create: (context) => AppState(
         editor: EditorState(

@@ -1,4 +1,5 @@
-import 'dart:io';
+import 'package:file/file.dart';
+import 'package:file/local.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -72,6 +73,9 @@ class FileSystemService {
   factory FileSystemService() => _instance;
   FileSystemService._internal();
 
+  // 本地文件系统实例
+  final _fs = const LocalFileSystem();
+  
   // 用户选择的项目根目录
   String? _projectsRootPath;
   
@@ -96,7 +100,7 @@ class FileSystemService {
   // 检查路径是否存在并具有访问权限
   Future<bool> pathExists(String path) async {
     try {
-      final dir = Directory(path);
+      final dir = _fs.directory(path);
       // First check if exists
       if (!await dir.exists()) {
         return false;
@@ -120,7 +124,7 @@ class FileSystemService {
     }
     
     try {
-      final rootDir = Directory(rootPath);
+      final rootDir = _fs.directory(rootPath);
       if (!await rootDir.exists()) {
         return [];
       }
@@ -185,7 +189,7 @@ class FileSystemService {
   
   // 获取项目信息（从项目目录下的info.txt文件或推断）
   Future<Map<String, dynamic>> _getProjectInfo(String projectPath) async {
-    final infoFile = File(path.join(projectPath, 'info.txt'));
+    final infoFile = _fs.file(path.join(projectPath, 'info.txt'));
     
     if (await infoFile.exists()) {
       try {
@@ -232,7 +236,7 @@ class FileSystemService {
   Future<DateTime> _getLatestModificationDate(String dirPath) async {
     DateTime latestDate = DateTime(1970);
     
-    final dir = Directory(dirPath);
+    final dir = _fs.directory(dirPath);
     final entities = await dir.list(recursive: true).toList();
     
     for (var entity in entities) {
@@ -250,7 +254,7 @@ class FileSystemService {
   // 获取项目中的所有文档
   Future<List<Document>> _getProjectDocuments(String projectPath) async {
     final List<Document> documents = [];
-    final dir = Directory(projectPath);
+    final dir = _fs.directory(projectPath);
     
     try {
       // First, find all potential main documents (files that contain \documentclass)
@@ -357,7 +361,7 @@ class FileSystemService {
   // 读取文件内容
   Future<String> readFile(String filePath) async {
     try {
-      final file = File(filePath);
+      final file = _fs.file(filePath);
       if (await file.exists()) {
         return await file.readAsString();
       }
@@ -370,7 +374,7 @@ class FileSystemService {
   // 写入文件内容
   Future<bool> writeFile(String filePath, String content) async {
     try {
-      final file = File(filePath);
+      final file = _fs.file(filePath);
       await file.writeAsString(content);
       return true;
     } catch (e) {
@@ -383,7 +387,7 @@ class FileSystemService {
   Future<Project?> createProject(String projectName, String rootPath) async {
     try {
       final projectPath = path.join(rootPath, projectName);
-      final dir = Directory(projectPath);
+      final dir = _fs.directory(projectPath);
       
       if (await dir.exists()) {
         // 项目已存在
@@ -394,7 +398,7 @@ class FileSystemService {
       await dir.create();
       
       // 创建主文件
-      final mainFile = File(path.join(projectPath, 'main.tex'));
+      final mainFile = _fs.file(path.join(projectPath, 'main.tex'));
       await mainFile.writeAsString('''\\documentclass{article}
 \\title{$projectName}
 \\author{User}
@@ -409,7 +413,7 @@ Hello, this is a new LaTeX document!
 ''');
 
       // 创建项目信息文件
-      final infoFile = File(path.join(projectPath, 'info.txt'));
+      final infoFile = _fs.file(path.join(projectPath, 'info.txt'));
       final now = DateTime.now();
       await infoFile.writeAsString('''title: $projectName
 description: A LaTeX project
@@ -458,7 +462,7 @@ createdAt: ${now.toIso8601String()}
   Future<Document?> createDocument(String projectPath, String documentName) async {
     try {
       final documentFilePath = path.join(projectPath, '$documentName.tex');
-      final file = File(documentFilePath);
+      final file = _fs.file(documentFilePath);
       
       if (await file.exists()) {
         // 文件已存在
@@ -512,7 +516,7 @@ This is a new document in your LaTeX project.
         return null;
       }
       
-      final dir = Directory(projectPath);
+      final dir = _fs.directory(projectPath);
       final lastModified = await _getLatestModificationDate(projectPath);
       final projectInfo = await _getProjectInfo(projectPath);
       final documents = await _getProjectDocuments(projectPath);
@@ -545,7 +549,7 @@ This is a new document in your LaTeX project.
   // Create a directory
   Future<bool> createDirectory(String dirPath) async {
     try {
-      final dir = Directory(dirPath);
+      final dir = _fs.directory(dirPath);
       await dir.create(recursive: true);
       return true;
     } catch (e) {
@@ -557,7 +561,7 @@ This is a new document in your LaTeX project.
   // Delete a directory
   Future<bool> deleteDirectory(String dirPath) async {
     try {
-      final dir = Directory(dirPath);
+      final dir = _fs.directory(dirPath);
       if (await dir.exists()) {
         await dir.delete(recursive: true);
         return true;
@@ -572,7 +576,7 @@ This is a new document in your LaTeX project.
   // Delete a file
   Future<bool> deleteFile(String filePath) async {
     try {
-      final file = File(filePath);
+      final file = _fs.file(filePath);
       if (await file.exists()) {
         await file.delete();
         return true;
@@ -614,10 +618,10 @@ This is a new document in your LaTeX project.
     
     try {
       // Create a file object for the source
-      final file = File(normalizedSourcePath);
+      final sourceFile = _fs.file(normalizedSourcePath);
       
       // Check if source file exists
-      if (!await file.exists()) {
+      if (!await sourceFile.exists()) {
         print('Source file does not exist: $normalizedSourcePath');
         return MoveFileResponse(
           result: MoveFileResult.fileNotExists,
@@ -627,14 +631,14 @@ This is a new document in your LaTeX project.
       }
       
       // Ensure target directory exists
-      final targetDirObj = Directory(normalizedTargetDirPath);
+      final targetDirObj = _fs.directory(normalizedTargetDirPath);
       if (!await targetDirObj.exists()) {
         print('Creating target directory: $normalizedTargetDirPath');
         await targetDirObj.create(recursive: true);
       }
       
       // Check if the target file already exists and we're not overwriting
-      final targetFile = File(targetPath);
+      final targetFile = _fs.file(targetPath);
       if (!overwrite && await targetFile.exists()) {
         return MoveFileResponse(
           result: MoveFileResult.targetFileAlreadyExists,
@@ -645,14 +649,14 @@ This is a new document in your LaTeX project.
       }
       
       // Read the file content
-      final content = await file.readAsString();
+      final content = await sourceFile.readAsString();
       
       // Write content to the new location
       await targetFile.writeAsString(content);
       print('Wrote content to new location: $targetPath');
       
       // Delete the original file
-      await file.delete();
+      await sourceFile.delete();
       print('Deleted original file: $normalizedSourcePath');
       
       return MoveFileResponse(
@@ -692,8 +696,8 @@ This is a new document in your LaTeX project.
     
     try {
       // Create directory objects
-      final sourceDir = Directory(sourceFolderPath);
-      final targetDir = Directory(targetPath);
+      final sourceDir = _fs.directory(sourceFolderPath);
+      final targetDir = _fs.directory(targetPath);
       
       // Check if source directory exists
       if (!await sourceDir.exists()) {
@@ -715,7 +719,7 @@ This is a new document in your LaTeX project.
       }
       
       // Ensure parent directory exists
-      final targetParentDir = Directory(targetParentPath);
+      final targetParentDir = _fs.directory(targetParentPath);
       if (!await targetParentDir.exists()) {
         await targetParentDir.create(recursive: true);
       }
@@ -726,32 +730,7 @@ This is a new document in your LaTeX project.
       }
       
       // Copy all files recursively
-      final entities = await sourceDir.list(recursive: false).toList();
-      
-      for (var entity in entities) {
-        if (entity is File) {
-          // For files, copy them to the new location
-          final relPath = path.relative(entity.path, from: sourceFolderPath);
-          final newFilePath = path.join(targetPath, relPath);
-          
-          final newFile = File(newFilePath);
-          await newFile.writeAsString(await entity.readAsString());
-        } else if (entity is Directory) {
-          // For directories, recursively move them
-          final relPath = path.relative(entity.path, from: sourceFolderPath);
-          final subDirTargetPath = path.join(targetPath, relPath);
-          
-          // Create the subdirectory
-          await Directory(subDirTargetPath).create();
-          
-          // Move all contents of the subdirectory
-          await moveFolder(
-            sourceFolderPath: entity.path,
-            targetParentPath: path.dirname(subDirTargetPath),
-            overwrite: overwrite,
-          );
-        }
-      }
+      await _copyDirectory(sourceFolderPath, targetPath);
       
       // Delete the original directory
       await sourceDir.delete(recursive: true);
@@ -771,11 +750,29 @@ This is a new document in your LaTeX project.
     }
   }
 
+  // Helper to copy directory contents
+  Future<void> _copyDirectory(String sourcePath, String targetPath) async {
+    final sourceDir = _fs.directory(sourcePath);
+    final targetDir = _fs.directory(targetPath);
+    
+    await targetDir.create(recursive: true);
+    
+    await for (final entity in sourceDir.list(recursive: false)) {
+      final newPath = path.join(targetPath, path.basename(entity.path));
+      
+      if (entity is File) {
+        await entity.copy(newPath);
+      } else if (entity is Directory) {
+        await _copyDirectory(entity.path, newPath);
+      }
+    }
+  }
+
   /// Copy a directory and all its contents to another location
   Future<bool> copyDirectory(String sourcePath, String targetPath) async {
     try {
-      final sourceDir = Directory(sourcePath);
-      final targetDir = Directory(targetPath);
+      final sourceDir = _fs.directory(sourcePath);
+      final targetDir = _fs.directory(targetPath);
       
       // Check if source directory exists
       if (!await sourceDir.exists()) {
@@ -799,7 +796,7 @@ This is a new document in your LaTeX project.
             } catch (e) {
               // Fall back to read/write if copy fails
               final content = await entity.readAsString();
-              await File(newEntityPath).writeAsString(content);
+              await _fs.file(newEntityPath).writeAsString(content);
             }
           } else if (entity is Directory) {
             await copyDirectory(entity.path, newEntityPath);
@@ -827,7 +824,7 @@ This is a new document in your LaTeX project.
       final newPath = path.join(parentDir, newName);
       
       // Check if the source file exists
-      final oldFile = File(oldPath);
+      final oldFile = _fs.file(oldPath);
       if (!await oldFile.exists()) {
         return RenameResponse(
           success: false,
@@ -837,7 +834,7 @@ This is a new document in your LaTeX project.
       }
       
       // Check if target already exists and we're not overwriting
-      final newFile = File(newPath);
+      final newFile = _fs.file(newPath);
       if (!overwrite && await newFile.exists()) {
         return RenameResponse(
           success: false,
@@ -849,8 +846,7 @@ This is a new document in your LaTeX project.
       
       try {
         // Try the faster copy-and-delete approach first
-        await oldFile.copy(newPath);
-        await oldFile.delete();
+        await oldFile.rename(newPath);
       } catch (e) {
         print('File copy failed, falling back to read/write: $e');
         // Fall back to read/write approach
@@ -885,7 +881,7 @@ This is a new document in your LaTeX project.
       final newPath = path.join(parentDir, newName);
       
       // Check if source directory exists
-      final oldDir = Directory(oldPath);
+      final oldDir = _fs.directory(oldPath);
       if (!await oldDir.exists()) {
         return RenameResponse(
           success: false,
@@ -895,7 +891,7 @@ This is a new document in your LaTeX project.
       }
       
       // Check if target already exists and we're not overwriting
-      final newDir = Directory(newPath);
+      final newDir = _fs.directory(newPath);
       if (!overwrite && await newDir.exists()) {
         return RenameResponse(
           success: false,
@@ -953,8 +949,7 @@ This is a new document in your LaTeX project.
   /// Check if a file or directory exists at the given path
   Future<bool> exists(String filePath) async {
     try {
-      final entity = FileSystemEntity.typeSync(filePath);
-      return entity != FileSystemEntityType.notFound;
+      return await _fs.type(filePath) != FileSystemEntityType.notFound;
     } catch (e) {
       print('Error checking if path exists: $e');
       return false;

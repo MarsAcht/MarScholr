@@ -23,30 +23,37 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final scaffoldState = MainScaffold.of(context);
+    
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Dashboard',
+          'Mars8 Editor',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: Colors.black.withValues(alpha: 0.8),
             fontSize: 20,
           ),
         ),
+        // centerTitle: true,
         automaticallyImplyLeading: false,
+        leading: scaffoldState != null
+          ? ValueListenableBuilder<bool>(
+              valueListenable: scaffoldState.sidebarVisibleNotifier,
+              builder: (context, isVisible, child) {
+                return IconButton(
+                  icon: Icon(
+                    isVisible ? Icons.menu_open : Icons.menu,
+                  ),
+                  onPressed: () {
+                    scaffoldState.toggleSidebar();
+                  },
+                  tooltip: isVisible ? 'Hide sidebar' : 'Show sidebar',
+                );
+              },
+            )
+          : null,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () {
-              // Show search dialog
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.notifications),
-            onPressed: () {
-              // Show notifications
-            },
-          ),
         ],
       ),
       body: _buildBody(),
@@ -57,59 +64,11 @@ class _HomePageState extends State<HomePage> {
     final appState = Provider.of<AppState>(context);
     
     return SingleChildScrollView(
-      child: Padding(
+      child: Container(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // User info header
-            Card(
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 30,
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      child: const Text(
-                        'M8',
-                        style: TextStyle(
-                          fontSize: 20,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Welcome back, Michael!',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.more_vert),
-                      onPressed: () {
-                        // Show more options
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-
             // Hero Card Section
             Card(
               elevation: 4,
@@ -171,7 +130,7 @@ class _HomePageState extends State<HomePage> {
                             ),
                             SizedBox(height: 6),
                             Text(
-                              'LaTeX Made Easy',
+                              'Chat About Your Project',
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
@@ -182,7 +141,7 @@ class _HomePageState extends State<HomePage> {
                             SizedBox(height: 6),
                             Flexible(
                               child: Text(
-                                'Write beautiful equations with our intuitive editor',
+                                'Boost your research with our intuitive editor and cutting-edge AI assistant',
                                 style: TextStyle(
                                   color: AppTheme.textSecondary,
                                   fontSize: 14,
@@ -205,7 +164,7 @@ class _HomePageState extends State<HomePage> {
                                   borderRadius: BorderRadius.circular(18),
                                 ),
                               ),
-                              child: Text('Explore'),
+                              child: Text('Start'),
                             ),
                           ],
                         ),

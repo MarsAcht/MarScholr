@@ -19,40 +19,11 @@ class _ProjectPageState extends State<ProjectPage> {
   bool _showPathSelector = false;
   
   @override
-  void initState() {
-    super.initState();
-    // Removing the navigation call that was causing the issue
-    // We don't need to force navigation to this page when it's loaded
-    // as the MainScaffold will handle navigation properly
-  }
-  
-  @override
   Widget build(BuildContext context) {
     final appState = Provider.of<AppState>(context);
     
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Projects',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.black.withValues(alpha: 0.8),
-            fontSize: 20,
-          ),
-        ),
-        automaticallyImplyLeading: false,
-        actions: [
-          TextButton.icon(
-            icon: const Icon(Icons.folder_open),
-            label: const Text('Set Projects Directory'),
-            onPressed: () {
-              setState(() {
-                _showPathSelector = true;
-              });
-            },
-          ),
-        ],
-      ),
+      appBar: _buildAppBar(context),
       body: _showPathSelector 
           ? _buildPathSelector()
           : _buildProjectsList(appState),
@@ -60,16 +31,95 @@ class _ProjectPageState extends State<ProjectPage> {
           ? null
           : FloatingActionButton(
               heroTag: 'project_fab',
-              onPressed: () {
-                // If using file system, ensure there's a root directory first
-                if (appState.usingFileSystem) {
-                  _showCreateLocalProjectDialog(context, appState);
-                } else {
-                  _showCreateProjectDialog(context, appState);
-                }
-              },
+              onPressed: () => _handleCreateProject(context, appState),
               child: const Icon(Icons.add),
             ),
+    );
+  }
+
+  AppBar _buildAppBar(BuildContext context) {
+    final appState = Provider.of<AppState>(context);
+    
+    return AppBar(
+      title: const Text(
+        'Projects',
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          color: Colors.black87,
+          fontSize: 20,
+        ),
+      ),
+      automaticallyImplyLeading: false,
+      leading: _buildSidebarToggle(context),
+      actions: [
+        _buildProjectCounter(appState),
+        _buildAppBarActions(),
+      ],
+    );
+  }
+
+  Widget? _buildSidebarToggle(BuildContext context) {
+    final scaffoldState = MainScaffold.of(context);
+    if (scaffoldState == null) return null;
+    
+    return ValueListenableBuilder<bool>(
+      valueListenable: scaffoldState.sidebarVisibleNotifier,
+      builder: (context, isVisible, _) {
+        return IconButton(
+          icon: Icon(isVisible ? Icons.menu_open : Icons.menu),
+          onPressed: scaffoldState.toggleSidebar,
+          tooltip: isVisible ? 'Hide sidebar' : 'Show sidebar',
+        );
+      },
+    );
+  }
+
+  Widget _buildProjectCounter(AppState appState) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+      child: Center(
+        child: FutureBuilder<List<Project>>(
+          future: appState.getAllProjects(),
+          builder: (context, snapshot) {
+            final count = snapshot.hasData ? snapshot.data!.length : 0;
+            return RichText(
+              text: TextSpan(
+                style: TextStyle(color: Colors.black.withOpacity(0.7)),
+                children: [
+                  const TextSpan(
+                    text: 'Project Count: ',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  TextSpan(text: '$count'),
+                ],
+              ),
+            );
+          }
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAppBarActions() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.refresh),
+          tooltip: 'Refresh Projects',
+          onPressed: () => setState(() {}),
+        ),
+        IconButton(
+          icon: const Icon(Icons.folder_open),
+          tooltip: 'Set Projects Directory',
+          onPressed: () => setState(() => _showPathSelector = true),
+        ),
+        IconButton(
+          icon: const Icon(Icons.settings),
+          tooltip: 'Project Settings',
+          onPressed: () => _showNotImplementedSnackBar('Settings'),
+        ),
+      ],
     );
   }
   
@@ -81,15 +131,9 @@ class _ProjectPageState extends State<ProjectPage> {
           onPathSelected: (path) {
             final appState = Provider.of<AppState>(context, listen: false);
             appState.setProjectsRootPath(path);
-            setState(() {
-              _showPathSelector = false;
-            });
+            setState(() => _showPathSelector = false);
           },
-          onCancel: () {
-            setState(() {
-              _showPathSelector = false;
-            });
-          },
+          onCancel: () => setState(() => _showPathSelector = false),
         ),
       ),
     );
@@ -100,63 +144,44 @@ class _ProjectPageState extends State<ProjectPage> {
       future: appState.getAllProjects(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
-        } else if (snapshot.hasError) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.folder_open, size: 64, color: AppTheme.textSecondary),
-                const SizedBox(height: 16),
-                const Text('No projects directory selected'),
-                const SizedBox(height: 24),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.folder_open),
-                  label: const Text('Select Projects Directory'),
-                  onPressed: () {
-                    setState(() {
-                      _showPathSelector = true;
-                    });
-                  },
-                ),
-              ],
-            ),
-          );
-        } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.folder_off, size: 64, color: AppTheme.textSecondary),
-                const SizedBox(height: 16),
-                const Text('No projects available'),
-                const SizedBox(height: 24),
-                if (appState.usingFileSystem)
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.folder_open),
-                    label: const Text('Change Projects Directory'),
-                    onPressed: () {
-                      setState(() {
-                        _showPathSelector = true;
-                      });
-                    },
-                  ),
-              ],
-            ),
-          );
-        } else {
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: snapshot.data!.length,
-            itemBuilder: (context, index) {
-              final project = snapshot.data![index];
-              return _buildProjectCard(context, project, appState);
-            },
-          );
+          return const Center(child: CircularProgressIndicator());
+        } 
+        
+        if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) {
+          return _buildEmptyProjectsView(appState, snapshot.hasError);
         }
+        
+        return ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: snapshot.data!.length,
+          itemBuilder: (context, index) => _buildProjectCard(context, snapshot.data![index], appState),
+        );
       },
+    );
+  }
+
+  Widget _buildEmptyProjectsView(AppState appState, bool hasError) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            hasError ? Icons.folder_open : Icons.folder_off, 
+            size: 64, 
+            color: AppTheme.textSecondary
+          ),
+          const SizedBox(height: 16),
+          Text(hasError ? 'No projects directory selected' : 'No projects available'),
+          const SizedBox(height: 24),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.folder_open),
+            label: Text(appState.usingFileSystem 
+              ? 'Change Projects Directory' 
+              : 'Set Projects Directory'),
+            onPressed: () => setState(() => _showPathSelector = true),
+          ),
+        ],
+      ),
     );
   }
 
@@ -165,19 +190,9 @@ class _ProjectPageState extends State<ProjectPage> {
       margin: const EdgeInsets.only(bottom: 16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () async {
-          await appState.setCurrentProject(project);
-          
-          if (context.mounted) {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => EditorPage(project: project),
-              ),
-            );
-          }
-        },
+        onTap: () => _openProject(context, project, appState),
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(16),
           child: Row(
             children: [
               CircleAvatar(
@@ -198,36 +213,59 @@ class _ProjectPageState extends State<ProjectPage> {
                   ],
                 ),
               ),
-              Tooltip(
-                message: 'Number of LaTeX documents',
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.description, size: 16, color: AppTheme.textSecondary),
-                    const SizedBox(width: 4),
-                    Text('${project.documents.length}', 
-                      style: const TextStyle(color: AppTheme.textSecondary)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
+              _buildDocumentCount(project),
               if (!appState.usingFileSystem)
                 IconButton(
                   icon: const Icon(Icons.edit),
-                  onPressed: () {
-                    // Implement edit project dialog in the future
-                  },
+                  onPressed: () => _showNotImplementedSnackBar('Edit project'),
                 ),
               IconButton(
                 icon: const Icon(Icons.delete),
-                onPressed: () {
-                  _showDeleteConfirmationDialog(context, project, appState);
-                },
+                onPressed: () => _showDeleteConfirmationDialog(context, project, appState),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildDocumentCount(Project project) {
+    return Tooltip(
+      message: 'Number of LaTeX documents',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.description, size: 16, color: AppTheme.textSecondary),
+          const SizedBox(width: 4),
+          Text('${project.documents.length}', 
+            style: const TextStyle(color: AppTheme.textSecondary)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openProject(BuildContext context, Project project, AppState appState) async {
+    await appState.setCurrentProject(project);
+    
+    if (context.mounted) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => EditorPage(project: project),
+        ),
+      );
+    }
+  }
+
+  void _handleCreateProject(BuildContext context, AppState appState) {
+    appState.usingFileSystem 
+        ? _showCreateLocalProjectDialog(context, appState)
+        : _showCreateProjectDialog(context, appState);
+  }
+
+  void _showNotImplementedSnackBar(String feature) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$feature not implemented yet')),
     );
   }
 
@@ -263,9 +301,7 @@ class _ProjectPageState extends State<ProjectPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
+              onPressed: () => Navigator.of(context).pop(),
               child: const Text('Cancel'),
             ),
             ElevatedButton(
@@ -288,21 +324,15 @@ class _ProjectPageState extends State<ProjectPage> {
 
   void _showCreateLocalProjectDialog(BuildContext context, AppState appState) async {
     final titleController = TextEditingController();
-    
-    // Get the root directory path - directly access using FileSystemService
     final fileSystemService = FileSystemService();
     final rootPath = await fileSystemService.getProjectsRootPath();
     
     if (rootPath == null) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select a projects directory first'),
-          ),
+          const SnackBar(content: Text('Please select a projects directory first')),
         );
-        setState(() {
-          _showPathSelector = true;
-        });
+        setState(() => _showPathSelector = true);
       }
       return;
     }
@@ -331,36 +361,29 @@ class _ProjectPageState extends State<ProjectPage> {
             ),
             actions: [
               TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
+                onPressed: () => Navigator.of(context).pop(),
                 child: const Text('Cancel'),
               ),
               ElevatedButton(
                 onPressed: () async {
-                  if (titleController.text.isNotEmpty) {
-                    // Use FileSystemService to create the project
-                    final fileSystemService = FileSystemService();
-                    final project = await fileSystemService.createProject(
-                      titleController.text, 
-                      rootPath,
+                  if (titleController.text.isEmpty) return;
+                  
+                  final project = await fileSystemService.createProject(
+                    titleController.text, 
+                    rootPath,
+                  );
+                  
+                  if (project != null) {
+                    setState(() {});
+                  } else if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Failed to create project or project already exists'),
+                      ),
                     );
-                    
-                    if (project != null) {
-                      // Refresh the project list
-                      setState(() {});
-                    } else {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Failed to create project or project already exists'),
-                          ),
-                        );
-                      }
-                    }
-                    
-                    Navigator.of(context).pop();
                   }
+                  
+                  Navigator.of(context).pop();
                 },
                 child: const Text('Create'),
               ),
@@ -386,27 +409,20 @@ class _ProjectPageState extends State<ProjectPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
+              onPressed: () => Navigator.of(context).pop(),
               child: const Text('Cancel'),
             ),
             TextButton(
               style: TextButton.styleFrom(foregroundColor: AppTheme.error),
               onPressed: () async {
                 if (appState.usingFileSystem) {
-                  // Display a message that this feature is not implemented yet
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Remove from list not implemented yet'),
-                    ),
-                  );
+                  _showNotImplementedSnackBar('Remove from list');
                 } else {
                   await appState.deleteProject(project.id);
                 }
                 Navigator.of(context).pop();
               },
-              child: appState.usingFileSystem ? const Text('Remove') : const Text('Delete'),
+              child: Text(appState.usingFileSystem ? 'Remove' : 'Delete'),
             ),
           ],
         );

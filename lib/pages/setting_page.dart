@@ -31,6 +31,25 @@ class _SettingPageState extends State<SettingPage> {
           ),
         ),
         automaticallyImplyLeading: false,
+        leading: (() {
+          final scaffoldState = MainScaffold.of(context);
+          return scaffoldState != null
+            ? ValueListenableBuilder<bool>(
+                valueListenable: scaffoldState.sidebarVisibleNotifier,
+                builder: (context, isVisible, child) {
+                  return IconButton(
+                    icon: Icon(
+                      isVisible ? Icons.menu_open : Icons.menu,
+                    ),
+                    onPressed: () {
+                      scaffoldState.toggleSidebar();
+                    },
+                    tooltip: isVisible ? 'Hide sidebar' : 'Show sidebar',
+                  );
+                },
+              )
+            : null;
+        })(),
       ),
       body: const Center(
         child: Text('Settings page is empty'),

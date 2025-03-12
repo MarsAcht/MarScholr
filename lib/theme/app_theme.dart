@@ -68,7 +68,7 @@ class AppTheme {
       scaffoldBackgroundColor: background,
       appBarTheme: AppBarTheme(
         foregroundColor: text,
-        backgroundColor: appBarBackground.withValues(alpha: 0.2),
+        backgroundColor: appBarBackground.withValues(alpha: 0.0),
         shape: Border(
           bottom: BorderSide(
             color: appBarLine.withValues(alpha: 0.3),

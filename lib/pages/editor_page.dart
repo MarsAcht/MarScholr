@@ -44,21 +44,41 @@ class _EditorPageState extends State<EditorPage> {
   Widget build(BuildContext context) {
     final appState = Provider.of<AppState>(context);
     
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.project.title,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.black.withValues(alpha: 0.8),
-            fontSize: 20,
-          ),
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: AppTheme.backgroundGradient,
         ),
-        centerTitle: true,
-        automaticallyImplyLeading: false,
-        flexibleSpace: Container(
-          alignment: Alignment.centerLeft,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.white.withOpacity(0.2),
+          elevation: 0,
+          title: Text(
+            widget.project.title,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: AppTheme.text,
+              fontSize: 20,
+            ),
+          ),
+          centerTitle: true,
+          automaticallyImplyLeading: false,
+          flexibleSpace: Container(
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: Colors.transparent,
+              border: Border(
+                bottom: BorderSide(
+                  color: Colors.white.withOpacity(0.3),
+                  width: 1,
+                ),
+              ),
+            ),
           child: Row(
             children: [
               IconButton(
@@ -72,7 +92,7 @@ class _EditorPageState extends State<EditorPage> {
                     _selectedFileName ?? '',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                      color: AppTheme.textSecondary,
                     ),
                   ),
                 )
@@ -81,7 +101,7 @@ class _EditorPageState extends State<EditorPage> {
                   child: Text(
                     'No file selected',
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                      color: AppTheme.text,
                       fontStyle: FontStyle.italic,
                     ),
                   ),
@@ -176,6 +196,7 @@ class _EditorPageState extends State<EditorPage> {
           ),
         ],
       ),
+    ),
     );
   }
 } 

@@ -3,6 +3,7 @@ import 'pages/home_page.dart';
 import 'pages/project_page.dart';
 import 'pages/setting_page.dart';
 import 'widgets/sidebar.dart';
+import 'theme/app_theme.dart';
 
 class MainScaffold extends StatefulWidget {
   final double sidebarWidth;
@@ -133,7 +134,8 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
                 sizeFactor: _sidebarAnimation,
                 axis: Axis.horizontal,
                 child: const VerticalDivider(
-                  width: 1,
+                  color: AppTheme.appBarLine,
+                  width: 0.5,
                   thickness: 1,
                 ),
               );

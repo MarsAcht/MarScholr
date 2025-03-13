@@ -80,25 +80,15 @@ class _FileSelectorState extends State<FileSelector> {
   final Color _dropTargetIconColor = Colors.green;
   final Color _feedbackTextColor = Colors.black87;
 
-  final Color _buttonBorderColor = Colors.grey;
-  final Color _buttonForegroundColor = Colors.grey;
-  final Color _buttonIconColor = Colors.grey;
-
   final Color _errorColor = Colors.red;
   final Color _warningColor = Colors.orange;
   final Color _successColor = Colors.green;
   
-  // File selector container colors
-  final Color _selectorBackgroundColor = Colors.grey[200]!.withValues(alpha: 0.8);
-  final Color _selectorBorderColor = Colors.grey;
-  final Color _selectorShadowColor = Colors.black.withValues(alpha: 0.1);
-  
   // Selection colors
-  final Color _selectedItemBackgroundColor = Colors.blue.withOpacity(0.3);
-  final Color _selectedItemBorderColor = Colors.blue;
+  final Color _selectedItemBackgroundColor = AppTheme.accent.withOpacity(0.3);
+  final Color _selectedItemBorderColor = AppTheme.accent;
 
   final double _editorSideBarWidth = 250;
-  final Color _editorSideBarColor = AppTheme.appBarBackground.withValues(alpha: 0.2);
   
   @override
   void initState() {
@@ -1161,9 +1151,10 @@ This is a new document in your project.
     return Container(
       width: _editorSideBarWidth,
       decoration: BoxDecoration(
-        color: _editorSideBarColor,
+        color: Colors.white.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(0),
         border: Border(
-          right: BorderSide(color: AppTheme.appBarLine.withValues(alpha: 0.3)),
+          right: BorderSide(color: Colors.white.withOpacity(0.3)),
         ),
       ),
       child: Column(
@@ -1185,9 +1176,24 @@ This is a new document in your project.
       child: TextField(
         decoration: InputDecoration(
           hintText: 'Search',
-          prefixIcon: const Icon(Icons.search),
+          hintStyle: TextStyle(color: AppTheme.textSecondary),
+          prefixIcon: const Icon(Icons.search, color: AppTheme.textSecondary),
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 0),
+          fillColor: Colors.white.withOpacity(0.1),
+          filled: true,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: AppTheme.accent),
+          ),
         ),
         onChanged: (value) {
           // Save current expanded paths before refreshing for search
@@ -1212,14 +1218,18 @@ This is a new document in your project.
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 12.0),
-                side: BorderSide(color: _buttonBorderColor),
-                foregroundColor: _buttonForegroundColor,
+                side: BorderSide(color: Colors.white.withOpacity(0.3)),
+                foregroundColor: AppTheme.text,
+                backgroundColor: Colors.white.withOpacity(0.1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               onPressed: () => _showCreateFileDialog(),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.note_add, color: _buttonIconColor, size: 18),
+                  Icon(Icons.note_add, color: AppTheme.text, size: 18),
                   const SizedBox(width: 4),
                   const Text('File', style: TextStyle(fontSize: 12))
                 ],
@@ -1231,14 +1241,18 @@ This is a new document in your project.
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 12.0),
-                side: BorderSide(color: _buttonBorderColor),
-                foregroundColor: _buttonForegroundColor,
+                side: BorderSide(color: Colors.white.withOpacity(0.3)),
+                foregroundColor: AppTheme.text,
+                backgroundColor: Colors.white.withOpacity(0.1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               onPressed: () => _showCreateFolderDialog(parentDirectory: widget.project.id),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.create_new_folder, color: _buttonIconColor, size: 18),
+                  Icon(Icons.create_new_folder, color: AppTheme.text, size: 18),
                   const SizedBox(width: 4),
                   const Text('Folder', style: TextStyle(fontSize: 12))
                 ],
@@ -1251,11 +1265,15 @@ This is a new document in your project.
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 12.0),
-                side: BorderSide(color: _buttonBorderColor),
-                foregroundColor: _buttonForegroundColor,
+                side: BorderSide(color: Colors.white.withOpacity(0.3)),
+                foregroundColor: AppTheme.text,
+                backgroundColor: Colors.white.withOpacity(0.1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               onPressed: _refreshFiles,
-              child: Icon(Icons.refresh, color: _buttonIconColor, size: 18),
+              child: Icon(Icons.refresh, color: AppTheme.text, size: 18),
             ),
           ),
         ],
@@ -1368,15 +1386,15 @@ This is a new document in your project.
           final itemBorderRadius = BorderRadius.circular(6.0);
           return Container(
             decoration: BoxDecoration(
-              color: _selectorBackgroundColor,
+              color: Colors.white.withOpacity(0.1),
               borderRadius: itemBorderRadius,
               border: Border.all(
-                color: _selectorBorderColor,
+                color: Colors.white.withOpacity(0.3),
                 width: 1.0,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: _selectorShadowColor,
+                  color: Colors.black.withOpacity(0.2),
                   blurRadius: 4,
                   offset: const Offset(0, 2),
                 ),

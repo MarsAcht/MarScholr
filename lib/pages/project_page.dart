@@ -22,18 +22,28 @@ class _ProjectPageState extends State<ProjectPage> {
   Widget build(BuildContext context) {
     final appState = Provider.of<AppState>(context);
     
-    return Scaffold(
-      appBar: _buildAppBar(context),
-      body: _showPathSelector 
-          ? _buildPathSelector()
-          : _buildProjectsList(appState),
-      floatingActionButton: _showPathSelector 
-          ? null
-          : FloatingActionButton(
-              heroTag: 'project_fab',
-              onPressed: () => _handleCreateProject(context, appState),
-              child: const Icon(Icons.add),
-            ),
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: AppTheme.backgroundGradient,
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: _buildAppBar(context),
+        body: _showPathSelector 
+            ? _buildPathSelector()
+            : _buildProjectsList(appState),
+        floatingActionButton: _showPathSelector 
+            ? null
+            : FloatingActionButton(
+                heroTag: 'project_fab',
+                onPressed: () => _handleCreateProject(context, appState),
+                child: const Icon(Icons.add, color: AppTheme.text),
+              ),
+      ),
     );
   }
 
@@ -41,11 +51,13 @@ class _ProjectPageState extends State<ProjectPage> {
     final appState = Provider.of<AppState>(context);
     
     return AppBar(
+      backgroundColor: Colors.white.withOpacity(0.2),
+      elevation: 0,
       title: const Text(
         'Projects',
         style: TextStyle(
           fontWeight: FontWeight.bold,
-          color: Colors.black87,
+          color: AppTheme.text,
           fontSize: 20,
         ),
       ),
@@ -84,7 +96,7 @@ class _ProjectPageState extends State<ProjectPage> {
             final count = snapshot.hasData ? snapshot.data!.length : 0;
             return RichText(
               text: TextSpan(
-                style: TextStyle(color: Colors.black.withOpacity(0.7)),
+                style: TextStyle(color: AppTheme.text.withOpacity(0.7)),
                 children: [
                   const TextSpan(
                     text: 'Project Count: ',
@@ -127,6 +139,15 @@ class _ProjectPageState extends State<ProjectPage> {
     return Center(
       child: Card(
         margin: const EdgeInsets.all(16),
+        elevation: 0,
+        color: Colors.white.withOpacity(0.1),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: Colors.white.withOpacity(0.3),
+            width: 1,
+          ),
+        ),
         child: PathSelector(
           onPathSelected: (path) {
             final appState = Provider.of<AppState>(context, listen: false);
@@ -162,25 +183,42 @@ class _ProjectPageState extends State<ProjectPage> {
 
   Widget _buildEmptyProjectsView(AppState appState, bool hasError) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            hasError ? Icons.folder_open : Icons.folder_off, 
-            size: 64, 
-            color: AppTheme.textSecondary
+      child: Card(
+        elevation: 0,
+        color: Colors.white.withOpacity(0.1),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: Colors.white.withOpacity(0.3),
+            width: 1,
           ),
-          const SizedBox(height: 16),
-          Text(hasError ? 'No projects directory selected' : 'No projects available'),
-          const SizedBox(height: 24),
-          ElevatedButton.icon(
-            icon: const Icon(Icons.folder_open),
-            label: Text(appState.usingFileSystem 
-              ? 'Change Projects Directory' 
-              : 'Set Projects Directory'),
-            onPressed: () => setState(() => _showPathSelector = true),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(32.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                hasError ? Icons.folder_open : Icons.folder_off, 
+                size: 64, 
+                color: AppTheme.textSecondary
+              ),
+              const SizedBox(height: 16),
+              Text(
+                hasError ? 'No projects directory selected' : 'No projects available',
+                style: TextStyle(color: AppTheme.text),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                icon: const Icon(Icons.folder_open),
+                label: Text(appState.usingFileSystem 
+                  ? 'Change Projects Directory' 
+                  : 'Set Projects Directory'),
+                onPressed: () => setState(() => _showPathSelector = true),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -189,6 +227,15 @@ class _ProjectPageState extends State<ProjectPage> {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       clipBehavior: Clip.antiAlias,
+      elevation: 0,
+      color: Colors.white.withOpacity(0.1),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: Colors.white.withOpacity(0.3),
+          width: 1,
+        ),
+      ),
       child: InkWell(
         onTap: () => _openProject(context, project, appState),
         child: Padding(
@@ -274,7 +321,7 @@ class _ProjectPageState extends State<ProjectPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Create New Project'),
+          title: const Text('Create New Project', style: TextStyle(color: AppTheme.text)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

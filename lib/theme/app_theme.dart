@@ -13,34 +13,40 @@ extension ColorExtension on Color {
 }
 
 /// App theme configuration
-/// Provides macOS-inspired theme colors
+/// Provides macOS-inspired dark theme colors
 class AppTheme {
   // Base colors
-  static const Color accent = Color(0xFF007AFF);       // macOS blue accent
-  static const Color success = Color(0xFF34C759);      // macOS green
-  static const Color warning = Color.fromRGBO(255, 149, 0, 1);      // macOS orange
-  static const Color error = Color(0xFFFF3B30);        // macOS red
-  static const Color info = Color(0xFF5AC8FA);         // macOS light blue
+  static const Color accent = Color(0xFF0A84FF);       // macOS blue accent (dark mode)
+  static const Color success = Color(0xFF30D158);      // macOS green (dark mode)
+  static const Color warning = Color(0xFFFF9F0A);      // macOS orange (dark mode)
+  static const Color error = Color(0xFFFF453A);        // macOS red (dark mode)
+  static const Color info = Color(0xFF64D2FF);         // macOS light blue (dark mode)
   
   // Theme colors
-  static const Color background = Color(0xFFF5F5F7);     // Background (macOS light gray)
-  static const Color surface = Colors.white;             // Surface
-  static const Color surfaceVariant = Color(0xFFEFEFEF); // Surface variant
-  static const Color border = Color(0xFFD1D1D6);         // Border
-  static const Color divider = Color(0xFFD1D1D6);        // Divider
+  static const Color background = Color(0xFF1E1E1E);   // Background (macOS dark gray)
+  static const Color surface = Color(0xFF2D2D2D);      // Surface
+  static const Color surfaceVariant = Color(0xFF3D3D3D); // Surface variant
+  static const Color border = Color(0xFF494949);       // Border
+  static const Color divider = Color(0xFF494949);      // Divider
   
   // Text colors
-  static const Color text = Color(0xFF000000);           // Primary text
-  static const Color textSecondary = Color(0xFF666666);  // Secondary text
-  static const Color textDisabled = Color(0xFFAAAAAA);   // Disabled text
+  static const Color text = Color(0xFFFFFFFF);         // Primary text
+  static const Color textSecondary = Color(0xFFAAAAAA); // Secondary text
+  static const Color textDisabled = Color(0xFF666666); // Disabled text
   
   // Editor specific colors (keeping these for compatibility)
-  static const Color editorBackground = Colors.grey;    // Editor background
-  static const Color lineNumbersBackground = Color(0xFF2D2D2D); // Line numbers background
-  static const Color lineNumber = Color(0xFFAAAAAA);          // Line number text
-  static Color editorDivider = Colors.black.withValues(alpha: 0.5);
-  static Color appBarBackground = Colors.grey;
-  static Color appBarLine = Colors.grey;
+  static const Color editorBackground = Color(0xFF2D2D2D); // Editor background
+  static const Color lineNumbersBackground = Color(0xFF1E1E1E); // Line numbers background
+  static const Color lineNumber = Color(0xFF888888);   // Line number text
+  static Color editorDivider = Colors.white.withValues(alpha: 0.2);
+  static Color appBarBackground = Color(0xFF2D2D2D);
+  static const Color appBarLine = Colors.white70;
+
+  // background gradient
+  static List<Color> backgroundGradient = [
+    Colors.deepPurple.shade800,
+    Colors.blueGrey.shade600,
+  ];
   
   // Utility method to create a color with custom alpha
   static Color withAlpha(Color color, int alpha) {
@@ -51,28 +57,28 @@ class AppTheme {
   static ThemeData getTheme() {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
-      colorScheme: const ColorScheme.light(
+      brightness: Brightness.dark,
+      colorScheme: const ColorScheme.dark(
         primary: accent,
         primaryContainer: accent,
         secondary: text,
         surface: surface,
         background: background,
         error: error,
-        onPrimary: Colors.white,
-        onSecondary: Colors.white,
+        onPrimary: Colors.black,
+        onSecondary: Colors.black,
         onSurface: text,
         onBackground: text,
-        onError: Colors.white,
+        onError: Colors.black,
       ),
       scaffoldBackgroundColor: background,
       appBarTheme: AppBarTheme(
         foregroundColor: text,
-        backgroundColor: appBarBackground.withValues(alpha: 0.0),
+        backgroundColor: appBarBackground.withValues(alpha: 0.8),
         shape: Border(
           bottom: BorderSide(
-            color: appBarLine.withValues(alpha: 0.3),
-            width: 1
+            color: appBarLine,
+            width: 0.5
           )
         ),
         elevation: 0,
@@ -118,6 +124,8 @@ class AppTheme {
         ),
         fillColor: surfaceVariant,
         filled: true,
+        labelStyle: const TextStyle(color: textSecondary),
+        hintStyle: const TextStyle(color: textDisabled),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(

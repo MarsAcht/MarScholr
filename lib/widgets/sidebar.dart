@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:ui';
 import '../main_scaffold.dart';
 import '../theme/app_theme.dart';
+import '../theme/styled_component.dart';
 
 class AppSidebar extends StatelessWidget {
   final int? selectedIndex;
@@ -19,6 +20,7 @@ class AppSidebar extends StatelessWidget {
     final int currentIndex = selectedIndex ?? 0;
     const double sideBarIconSize = 30;
     final double tileWidth = sidebarWidth - 30;
+    const double topDistance = 150;
     
     return Container(
       width: sidebarWidth,
@@ -27,40 +29,36 @@ class AppSidebar extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Colors.blue.shade700,
-            Colors.purple.shade700,
-          ],
+          colors: AppTheme.backgroundGradient,
           stops: const [0.3, 1.0],
         ),
       ),
       child: Stack(
         children: [
+          // Navigation menu at bottom
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: topDistance,
+            child: _buildNavigationMenu(context, currentIndex, tileWidth, sideBarIconSize, scaffoldState),
+          ),
           // Top scrollable content area
           Positioned.fill(
-            bottom: 145,
+            top: topDistance,
             child: SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.all(8.0),
                 child: Column(
                   children: [
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 4),
                     // Profile and status section with blur effect
                     _buildProfileSection(context),
-                    const SizedBox(height: 20),
+                    // const SizedBox(height: 20),
                   ],
                 ),
               ),
             ),
-          ),
-          
-          // Navigation menu at bottom
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 145,
-            child: _buildNavigationMenu(context, currentIndex, tileWidth, sideBarIconSize, scaffoldState),
           ),
         ],
       ),
@@ -68,193 +66,38 @@ class AppSidebar extends StatelessWidget {
   }
 
   Widget _buildProfileSection(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.2),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.2),
-              width: 1.5,
-            ),
+    return GlassContainer(
+      child: Column(
+        children: [
+          // User profile card
+          const ProfileCard(),
+          
+          // Quick action button
+          ActionButton(
+            icon: Icons.add_circle_outline,
+            label: 'New Project',
+            onTap: () {},
           ),
-          child: Column(
-            children: [
-              // User profile card
-              _buildProfileCard(),
-              
-              // Quick action button
-              _buildActionButton(
-                icon: Icons.add_circle_outline,
-                label: 'New Project',
-                onTap: () {},
-              ),
-              
-              // Status cards
-              _buildStatusCard(
-                title: 'Status: Online',
-                progress: 0.7,
-                subtitle: '4 active projects',
-              ),
-              
-              _buildStatusCard(
-                title: 'Status: Syncronized',
-                progress: 0.1,
-                subtitle: '1.2GB Cloud Storage Used',
-              ),
-              
-              _buildStatusCard(
-                title: 'Connected AI: DeepSeek R1',
-                progress: 0.8,
-                subtitle: '400/500 Queries Used',
-              ),
-            ],
+          
+          // Status cards
+          const StatusCard(
+            title: 'Status: Online',
+            progress: 0.7,
+            subtitle: '4 active projects',
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfileCard() {
-    return Card(
-      elevation: 0,
-      color: Colors.white.withOpacity(0.2),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Row(
-          children: [
-            const CircleAvatar(
-              radius: 24,
-              backgroundColor: Colors.white54,
-              child: Icon(
-                Icons.person,
-                size: 28,
-                color: Colors.black54,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'User Name',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white.withOpacity(0.9),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'user@example.com',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.white.withOpacity(0.7),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActionButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return Card(
-      elevation: 0,
-      color: Colors.white.withOpacity(0.15),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12.0),
-          child: Row(
-            children: [
-              Icon(icon, color: Colors.white70),
-              const SizedBox(width: 12),
-              Text(
-                label,
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.9),
-                ),
-              ),
-            ],
+          
+          const StatusCard(
+            title: 'Status: Syncronized',
+            progress: 0.1,
+            subtitle: '1.2GB Cloud Storage Used',
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatusCard({
-    required String title,
-    required double progress,
-    required String subtitle,
-  }) {
-    return Card(
-      elevation: 0,
-      color: Colors.white.withOpacity(0.15),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Colors.greenAccent,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.white.withOpacity(0.8),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: progress,
-              backgroundColor: Colors.white24,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                Colors.white.withOpacity(0.7),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 11,
-                color: Colors.white.withOpacity(0.7),
-              ),
-            ),
-          ],
-        ),
+          
+          const StatusCard(
+            title: 'Connected AI: DeepSeek R1',
+            progress: 0.8,
+            subtitle: '400/500 Queries Used',
+          ),
+        ],
       ),
     );
   }
@@ -267,22 +110,28 @@ class AppSidebar extends StatelessWidget {
     MainScaffoldState? scaffoldState
   ) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(20),
-          topRight: Radius.circular(20),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.2),
+        borderRadius: const BorderRadius.only(
+          // topLeft: Radius.circular(20),
+          // topRight: Radius.circular(20),
+          bottomLeft: Radius.circular(20),
+          bottomRight: Radius.circular(20),
         ),
-        boxShadow: [
+        border: Border.all(
+          color: Colors.white.withOpacity(0.3),
+          width: 1,
+        ),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black26,
+            color: Colors.black12,
             blurRadius: 8,
-            offset: Offset(0, -3),
+            offset: Offset(0, 0),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12), // Reduced vertical padding by 1 pixel
         child: Column(
           children: [
             // Home and Settings split button
@@ -318,10 +167,14 @@ class AppSidebar extends StatelessWidget {
     return Container(
       width: tileWidth,
       height: 44,
-      margin: const EdgeInsets.symmetric(vertical: 8),
+      margin: const EdgeInsets.symmetric(vertical: 7), // Reduced vertical margin by 1 pixel
       decoration: BoxDecoration(
-        color: Colors.grey.shade200,
+        color: Colors.white.withOpacity(0.1),
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.white.withOpacity(0.3),
+          width: 1,
+        ),
       ),
       child: Row(
         children: [
@@ -351,7 +204,7 @@ class AppSidebar extends StatelessWidget {
                     size: iconSize,
                     color: currentIndex == 0
                         ? Theme.of(context).colorScheme.primary
-                        : Colors.black.withValues(alpha: 0.6),
+                        : AppTheme.text.withOpacity(0.7),
                   ),
                 ),
               ),
@@ -361,7 +214,7 @@ class AppSidebar extends StatelessWidget {
           // Divider
           Container(
             width: 1,
-            color: Colors.grey.shade400,
+            color: Colors.white.withOpacity(0.3),
             height: 30,
           ),
           
@@ -391,7 +244,7 @@ class AppSidebar extends StatelessWidget {
                     size: iconSize,
                     color: currentIndex == 2
                         ? Theme.of(context).colorScheme.primary
-                        : Colors.black.withValues(alpha: 0.6),
+                        : AppTheme.text.withOpacity(0.7),
                   ),
                 ),
               ),
@@ -412,10 +265,14 @@ class AppSidebar extends StatelessWidget {
     return Container(
       width: tileWidth,
       height: 44,
-      margin: const EdgeInsets.symmetric(vertical: 8),
+      margin: const EdgeInsets.symmetric(vertical: 7), // Reduced vertical margin by 1 pixel
       decoration: BoxDecoration(
-        color: Colors.grey.shade200,
+        color: Colors.white.withOpacity(0.1),
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.white.withOpacity(0.3),
+          width: 1,
+        ),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -438,14 +295,14 @@ class AppSidebar extends StatelessWidget {
                   size: iconSize,
                   color: currentIndex == 1
                       ? Theme.of(context).colorScheme.primary
-                      : Colors.black.withValues(alpha: 0.6),
+                      : AppTheme.text.withOpacity(0.7),
                 ),
                 Text(
                   'Projects',
                   style: TextStyle(
                     color: currentIndex == 1
                         ? Theme.of(context).colorScheme.primary
-                        : Colors.black.withValues(alpha: 0.6),
+                        : AppTheme.text.withOpacity(0.7),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -526,7 +383,7 @@ class _SidebarTileState extends State<SidebarTile> {
               size: widget.iconSize,
               color: isActive
                   ? Theme.of(context).colorScheme.primary
-                  : Colors.black.withValues(alpha: 0.6),
+                  : AppTheme.text.withOpacity(0.7),
             ),
           ),
         ),

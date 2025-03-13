@@ -62,7 +62,7 @@ class _EditorPageState extends State<EditorPage> {
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: AppTheme.text,
-              fontSize: 20,
+              fontSize: 18,
             ),
           ),
           centerTitle: true,

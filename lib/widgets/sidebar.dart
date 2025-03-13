@@ -18,9 +18,8 @@ class AppSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final MainScaffoldState? scaffoldState = MainScaffold.of(context);
     final int currentIndex = selectedIndex ?? 0;
-    const double sideBarIconSize = 30;
+    const double iconSize = 30;
     final double tileWidth = sidebarWidth - 30;
-    const double topDistance = 150;
     
     return Container(
       width: sidebarWidth,
@@ -33,36 +32,42 @@ class AppSidebar extends StatelessWidget {
           stops: const [0.3, 1.0],
         ),
       ),
-      child: Stack(
-        children: [
-          // Navigation menu at bottom
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: topDistance,
-            child: _buildNavigationMenu(context, currentIndex, tileWidth, sideBarIconSize, scaffoldState),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: PreferredSize(
+          preferredSize: Size.fromHeight(_calculateNavigationMenuHeight(context, tileWidth)),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: _buildNavigationMenu(context, currentIndex, tileWidth, iconSize, scaffoldState),
           ),
-          // Top scrollable content area
-          Positioned.fill(
-            top: topDistance,
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 4),
-                    // Profile and status section with blur effect
-                    _buildProfileSection(context),
-                    // const SizedBox(height: 20),
-                  ],
-                ),
-              ),
+        ),
+        body: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Column(
+              children: [
+                _buildProfileSection(context),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
+  }
+
+  // Calculate the height needed for the navigation menu
+  double _calculateNavigationMenuHeight(BuildContext context, double tileWidth) {
+    // Base padding (vertical padding in _buildNavigationMenu)
+    double basePadding = 24.0; // 12.0 top + 12.0 bottom
+    
+    // Height for each button (44.0 height + 8.0 vertical margin)
+    double buttonHeight = 52.0;
+    
+    // We have 2 buttons in the navigation menu
+    int buttonCount = 2;
+    
+    // Calculate total height
+    return basePadding + (buttonHeight * buttonCount);
   }
 
   Widget _buildProfileSection(BuildContext context) {
@@ -102,6 +107,33 @@ class AppSidebar extends StatelessWidget {
     );
   }
 
+  // Common decoration for navigation buttons
+  BoxDecoration _getButtonDecoration(BuildContext context, bool isSelected, {BorderRadius? borderRadius}) {
+    return BoxDecoration(
+      color: isSelected ? Theme.of(context).colorScheme.primary.withOpacity(0.2) : Colors.transparent,
+      borderRadius: borderRadius ?? BorderRadius.circular(12),
+    );
+  }
+
+  // Common container decoration
+  BoxDecoration _getContainerDecoration({BorderRadius? borderRadius}) {
+    return BoxDecoration(
+      color: Colors.white.withOpacity(0.1),
+      borderRadius: borderRadius ?? BorderRadius.circular(12),
+      border: Border.all(
+        color: Colors.white.withOpacity(0.3),
+        width: 1,
+      ),
+    );
+  }
+
+  // Common text/icon color
+  Color _getActiveColor(BuildContext context, bool isSelected) {
+    return isSelected
+        ? Theme.of(context).colorScheme.primary
+        : AppTheme.text.withOpacity(0.7);
+  }
+
   Widget _buildNavigationMenu(
     BuildContext context, 
     int currentIndex, 
@@ -113,10 +145,10 @@ class AppSidebar extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.2),
         borderRadius: const BorderRadius.only(
-          // topLeft: Radius.circular(20),
-          // topRight: Radius.circular(20),
           bottomLeft: Radius.circular(20),
           bottomRight: Radius.circular(20),
+          // topLeft: Radius.circular(20),
+          // topRight: Radius.circular(20),
         ),
         border: Border.all(
           color: Colors.white.withOpacity(0.3),
@@ -130,11 +162,13 @@ class AppSidebar extends StatelessWidget {
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12), // Reduced vertical padding by 1 pixel
+      margin: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            // Home and Settings split button
+
             _buildSplitNavigationButton(
               context: context, 
               currentIndex: currentIndex, 
@@ -143,7 +177,6 @@ class AppSidebar extends StatelessWidget {
               scaffoldState: scaffoldState
             ),
             
-            // Projects button
             _buildProjectsButton(
               context: context, 
               currentIndex: currentIndex, 
@@ -167,15 +200,8 @@ class AppSidebar extends StatelessWidget {
     return Container(
       width: tileWidth,
       height: 44,
-      margin: const EdgeInsets.symmetric(vertical: 7), // Reduced vertical margin by 1 pixel
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.3),
-          width: 1,
-        ),
-      ),
+      margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+      decoration: _getContainerDecoration(),
       child: Row(
         children: [
           // Home half
@@ -191,8 +217,9 @@ class AppSidebar extends StatelessWidget {
                 }
               },
               child: Container(
-                decoration: BoxDecoration(
-                  color: currentIndex == 0 ? Theme.of(context).colorScheme.primary.withOpacity(0.2) : Colors.transparent,
+                decoration: _getButtonDecoration(
+                  context, 
+                  currentIndex == 0,
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(12),
                     bottomLeft: Radius.circular(12),
@@ -202,9 +229,7 @@ class AppSidebar extends StatelessWidget {
                   child: Icon(
                     Icons.home,
                     size: iconSize,
-                    color: currentIndex == 0
-                        ? Theme.of(context).colorScheme.primary
-                        : AppTheme.text.withOpacity(0.7),
+                    color: _getActiveColor(context, currentIndex == 0),
                   ),
                 ),
               ),
@@ -231,8 +256,9 @@ class AppSidebar extends StatelessWidget {
                 }
               },
               child: Container(
-                decoration: BoxDecoration(
-                  color: currentIndex == 2 ? Theme.of(context).colorScheme.primary.withOpacity(0.2) : Colors.transparent,
+                decoration: _getButtonDecoration(
+                  context, 
+                  currentIndex == 2,
                   borderRadius: const BorderRadius.only(
                     topRight: Radius.circular(12),
                     bottomRight: Radius.circular(12),
@@ -242,9 +268,7 @@ class AppSidebar extends StatelessWidget {
                   child: Icon(
                     Icons.settings,
                     size: iconSize,
-                    color: currentIndex == 2
-                        ? Theme.of(context).colorScheme.primary
-                        : AppTheme.text.withOpacity(0.7),
+                    color: _getActiveColor(context, currentIndex == 2),
                   ),
                 ),
               ),
@@ -262,30 +286,22 @@ class AppSidebar extends StatelessWidget {
     required double iconSize,
     required MainScaffoldState? scaffoldState,
   }) {
+    final bool isSelected = currentIndex == 1;
+    
     return Container(
       width: tileWidth,
       height: 44,
-      margin: const EdgeInsets.symmetric(vertical: 7), // Reduced vertical margin by 1 pixel
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.3),
-          width: 1,
-        ),
-      ),
+      margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+      decoration: _getContainerDecoration(),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
-          if (currentIndex != 1) {
+          if (!isSelected) {
             scaffoldState?.navigateTo(1);
           }
         },
         child: Container(
-          decoration: BoxDecoration(
-            color: currentIndex == 1 ? Theme.of(context).colorScheme.primary.withOpacity(0.2) : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-          ),
+          decoration: _getButtonDecoration(context, isSelected),
           child: Center(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -293,16 +309,12 @@ class AppSidebar extends StatelessWidget {
                 Icon(
                   Icons.description,
                   size: iconSize,
-                  color: currentIndex == 1
-                      ? Theme.of(context).colorScheme.primary
-                      : AppTheme.text.withOpacity(0.7),
+                  color: _getActiveColor(context, isSelected),
                 ),
                 Text(
                   'Projects',
                   style: TextStyle(
-                    color: currentIndex == 1
-                        ? Theme.of(context).colorScheme.primary
-                        : AppTheme.text.withOpacity(0.7),
+                    color: _getActiveColor(context, isSelected),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -340,54 +352,38 @@ class _SidebarTileState extends State<SidebarTile> {
 
   @override
   Widget build(BuildContext context) {
-    // Use either the selected state from parent or the pressed state
     final bool isActive = widget.isSelected || _isPressed;
     
-    return Center(
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () {
+        if (!widget.isSelected) {
+          setState(() => _isPressed = true);
+          widget.onTap();
+          Future.delayed(const Duration(milliseconds: 200), () {
+            if (mounted) setState(() => _isPressed = false);
+          });
+        } else {
+          widget.onTap();
+        }
+      },
       child: Container(
-        width: 40,
+        width: widget.width ?? 40,
         height: 40,
         margin: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () {
-            // For non-selected items that need temporary pressed state
-            if (!widget.isSelected) {
-              setState(() {
-                _isPressed = true;
-              });
-              
-              // Execute the callback
-              widget.onTap();
-              
-              // Reset the pressed state after a short delay
-              Future.delayed(const Duration(milliseconds: 200), () {
-                if (mounted) {
-                  setState(() {
-                    _isPressed = false;
-                  });
-                }
-              });
-            } else {
-              // Just execute the callback for already selected items
-              widget.onTap();
-            }
-          },
-          child: Center(
-            child: Icon(
-              widget.icon,
-              size: widget.iconSize,
-              color: isActive
-                  ? Theme.of(context).colorScheme.primary
-                  : AppTheme.text.withOpacity(0.7),
-            ),
+        child: Center(
+          child: Icon(
+            widget.icon,
+            size: widget.iconSize,
+            color: isActive
+                ? Theme.of(context).colorScheme.primary
+                : AppTheme.text.withOpacity(0.7),
           ),
         ),
       ),
     );
   }
-} 
+}

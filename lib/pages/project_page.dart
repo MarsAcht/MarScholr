@@ -58,7 +58,7 @@ class _ProjectPageState extends State<ProjectPage> {
         style: TextStyle(
           fontWeight: FontWeight.bold,
           color: AppTheme.text,
-          fontSize: 20,
+          fontSize: 18,
         ),
       ),
       automaticallyImplyLeading: false,
@@ -173,7 +173,7 @@ class _ProjectPageState extends State<ProjectPage> {
         }
         
         return ListView.builder(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(4),
           itemCount: snapshot.data!.length,
           itemBuilder: (context, index) => _buildProjectCard(context, snapshot.data![index], appState),
         );
@@ -225,7 +225,7 @@ class _ProjectPageState extends State<ProjectPage> {
 
   Widget _buildProjectCard(BuildContext context, Project project, AppState appState) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.all(4),
       clipBehavior: Clip.antiAlias,
       elevation: 0,
       color: Colors.white.withOpacity(0.1),

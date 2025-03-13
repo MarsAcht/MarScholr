@@ -38,7 +38,7 @@ class _SettingPageState extends State<SettingPage> {
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: AppTheme.text,
-              fontSize: 20,
+              fontSize: 18,
             ),
           ),
           automaticallyImplyLeading: false,

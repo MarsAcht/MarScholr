@@ -54,7 +54,7 @@ class _HomePageState extends State<HomePage> {
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: AppTheme.text,
-              fontSize: 20,
+              fontSize: 18,
             ),
           ),
           // centerTitle: true,

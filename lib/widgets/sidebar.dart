@@ -34,6 +34,8 @@ class AppSidebar extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
+        extendBody: true,
+        extendBodyBehindAppBar: true,
         appBar: PreferredSize(
           preferredSize: Size.fromHeight(_calculateNavigationMenuHeight(context, tileWidth)),
           child: Align(
@@ -46,6 +48,7 @@ class AppSidebar extends StatelessWidget {
             padding: const EdgeInsets.all(8.0),
             child: Column(
               children: [
+                SizedBox(height: _calculateNavigationMenuHeight(context, tileWidth) + MediaQuery.of(context).viewPadding.top),
                 _buildProfileSection(context),
                 const SizedBox(height: 8),
                 _buildButtonList(context),
@@ -238,50 +241,56 @@ class AppSidebar extends StatelessWidget {
     double iconSize, 
     MainScaffoldState? scaffoldState
   ) {
+    // Custom border radius that only rounds the bottom corners
+    const BorderRadius customBorderRadius = BorderRadius.only(
+      bottomLeft: Radius.circular(20),
+      bottomRight: Radius.circular(20),
+    );
+    
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(20),
-          bottomRight: Radius.circular(20),
-          // topLeft: Radius.circular(20),
-          // topRight: Radius.circular(20),
-        ),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.3),
-          width: 1,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 8,
-            offset: Offset(0, 0),
-          ),
-        ],
-      ),
       margin: const EdgeInsets.fromLTRB(8, 0, 8, 0),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-
-            _buildSplitNavigationButton(
-              context: context, 
-              currentIndex: currentIndex, 
-              tileWidth: tileWidth, 
-              iconSize: iconSize, 
-              scaffoldState: scaffoldState
+      child: ClipRRect(
+        borderRadius: customBorderRadius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
+              borderRadius: customBorderRadius,
+              border: Border.all(
+                color: Colors.white.withOpacity(0.3),
+                width: 1,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black12,
+                  blurRadius: 8,
+                  offset: Offset(0, 0),
+                ),
+              ],
             ),
-            
-            _buildProjectsButton(
-              context: context, 
-              currentIndex: currentIndex, 
-              tileWidth: tileWidth, 
-              iconSize: iconSize, 
-              scaffoldState: scaffoldState
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                _buildSplitNavigationButton(
+                  context: context, 
+                  currentIndex: currentIndex, 
+                  tileWidth: tileWidth, 
+                  iconSize: iconSize, 
+                  scaffoldState: scaffoldState
+                ),
+                
+                _buildProjectsButton(
+                  context: context, 
+                  currentIndex: currentIndex, 
+                  tileWidth: tileWidth, 
+                  iconSize: iconSize, 
+                  scaffoldState: scaffoldState
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -41,7 +41,8 @@ class _ProjectPageState extends State<ProjectPage> {
             : FloatingActionButton(
                 heroTag: 'project_fab',
                 onPressed: () => _handleCreateProject(context, appState),
-                child: const Icon(Icons.add, color: AppTheme.text),
+                backgroundColor: Colors.white.withValues(alpha: 0.8),
+                child: Icon(Icons.add, color: Colors.black.withValues(alpha: 0.7)),
               ),
       ),
     );
@@ -243,8 +244,8 @@ class _ProjectPageState extends State<ProjectPage> {
           child: Row(
             children: [
               CircleAvatar(
-                backgroundColor: AppTheme.accent.withOpacity(0.2),
-                child: Icon(Icons.folder, color: AppTheme.accent),
+                backgroundColor: Colors.white.withValues(alpha: 0.8),
+                child: Icon(Icons.folder, color: Colors.black.withValues(alpha: 0.7)),
               ),
               const SizedBox(width: 16),
               Expanded(

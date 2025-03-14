@@ -47,6 +47,8 @@ class AppSidebar extends StatelessWidget {
             child: Column(
               children: [
                 _buildProfileSection(context),
+                const SizedBox(height: 8),
+                _buildButtonList(context),
               ],
             ),
           ),
@@ -68,6 +70,101 @@ class AppSidebar extends StatelessWidget {
     
     // Calculate total height
     return basePadding + (buttonHeight * buttonCount);
+  }
+  
+  // Build a list of sidebar buttons
+  Widget _buildButtonList(BuildContext context) {
+    return GlassContainer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 8, top: 8, bottom: 8),
+            child: Text(
+              'Chat History',
+              style: TextStyle(
+                color: AppTheme.text.withOpacity(0.8),
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          const Divider(height: 1, color: Colors.white24),
+          _buildSidebarButton(
+            context: context,
+            icon: Icons.description_outlined,
+            label: 'Chat 1',
+            onTap: () {},
+          ),
+          _buildSidebarButton(
+            context: context,
+            icon: Icons.description_outlined,
+            label: 'Chat 2',
+            onTap: () {},
+          ),
+          _buildSidebarButton(
+            context: context,
+            icon: Icons.description_outlined,
+            label: 'Chat 3',
+            onTap: () {},
+          ),
+          _buildSidebarButton(
+            context: context,
+            icon: Icons.description_outlined,
+            label: 'Chat 4',
+            onTap: () {},
+          ),
+          _buildSidebarButton(
+            context: context,
+            icon: Icons.description_outlined,
+            label: 'Chat 5',
+            onTap: () {},
+          ),
+        ],
+      ),
+    );
+  }
+  
+  // Build a single sidebar button
+  Widget _buildSidebarButton({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool isSelected = false,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        decoration: BoxDecoration(
+          color: isSelected ? Theme.of(context).colorScheme.primary.withOpacity(0.2) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 20,
+              color: isSelected 
+                ? Theme.of(context).colorScheme.primary 
+                : AppTheme.text.withOpacity(0.7),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected 
+                  ? Theme.of(context).colorScheme.primary 
+                  : AppTheme.text.withOpacity(0.7),
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildProfileSection(BuildContext context) {
@@ -107,14 +204,6 @@ class AppSidebar extends StatelessWidget {
     );
   }
 
-  // Common decoration for navigation buttons
-  BoxDecoration _getButtonDecoration(BuildContext context, bool isSelected, {BorderRadius? borderRadius}) {
-    return BoxDecoration(
-      color: isSelected ? Theme.of(context).colorScheme.primary.withOpacity(0.2) : Colors.transparent,
-      borderRadius: borderRadius ?? BorderRadius.circular(12),
-    );
-  }
-
   // Common container decoration
   BoxDecoration _getContainerDecoration({BorderRadius? borderRadius}) {
     return BoxDecoration(
@@ -130,8 +219,16 @@ class AppSidebar extends StatelessWidget {
   // Common text/icon color
   Color _getActiveColor(BuildContext context, bool isSelected) {
     return isSelected
-        ? Theme.of(context).colorScheme.primary
+        ? Colors.black.withOpacity(0.7)
         : AppTheme.text.withOpacity(0.7);
+  }
+
+  // Common decoration for navigation buttons
+  BoxDecoration _getButtonDecoration(BuildContext context, bool isSelected, {BorderRadius? borderRadius}) {
+    return BoxDecoration(
+      color: isSelected ? Colors.white.withValues(alpha: 0.8) : Colors.transparent,
+      borderRadius: borderRadius ?? BorderRadius.circular(12),
+    );
   }
 
   Widget _buildNavigationMenu(

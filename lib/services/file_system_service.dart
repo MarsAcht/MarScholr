@@ -73,6 +73,11 @@ class FileSystemService {
   factory FileSystemService() => _instance;
   FileSystemService._internal();
 
+  // Define supported file extensions as a constant for better performance
+  static const List<String> supportedFileExtensions = [
+    '.tex', '.txt', '.md', '.json', '.yaml', '.css', '.html', '.js'
+  ];
+
   // 本地文件系统实例
   final _fs = const LocalFileSystem();
   

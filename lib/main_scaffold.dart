@@ -136,7 +136,6 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
                 child: const VerticalDivider(
                   color: AppTheme.appBarLine,
                   width: 0.5,
-                  thickness: 1,
                 ),
               );
             },

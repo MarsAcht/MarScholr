@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:io' show Platform;
 import 'package:provider/provider.dart';
+import 'package:path/path.dart' as path;
 import '../app_state.dart' as app_models;
 import '../theme/app_theme.dart';
 import 'pdf_viewer.dart';
@@ -69,8 +70,10 @@ class _EditorState extends State<Editor> {
   Future<void> _saveFile() async {
     debugPrint('Save file function called');
     final appState = Provider.of<app_models.AppState>(context, listen: false);
-    if (appState.currentTexFile != null) {
-      debugPrint('Saving file: ${appState.currentTexFile}');
+    // Check if we have a current document to save
+    if (appState.currentDocument != null) {
+      final fileName = appState.currentTexFile ?? path.basename(appState.currentDocument!.id);
+      debugPrint('Saving file: $fileName');
       final success = await appState.updateCurrentFileContent(_textController.text);
       if (success && mounted) {
         setState(() {
@@ -87,7 +90,7 @@ class _EditorState extends State<Editor> {
         debugPrint('Failed to save file');
       }
     } else {
-      debugPrint('No file to save (currentTexFile is null)');
+      debugPrint('No document to save (currentDocument is null)');
     }
   }
 

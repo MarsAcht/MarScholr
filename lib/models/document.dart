@@ -4,7 +4,7 @@ class GeneralFile {
 
   GeneralFile({
     required this.content,
-    this.fileType = 'tex',
+    required this.fileType,
   });
 }
 

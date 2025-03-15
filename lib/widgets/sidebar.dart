@@ -20,7 +20,9 @@ class AppSidebar extends StatelessWidget {
     final int currentIndex = selectedIndex ?? 0;
     const double iconSize = 30;
     final double tileWidth = sidebarWidth - 30;
-    
+    final double sidebarBgAlpha = 0.6;
+    final sidebarBgGradientColor = AppTheme.backgroundGradient.map((color) => color.withValues(alpha: sidebarBgAlpha)).toList();
+
     return Container(
       width: sidebarWidth,
       height: double.infinity,
@@ -28,7 +30,7 @@ class AppSidebar extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: AppTheme.backgroundGradient,
+          colors: sidebarBgGradientColor,
           stops: const [0.3, 1.0],
         ),
       ),

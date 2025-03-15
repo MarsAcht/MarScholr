@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'dart:ui';
 import 'package:path/path.dart' as path;
 import 'package:provider/provider.dart';
+import '../services/file_system_service.dart';
 import 'package:flutter_fancy_tree_view/flutter_fancy_tree_view.dart';
 import '../models/project.dart';
 import '../models/document.dart';
-import '../services/file_system_service.dart';
 import '../app_state.dart' hide TextSelection;  // Hide TextSelection from app_state.dart
 import '../theme/app_theme.dart';
 
@@ -31,16 +31,7 @@ class FileTreeNode {
   }
 }
 
-/// Data class to represent a draggable file
-class DragFileData {
-  final FileTreeNode node;
-  final String sourceDirectoryPath;
-  
-  DragFileData({
-    required this.node, 
-    required this.sourceDirectoryPath
-  });
-}
+
 
 class FileSelector extends StatefulWidget {
   final Project project;
@@ -70,35 +61,55 @@ class _FileSelectorState extends State<FileSelector> {
   // Track expanded nodes separately
   final Set<String> _expandedPaths = {};
   
-  // Colors
+  // Controller for the search field
+  late final TextEditingController _searchController;
+  
+  // Colors - using static constants for optimization
+  static const Color _transparentColor = Colors.transparent;
   final Color _folderIconColor = Colors.amber;
   final Color _fileIconColor = AppTheme.accent.withValues(alpha: 0.7);
   final Color _dropTargetHighlightColor = Colors.green.withOpacity(0.3);
-  final Color _transparentColor = Colors.transparent;
   final Color _dropTargetBorderColor = Colors.green;
   final Color _dropTargetTextColor = Colors.green[800]!;
   final Color _dropTargetIconColor = Colors.green;
   final Color _feedbackTextColor = Colors.black87;
-
   final Color _errorColor = Colors.red;
   final Color _warningColor = Colors.orange;
   final Color _successColor = Colors.green;
-  
-  // Selection colors
   final Color _selectedItemBackgroundColor = AppTheme.accent.withOpacity(0.3);
   final Color _selectedItemBorderColor = AppTheme.accent;
 
-  final double _editorSideBarWidth = 250;
+
   
-  @override
-  void initState() {
-    super.initState();
+  /// Initialize the tree controller with the given root
+  void _initTreeController(FileTreeNode root) {
     _treeController = TreeController<FileTreeNode>(
-      roots: [],  // Empty initially, will be populated with [root] later
+      roots: [root],
       childrenProvider: (node) => node.children,
       parentProvider: (node) => node.parent,
     );
+    
+    // Auto-expand the root node
+    if (!_expandedPaths.contains(root.path)) {
+      _expandedPaths.add(root.path);
+      _treeController!.setExpansionState(root, true);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Initialize the search controller
+    _searchController = TextEditingController();
     _refreshFiles();
+  }
+  
+  @override
+  void dispose() {
+    // Clean up controllers to prevent memory leaks
+    _treeController?.dispose();
+    _searchController.dispose();
+    super.dispose();
   }
   
   //----------------------------------------------------------------------------
@@ -131,28 +142,30 @@ class _FileSelectorState extends State<FileSelector> {
     
     try {
       if (await _fileSystemService.exists(widget.project.id)) {
-        // Define a list of supported file extensions
-        final supportedExtensions = ['.tex', '.txt', '.md', '.json', '.yaml', '.css', '.html', '.js'];
-        
+        // Get all files and directories
         final allEntities = await projectDir
             .list(recursive: true)
             .where((entity) => 
                 entity is File && 
-                supportedExtensions.contains(path.extension(entity.path).toLowerCase()) ||
+                FileSystemService.supportedFileExtensions.contains(path.extension(entity.path).toLowerCase()) ||
                 entity is Directory)
             .toList();
         
-        // Sort to ensure directories come first
+        // Create a lookup map to quickly find parent nodes
+        final Map<String, FileTreeNode> nodeMap = {widget.project.id: root};
+        
+        // Sort entities - directories first, then alphabetically by name
         allEntities.sort((a, b) {
           final aIsDir = a is Directory;
           final bIsDir = b is Directory;
+          
+          // If one is a directory and the other is a file, the directory comes first
           if (aIsDir && !bIsDir) return -1;
           if (!aIsDir && bIsDir) return 1;
-          return a.path.compareTo(b.path);
+          
+          // Otherwise, sort alphabetically by basename
+          return path.basename(a.path).toLowerCase().compareTo(path.basename(b.path).toLowerCase());
         });
-        
-        // Create a lookup map to quickly find parent nodes
-        final Map<String, FileTreeNode> nodeMap = {widget.project.id: root};
         
         // Process each entity
         for (var entity in allEntities) {
@@ -161,8 +174,15 @@ class _FileSelectorState extends State<FileSelector> {
           final parentPath = path.dirname(entityPath);
           
           // Skip files that don't match the search query (if any)
-          if (_searchQuery.isNotEmpty && 
+          if (entity is File && _searchQuery.isNotEmpty && 
               !entityName.toLowerCase().contains(_searchQuery.toLowerCase())) {
+            continue;
+          }
+          
+          // Skip creating nodes for directories that are parents of other entities
+          // They will be created as needed when processing their children
+          // This helps reduce redundancy in the tree
+          if (entity is Directory && _isIntermediateDirectory(entityPath, allEntities)) {
             continue;
           }
           
@@ -174,33 +194,7 @@ class _FileSelectorState extends State<FileSelector> {
           );
           
           // Ensure parent path exists in the map
-          if (!nodeMap.containsKey(parentPath)) {
-            // Create parent directories if they don't exist in the tree
-            String currentPath = widget.project.id;
-            final relativePath = path.relative(parentPath, from: widget.project.id);
-            
-            if (relativePath != '.') {
-              final pathSegments = relativePath.split(path.separator);
-              
-              for (var segment in pathSegments) {
-                final segmentPath = path.join(currentPath, segment);
-                
-                if (!nodeMap.containsKey(segmentPath)) {
-                  final parentNode = nodeMap[currentPath]!;
-                  final newNode = FileTreeNode(
-                    name: segment,
-                    path: segmentPath,
-                    isDirectory: true,
-                  );
-                  
-                  parentNode.addChild(newNode);
-                  nodeMap[segmentPath] = newNode;
-                }
-                
-                currentPath = segmentPath;
-              }
-            }
-          }
+          _ensureParentPathExists(parentPath, nodeMap, root);
           
           // Add the node to its parent
           final parentNode = nodeMap[parentPath]!;
@@ -243,24 +237,110 @@ class _FileSelectorState extends State<FileSelector> {
     return root;
   }
   
-  /// Apply the expanded paths to the tree controller
-  void _applyExpandedPaths() {
-    if (_treeController == null) return;
+  /// Checks if a directory is an intermediate directory
+  /// (i.e., just a parent for other entities without specific content)
+  bool _isIntermediateDirectory(String dirPath, List<FileSystemEntity> allEntities) {
+    // Skip checks for the project root
+    if (dirPath == widget.project.id) {
+      return false;
+    }
     
-    // Function to recursively find and expand nodes
-    void expandNodes(List<FileTreeNode> nodes) {
-      for (final node in nodes) {
-        if (node.isDirectory && _expandedPaths.contains(node.path)) {
-          _treeController!.setExpansionState(node, true);
-        }
-        if (node.isDirectory && node.children.isNotEmpty) {
-          expandNodes(node.children.toList());
+    // Count how many direct children this directory has in the full list
+    int directChildCount = 0;
+    bool hasSubdirectories = false;
+    
+    for (var entity in allEntities) {
+      final parentPath = path.dirname(entity.path);
+      
+      // Check if this is a direct child
+      if (parentPath == dirPath) {
+        directChildCount++;
+        
+        // Check if this child is itself a directory
+        if (entity is Directory) {
+          hasSubdirectories = true;
         }
       }
     }
     
-    // Start from root nodes
-    expandNodes(_treeController!.roots.toList());
+    // An intermediate directory has exactly one child that is also a directory
+    // (unless it's a deliberately created empty directory for organization)
+    return directChildCount == 1 && hasSubdirectories;
+  }
+  
+  /// Ensures that a parent path exists in the node map
+  /// Creates any missing directories along the path
+  void _ensureParentPathExists(String parentPath, Map<String, FileTreeNode> nodeMap, FileTreeNode root) {
+    if (nodeMap.containsKey(parentPath)) {
+      // Path already exists in the tree
+      return;
+    }
+    
+    // Create parent directories if they don't exist in the tree
+    String currentPath = widget.project.id;
+    final relativePath = path.relative(parentPath, from: widget.project.id);
+    
+    if (relativePath == '.') {
+      // This is the root directory, which should already be in the map
+      return;
+    }
+    
+    final pathSegments = relativePath.split(path.separator);
+    
+    for (var segment in pathSegments) {
+      final segmentPath = path.join(currentPath, segment);
+      
+      if (!nodeMap.containsKey(segmentPath)) {
+        final parentNode = nodeMap[currentPath]!;
+        final newNode = FileTreeNode(
+          name: segment,
+          path: segmentPath,
+          isDirectory: true,
+        );
+        
+        parentNode.addChild(newNode);
+        nodeMap[segmentPath] = newNode;
+      }
+      
+      currentPath = segmentPath;
+    }
+  }
+  
+  /// Apply the expanded paths to the tree controller
+  void _applyExpandedPaths() {
+    if (_treeController == null) return;
+    
+    // Start from root nodes and recursively expand nodes based on tracked paths
+    _expandNodes(_treeController!.roots.toList());
+  }
+  
+  /// Optimized search function to search through the file tree
+  void _performSearch(String query) {
+    // Save current expanded paths before refreshing for search
+    final expandedPathsCopy = Set<String>.from(_expandedPaths);
+    
+    setState(() {
+      _searchQuery = query.toLowerCase();
+      _rootFuture = _loadProjectFiles(previousExpandedPaths: expandedPathsCopy);
+    });
+    
+    // Update the controller text if it doesn't match the query
+    // (this can happen when the clear button is used)
+    if (_searchController.text != query) {
+      _searchController.text = query;
+    }
+  }
+  
+  // Helper function to recursively find and expand nodes
+  void _expandNodes(List<FileTreeNode> nodes) {
+    for (final node in nodes) {
+      if (node.isDirectory && _expandedPaths.contains(node.path)) {
+        _treeController!.setExpansionState(node, true);
+      }
+      if (node.isDirectory && node.children.isNotEmpty) {
+        _expandNodes(node.children.toList());
+      }
+    }
   }
   
   /// Move a file from one directory to another
@@ -744,6 +824,20 @@ class _FileSelectorState extends State<FileSelector> {
   Future<void> _createNewFile(String fileName, {String? parentDir, String fileType = 'tex'}) async {
     if (fileName.isEmpty) return;
     
+    // Check if the file extension is supported
+    final fileExtension = '.$fileType';
+    if (!FileSystemService.supportedFileExtensions.contains(fileExtension.toLowerCase())) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unsupported file type: $fileType. Please use one of the supported extensions: ${FileSystemService.supportedFileExtensions.map((e) => e.substring(1)).join(', ')}'),
+          backgroundColor: _errorColor,
+          duration: const Duration(seconds: 5),
+        ),
+      );
+      return;
+    }
+    
     final directory = parentDir ?? widget.project.id;
     
     // Create a file path with the specified extension
@@ -1149,12 +1243,12 @@ This is a new document in your project.
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: _editorSideBarWidth,
+      width: 250,
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: Colors.white.withOpacity(0.0),
         borderRadius: BorderRadius.circular(0),
         border: Border(
-          right: BorderSide(color: Colors.white.withOpacity(0.3)),
+          right: BorderSide(color: AppTheme.appBarLine, width: 0.5),
         ),
       ),
       child: Column(
@@ -1174,6 +1268,8 @@ This is a new document in your project.
       padding: const EdgeInsets.only(left: 8, right: 8, top: 8, bottom: 2),
       height: 40,
       child: TextField(
+        controller: _searchController,
+        onChanged: (value) => _performSearch(value),
         decoration: InputDecoration(
           hintText: 'Search',
           hintStyle: TextStyle(color: AppTheme.textSecondary),
@@ -1194,16 +1290,14 @@ This is a new document in your project.
             borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide(color: AppTheme.accent),
           ),
+          // Add clear button when there's text
+          suffixIcon: _searchQuery.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear, color: AppTheme.textSecondary),
+                  onPressed: () => _performSearch(''),
+                )
+              : null,
         ),
-        onChanged: (value) {
-          // Save current expanded paths before refreshing for search
-          final expandedPathsCopy = Set<String>.from(_expandedPaths);
-          
-          setState(() {
-            _searchQuery = value;
-            _rootFuture = _loadProjectFiles(previousExpandedPaths: expandedPathsCopy);
-          });
-        },
       ),
     );
   }
@@ -1294,17 +1388,7 @@ This is a new document in your project.
       
       // Initialize the tree controller with the root node
       if (_treeController == null || _treeController!.roots.isEmpty) {
-        _treeController = TreeController<FileTreeNode>(
-          roots: [root],  // Use root as the only tree root
-          childrenProvider: (node) => node.children,
-          parentProvider: (node) => node.parent,
-        );
-        
-        // Auto-expand the root node
-        if (!_expandedPaths.contains(root.path)) {
-          _expandedPaths.add(root.path);
-          _treeController!.setExpansionState(root, true);
-        }
+        _initTreeController(root);
       }
     }
     
@@ -1315,8 +1399,8 @@ This is a new document in your project.
       // Set the line origin (0.0 = start, 0.5 = center, 1.0 = end)
       origin: 0.5, 
       color: Theme.of(context).colorScheme.outlineVariant,
-      thickness: 1.2,
-      // roundCorners: true,
+      thickness: 1,
+
     );
     
     return Expanded(
@@ -1369,18 +1453,7 @@ This is a new document in your project.
 
           // Safety check for the tree controller
           if (_treeController == null) {
-            // Re-initialize controller if it's somehow null
-            _treeController = TreeController<FileTreeNode>(
-              roots: [root],  // Use root as the only tree root
-              childrenProvider: (node) => node.children,
-              parentProvider: (node) => node.parent,
-            );
-            
-            // Auto-expand the root node
-            if (!_expandedPaths.contains(root.path)) {
-              _expandedPaths.add(root.path);
-              _treeController!.setExpansionState(root, true);
-            }
+            _initTreeController(root);
           }
 
           final itemBorderRadius = BorderRadius.circular(6.0);
@@ -1400,7 +1473,7 @@ This is a new document in your project.
                 ),
               ],
             ),
-            margin: const EdgeInsets.fromLTRB(12.0, 8.0, 12.0, 8.0),
+            margin: const EdgeInsets.fromLTRB(8.0, 8.0, 8.0, 8.0),
             child: ClipRRect(
               borderRadius: itemBorderRadius,
               child: TreeView<FileTreeNode>(
@@ -1565,56 +1638,7 @@ This is a new document in your project.
                         ),
                       );
                       
-                      // Make non-directory nodes draggable
-                      if (!node.isDirectory) {
-                        return TreeDraggable<FileTreeNode>(
-                          node: node,
-                          feedback: Material(
-                            elevation: 4.0,
-                            borderRadius: BorderRadius.circular(8.0),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.primaryContainer,
-                                borderRadius: BorderRadius.circular(8.0),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.description,
-                                    color: _fileIconColor,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    node.name,
-                                    style: TextStyle(
-                                      color: _feedbackTextColor,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          child: TreeIndentation(
-                            entry: entry,
-                            guide: customIndentGuide,
-                            child: content,
-                          ),
-                          childWhenDragging: Opacity(
-                            opacity: 0.5,
-                            child: TreeIndentation(
-                              entry: entry,
-                              guide: customIndentGuide,
-                              child: content,
-                            ),
-                          ),
-                        );
-                      }
-                      
-                      // Make directory nodes draggable too
+                      // Make the node draggable (both files and folders)
                       return TreeDraggable<FileTreeNode>(
                         node: node,
                         feedback: Material(
@@ -1630,8 +1654,11 @@ This is a new document in your project.
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  entry.isExpanded ? Icons.folder_open : Icons.folder,
-                                  color: _folderIconColor,
+                                  // Show appropriate icon based on node type
+                                  node.isDirectory 
+                                    ? (entry.isExpanded ? Icons.folder_open : Icons.folder)
+                                    : Icons.description,
+                                  color: node.isDirectory ? _folderIconColor : _fileIconColor,
                                   size: 20,
                                 ),
                                 const SizedBox(width: 8),
@@ -1639,7 +1666,7 @@ This is a new document in your project.
                                   node.name,
                                   style: TextStyle(
                                     color: _feedbackTextColor,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: node.isDirectory ? FontWeight.bold : FontWeight.normal,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),

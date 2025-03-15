@@ -9,9 +9,9 @@ import '../theme/app_theme.dart';
 
 class EditorPage extends StatefulWidget {
   final Project project;
-  
+
   const EditorPage({super.key, required this.project});
-  
+
   @override
   State<EditorPage> createState() => _EditorPageState();
 }
@@ -19,7 +19,7 @@ class EditorPage extends StatefulWidget {
 class _EditorPageState extends State<EditorPage> {
   Document? _selectedDocument;
   String? _selectedFileName;
-  
+
   @override
   void initState() {
     super.initState();
@@ -29,21 +29,21 @@ class _EditorPageState extends State<EditorPage> {
       appState.setCurrentProject(widget.project);
     });
   }
-  
+
   Future<void> _selectDocument(Document document, String fileName) async {
     final appState = Provider.of<AppState>(context, listen: false);
     await appState.setCurrentDocumentById(document.id, texFile: fileName);
-    
+
     setState(() {
       _selectedDocument = document;
       _selectedFileName = fileName;
     });
   }
-  
+
   @override
   Widget build(BuildContext context) {
     final appState = Provider.of<AppState>(context);
-    
+
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -70,133 +70,121 @@ class _EditorPageState extends State<EditorPage> {
           flexibleSpace: Container(
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: Colors.transparent,
-              border: Border(
-                bottom: BorderSide(
-                  color: Colors.white.withOpacity(0.3),
-                  width: 1,
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  tooltip: 'Back to Projects',
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
-              ),
-            ),
-          child: Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.arrow_back),
-                tooltip: 'Back to Projects',
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-              if (_selectedDocument != null)
-                Expanded(
-                  child: Text(
-                    _selectedFileName ?? '',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppTheme.textSecondary,
+                if (_selectedDocument != null)
+                  Expanded(
+                    child: Text(
+                      _selectedFileName ?? '',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppTheme.textSecondary),
+                    ),
+                  )
+                else
+                  Expanded(
+                    child: Text(
+                      'No file selected',
+                      style: TextStyle(
+                        color: AppTheme.text,
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                   ),
-                )
-              else
-                Expanded(
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Text(
-                    'No file selected',
+                    appState.compilation.status == 'compiling'
+                        ? 'Compiling...'
+                        : appState.compilation.status == 'error'
+                        ? 'Error'
+                        : 'Ready',
                     style: TextStyle(
-                      color: AppTheme.text,
-                      fontStyle: FontStyle.italic,
+                      color:
+                          appState.compilation.status == 'error'
+                              ? AppTheme.error
+                              : appState.compilation.status == 'compiling'
+                              ? AppTheme.warning
+                              : AppTheme.success,
+                      fontSize: 12,
                     ),
                   ),
                 ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  appState.compilation.status == 'compiling'
-                      ? 'Compiling...'
-                      : appState.compilation.status == 'error'
-                          ? 'Error'
-                          : 'Ready',
-                  style: TextStyle(
-                    color: appState.compilation.status == 'error'
-                        ? AppTheme.error
-                        : appState.compilation.status == 'compiling'
-                            ? AppTheme.warning
-                            : AppTheme.success,
+                Text(
+                  '${appState.preview.page}/${appState.preview.totalPages}',
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
                     fontSize: 12,
                   ),
                 ),
-              ),
-              Text(
-                '${appState.preview.page}/${appState.preview.totalPages}',
-                style: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 12,
+                const SizedBox(width: 8),
+                Text(
+                  '${(appState.preview.zoom * 100).round()}%',
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 12,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '${(appState.preview.zoom * 100).round()}%',
-                style: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 12,
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                icon: const Icon(Icons.save),
-                tooltip: 'Save',
-                onPressed: () async {
-                  final currentContent = appState.editor.content;
-                  if (appState.currentTexFile != null) {
-                    await appState.updateCurrentFileContent(currentContent);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('File saved'),
-                          duration: Duration(seconds: 1),
-                        ),
-                      );
+                const SizedBox(width: 8),
+                IconButton(
+                  icon: const Icon(Icons.save),
+                  tooltip: 'Save',
+                  onPressed: () async {
+                    final currentContent = appState.editor.content;
+                    if (appState.currentTexFile != null) {
+                      await appState.updateCurrentFileContent(currentContent);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('File saved'),
+                            duration: Duration(seconds: 1),
+                          ),
+                        );
+                      }
                     }
-                  }
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.play_arrow),
-                tooltip: 'Compile',
-                onPressed: () {
-                  // TODO: 实现编译功能
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Compilation not implemented yet'),
-                      duration: Duration(seconds: 1),
-                    ),
-                  );
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.settings),
-                tooltip: 'Settings',
-                onPressed: () {
-                  // TODO: 设置
-                },
-              ),
-            ],
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(Icons.play_arrow),
+                  tooltip: 'Compile',
+                  onPressed: () {
+                    // TODO: 实现编译功能
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Compilation not implemented yet'),
+                        duration: Duration(seconds: 1),
+                      ),
+                    );
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(Icons.settings),
+                  tooltip: 'Settings',
+                  onPressed: () {
+                    // TODO: 设置
+                  },
+                ),
+              ],
+            ),
           ),
         ),
+        body: Row(
+          children: [
+            // 左侧文件选择器
+            FileSelector(
+              project: widget.project,
+              onFileSelected: _selectDocument,
+            ),
+
+            // 右侧编辑器和预览
+            Expanded(child: const Editor()),
+          ],
+        ),
       ),
-      body: Row(
-        children: [
-          // 左侧文件选择器
-          FileSelector(
-            project: widget.project,
-            onFileSelected: _selectDocument,
-          ),
-          
-          // 右侧编辑器和预览
-          Expanded(
-            child: const Editor(),
-          ),
-        ],
-      ),
-    ),
     );
   }
-} 
+}

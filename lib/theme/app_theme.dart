@@ -40,7 +40,8 @@ class AppTheme {
   static const Color lineNumber = Color(0xFF888888);   // Line number text
   static Color editorDivider = Colors.white.withValues(alpha: 0.2);
   static Color appBarBackground = Color(0xFF2D2D2D);
-  static const Color appBarLine = Colors.white70;
+  // static const Color appBarLine = Colors.white70;
+  static const Color appBarLine = Colors.black;
 
   // background gradient
   static List<Color> backgroundGradient = [

@@ -206,6 +206,9 @@ class AppState extends ChangeNotifier {
         filePath = path.join(documentId, fileName);
       }
       
+      // Set currentTexFile to the actual filename regardless of file type
+      _currentTexFile = fileName;
+      
       final content = await _fileSystemService.readFile(filePath);
       final fileExtension = path.extension(fileName).replaceFirst('.', '');
       
@@ -238,7 +241,8 @@ class AppState extends ChangeNotifier {
       final documentPath = _currentDocument!.id;
       
       String filePath;
-      if (documentPath.endsWith('.tex')) {
+      // Check if documentPath is already a file path (has an extension)
+      if (path.extension(documentPath).isNotEmpty) {
         filePath = documentPath;
       } else {
         filePath = path.join(documentPath, _currentTexFile!);

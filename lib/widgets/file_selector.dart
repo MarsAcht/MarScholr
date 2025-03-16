@@ -78,6 +78,12 @@ class _FileSelectorState extends State<FileSelector> {
   final Color _successColor = Colors.green;
   final Color _selectedItemBackgroundColor = AppTheme.accent.withOpacity(0.3);
   final Color _selectedItemBorderColor = AppTheme.accent;
+  // Alternating row background colors
+  final Color _rowColorEven = Colors.white.withOpacity(0.03);
+  final Color _rowColorOdd = Colors.white.withOpacity(0.08);
+  
+  // Counter for alternating row colors
+  int _rowCounter = 0;
 
 
   
@@ -350,9 +356,27 @@ class _FileSelectorState extends State<FileSelector> {
     final sourcePath = node.path;
     final targetDir = targetNode.path;
     
-    // Check if paths are the same
-    if (path.dirname(sourcePath) == targetDir) {
+    // Check if paths are the same by comparing normalized absolute paths
+    final sourceDir = path.dirname(sourcePath);
+    final normalizedSourceDir = path.normalize(sourceDir);
+    final normalizedTargetDir = path.normalize(targetDir);
+    
+    // Check if source and target paths are the same
+    if (normalizedSourceDir == normalizedTargetDir) {
       debugPrint('File is already in the target directory, no need to move');
+      return;
+    }
+    
+    // Check if we're trying to move a directory into itself or a subdirectory of itself
+    if (node.isDirectory && normalizedTargetDir.startsWith('$normalizedSourceDir${path.separator}')) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Cannot move a folder into itself or its subfolder'),
+            backgroundColor: _errorColor,
+          ),
+        );
+      }
       return;
     }
     
@@ -1478,7 +1502,17 @@ This is a new document in your project.
               borderRadius: itemBorderRadius,
               child: TreeView<FileTreeNode>(
                 treeController: _treeController!,
+                // Add a key to force rebuild when the tree changes
+                key: ValueKey(_treeController!.roots.toString()),
                 nodeBuilder: (context, entry) {
+                  // Reset row counter when building the first node (root)
+                  if (entry.node == _treeController!.roots.first) {
+                    _rowCounter = 0;
+                  }
+                  
+                  // Increment row counter for each node
+                  _rowCounter++;
+                  
                   final node = entry.node;
                   final isSelected = !node.isDirectory && 
                                   _selectedFileName == node.name && 
@@ -1572,6 +1606,9 @@ This is a new document in your project.
                           ? _dropTargetHighlightColor
                           : _transparentColor;
                                             
+                      // Determine background color based on row counter for alternating rows
+                      final Color rowBackgroundColor = _rowCounter % 2 == 0 ? _rowColorEven : _rowColorOdd;
+                      
                       Widget content = Material(
                         color: Colors.transparent,
                         child: Container(
@@ -1580,7 +1617,7 @@ This is a new document in your project.
                                 ? _selectedItemBackgroundColor
                                 : isDropTarget && canAcceptDrop
                                     ? highlightColor
-                                    : null,
+                                    : rowBackgroundColor,
                             // Use border left instead of full border for selection
                             border: isSelected 
                                 ? Border(

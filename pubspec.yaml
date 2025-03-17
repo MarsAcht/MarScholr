@@ -42,6 +42,8 @@ dependencies:
   path: ^1.9.1
   pdfrx: ^1.1.11
   flutter_fancy_tree_view: ^1.6.0
+  re_editor: ^0.7.0
+  re_highlight: ^0.0.3
 
 dev_dependencies:
   flutter_test:

@@ -6,6 +6,9 @@ import 'package:path/path.dart' as path;
 import '../app_state.dart' as app_models;
 import '../theme/app_theme.dart';
 import 'pdf_viewer.dart';
+import 'package:re_editor/re_editor.dart';
+import 'package:re_highlight/languages/latex.dart';
+import 'package:re_highlight/styles/atom-one-light.dart';
 
 class Editor extends StatefulWidget {
   const Editor({super.key});
@@ -15,55 +18,146 @@ class Editor extends StatefulWidget {
 }
 
 class _EditorState extends State<Editor> {
-  late TextEditingController _textController;
+  late CodeLineEditingController _textController;
   // Default split ratio (0.5 means 50% editor, 50% PDF viewer)
   double _splitRatio = 0.4;
-  // 跟踪内容是否已被修改但尚未保存
+  // Track if content has been modified but not saved
   bool _contentChanged = false;
   // Separate focus nodes for keyboard listener and text field
   final FocusNode _keyboardListenerFocusNode = FocusNode();
   final FocusNode _textFieldFocusNode = FocusNode();
+  // Scroll controllers for the code editor
+  final ScrollController _verticalScrollController = ScrollController();
+  final ScrollController _horizontalScrollController = ScrollController();
   
+  // Find functionality variables
+  bool _showFindBar = false;
+  final TextEditingController _findController = TextEditingController();
+  final FocusNode _findFocusNode = FocusNode();
+  List<CodeLineRange> _findResults = [];
+  int _currentFindIndex = -1;
+  bool _caseSensitiveSearch = false;
+  bool _wholeWordSearch = false;
+
   @override
   void initState() {
     super.initState();
     // Initialize with empty text, will be updated in didChangeDependencies
-    _textController = TextEditingController();
+    _textController = CodeLineEditingController();
+
+    // Set up keyboard bindings when the widget is first built
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Register a shortcut for Cmd+S (macOS) or Ctrl+S (others)
+      ServicesBinding.instance.keyboard.addHandler(_handleKeyboardShortcut);
+    });
+    
+    // Add listener to find controller to update search results as user types
+    _findController.addListener(() {
+      _findText(_findController.text);
+    });
   }
-  
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final appState = Provider.of<app_models.AppState>(context);
-    
+
     // Make sure we have valid content before updating the controller
     if (_textController.text != appState.editor.content) {
-      // Save cursor position before updating text
-      final cursorPosition = _textController.selection.baseOffset;
-      
-      // Update text
-      _textController.text = appState.editor.content;
-      
-      // Try to restore cursor position if possible
-      if (cursorPosition > 0 && cursorPosition <= appState.editor.content.length) {
-        _textController.selection = TextSelection.fromPosition(
-          TextPosition(offset: cursorPosition)
-        );
-      } else {
-        // Set cursor at the beginning if we can't restore position
-        _textController.selection = const TextSelection.collapsed(offset: 0);
-      }
-      
-      _contentChanged = false;
+      // Use Future.microtask to avoid updating during build phase
+      Future.microtask(() {
+        // Update text without triggering onChanged
+        _textController.text = appState.editor.content;
+        
+        // Clear the undo history to prevent undo operations from affecting previous files
+        _textController.clearHistory();
+        
+        // Reset content changed flag
+        setState(() {
+          _contentChanged = false;
+        });
+      });
     }
   }
-  
+
   @override
   void dispose() {
     _textController.dispose();
     _textFieldFocusNode.dispose();
     _keyboardListenerFocusNode.dispose();
+    _verticalScrollController.dispose();
+    _horizontalScrollController.dispose();
+    // Remove listener before disposing the controller
+    _findController.removeListener(() {
+      _findText(_findController.text);
+    });
+    _findController.dispose();
+    _findFocusNode.dispose();
+    // Remove our keyboard handler when widget is disposed
+    ServicesBinding.instance.keyboard.removeHandler(_handleKeyboardShortcut);
     super.dispose();
+  }
+
+  // Global keyboard shortcut handler for save
+  bool _handleKeyboardShortcut(KeyEvent event) {
+    // Debug print to see what keys are being pressed
+    // debugPrint(
+    //   'Global key event: ${event.logicalKey}, meta: ${HardwareKeyboard.instance.isMetaPressed}, '
+    //   'control: ${HardwareKeyboard.instance.isControlPressed}',
+    // );
+
+    if (event is KeyDownEvent) {
+      // Save shortcut (Cmd+S or Ctrl+S)
+      if (event.logicalKey == LogicalKeyboardKey.keyS &&
+          ((Platform.isMacOS && HardwareKeyboard.instance.isMetaPressed) ||
+              (!Platform.isMacOS &&
+                  HardwareKeyboard.instance.isControlPressed))) {
+        debugPrint('Save shortcut detected');
+        _saveFile();
+        return true; // Return true to indicate we've handled this key
+      }
+      
+      // Find shortcut (Cmd+F or Ctrl+F)
+      if (event.logicalKey == LogicalKeyboardKey.keyF &&
+          ((Platform.isMacOS && HardwareKeyboard.instance.isMetaPressed) ||
+              (!Platform.isMacOS &&
+                  HardwareKeyboard.instance.isControlPressed))) {
+        debugPrint('Find shortcut detected');
+        setState(() {
+          _showFindBar = true;
+          // Schedule focus on find input box
+          Future.microtask(() => _findFocusNode.requestFocus());
+        });
+        return true;
+      }
+      
+      // Find next (F3)
+      if (event.logicalKey == LogicalKeyboardKey.f3) {
+        if (_findResults.isNotEmpty) {
+          _findNext();
+          return true;
+        }
+      }
+      
+      // Find previous (Shift+F3)
+      if (event.logicalKey == LogicalKeyboardKey.f3 && 
+          HardwareKeyboard.instance.isShiftPressed) {
+        if (_findResults.isNotEmpty) {
+          _findPrevious();
+          return true;
+        }
+      }
+      
+      // Close find bar (Escape)
+      if (event.logicalKey == LogicalKeyboardKey.escape && _showFindBar) {
+        setState(() {
+          _showFindBar = false;
+          _clearFindResults();
+        });
+        return true;
+      }
+    }
+    return false; // Let other handlers process this key
   }
 
   // 处理保存文件操作
@@ -72,9 +166,14 @@ class _EditorState extends State<Editor> {
     final appState = Provider.of<app_models.AppState>(context, listen: false);
     // Check if we have a current document to save
     if (appState.currentDocument != null) {
-      final fileName = appState.currentTexFile ?? path.basename(appState.currentDocument!.id);
+      final fileName =
+          appState.currentTexFile ??
+          path.basename(appState.currentDocument!.id);
       debugPrint('Saving file: $fileName');
-      final success = await appState.updateCurrentFileContent(_textController.text);
+      final success = await appState.updateCurrentFileContent(
+        _textController.text,
+      );
+      // print(_textController.text);
       if (success && mounted) {
         setState(() {
           _contentChanged = false;
@@ -94,41 +193,140 @@ class _EditorState extends State<Editor> {
     }
   }
 
+  // Find text in the editor
+  void _findText(String query) {
+    if (query.isEmpty) {
+      setState(() {
+        _findResults = [];
+        _currentFindIndex = -1;
+      });
+      return;
+    }
+    
+    final text = _textController.text;
+    final List<CodeLineRange> results = [];
+    
+    // Handle case sensitivity
+    String searchText = text;
+    String searchQuery = query;
+    if (!_caseSensitiveSearch) {
+      searchText = text.toLowerCase();
+      searchQuery = query.toLowerCase();
+    }
+    
+    // Simple search implementation
+    int startIndex = 0;
+    while (true) {
+      int foundIndex;
+      if (_wholeWordSearch) {
+        // Whole word search using regex
+        final regExp = RegExp(
+          _caseSensitiveSearch ? '\\b$query\\b' : '\\b$query\\b',
+          caseSensitive: _caseSensitiveSearch,
+        );
+        final match = regExp.stringMatch(searchText.substring(startIndex));
+        foundIndex = match != null ? searchText.indexOf(match, startIndex) : -1;
+      } else {
+        // Normal search
+        foundIndex = searchText.indexOf(searchQuery, startIndex);
+      }
+      
+      if (foundIndex == -1) break;
+      
+      // Calculate line and column for the matched text
+      final beforeText = text.substring(0, foundIndex);
+      final lineBreaks = '\n'.allMatches(beforeText).length;
+      final lastNewlineIndex = beforeText.lastIndexOf('\n');
+      final column = lastNewlineIndex == -1 ? foundIndex : foundIndex - lastNewlineIndex - 1;
+      
+      // In CodeLineRange, index is the line number, and start/end are character offsets
+      results.add(CodeLineRange(
+        index: lineBreaks,
+        start: column,
+        end: column + query.length,
+      ));
+      
+      // Move to next position
+      startIndex = foundIndex + query.length;
+    }
+    
+    setState(() {
+      _findResults = results;
+      _currentFindIndex = results.isNotEmpty ? 0 : -1;
+      if (_currentFindIndex >= 0) {
+        _scrollToCurrentResult();
+      }
+    });
+  }
+  
+  // Clear search results
+  void _clearFindResults() {
+    setState(() {
+      _findResults = [];
+      _currentFindIndex = -1;
+    });
+  }
+  
+  // Find next occurrence
+  void _findNext() {
+    if (_findResults.isEmpty) return;
+    
+    setState(() {
+      _currentFindIndex = (_currentFindIndex + 1) % _findResults.length;
+      _scrollToCurrentResult();
+    });
+  }
+  
+  // Find previous occurrence
+  void _findPrevious() {
+    if (_findResults.isEmpty) return;
+    
+    setState(() {
+      _currentFindIndex = (_currentFindIndex - 1 + _findResults.length) % _findResults.length;
+      _scrollToCurrentResult();
+    });
+  }
+  
+  // Scroll to the current search result
+  void _scrollToCurrentResult() {
+    if (_currentFindIndex < 0 || _currentFindIndex >= _findResults.length) return;
+    
+    final result = _findResults[_currentFindIndex];
+    
+    // Use the text controller to set selection using CodeLineSelection
+    _textController.selection = CodeLineSelection(
+      baseIndex: result.index,
+      baseOffset: result.start,
+      extentIndex: result.index,
+      extentOffset: result.end,
+    );
+    
+    // Make the selection visible using a CodeLinePosition
+    final position = CodeLinePosition(
+      index: result.index,
+      offset: result.start,
+    );
+    _textController.makePositionVisible(position);
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = Provider.of<app_models.AppState>(context);
     final screenWidth = MediaQuery.of(context).size.width;
-    
-    return Focus(
-      focusNode: _keyboardListenerFocusNode,
-      onKeyEvent: (FocusNode node, KeyEvent event) {
-        if (event is KeyDownEvent) {
-          if ((Platform.isMacOS && 
-               event.logicalKey == LogicalKeyboardKey.keyS &&
-               HardwareKeyboard.instance.isMetaPressed) ||
-              (!Platform.isMacOS && 
-               event.logicalKey == LogicalKeyboardKey.keyS &&
-               HardwareKeyboard.instance.isControlPressed)) {
-            debugPrint('Command+S or Ctrl+S detected');
-            _saveFile();
-            return KeyEventResult.handled;
-          }
-        }
-        return KeyEventResult.ignored;
-      },
-      child: Column(
-        children: [
-          // Main editor/preview area
-          Expanded(
-            child: Row(
-              children: [
-                // Text editor section
-                SizedBox(
-                  width: screenWidth * _splitRatio,
-                  child: Container(
-                    color: AppTheme.editorBackground,
-                    padding: const EdgeInsets.all(16.0),
-                    child: appState.currentTexFile == null 
+
+    return Column(
+      children: [
+        // Main editor/preview area
+        Expanded(
+          child: Row(
+            children: [
+              // Text editor section
+              SizedBox(
+                width: screenWidth * _splitRatio,
+                child: Container(
+                  color: AppTheme.editorBackground,
+                  padding: const EdgeInsets.all(0.0),
+                  child: appState.currentTexFile == null
                       ? Center(
                           child: Text(
                             'No file selected. Please select a file from the sidebar.',
@@ -139,133 +337,340 @@ class _EditorState extends State<Editor> {
                             textAlign: TextAlign.center,
                           ),
                         )
-                      : TextField(
-                          controller: _textController,
-                          focusNode: _textFieldFocusNode,
-                          style: const TextStyle(
-                            color: AppTheme.text,
-                            fontFamily: 'Courier New',
-                            fontSize: 14,
-                          ),
-                          decoration: InputDecoration(
-                            border: InputBorder.none,
-                            hintText: appState.currentTexFile == null ? 'No file selected' : 'Enter your LaTeX code here',
-                            hintStyle: TextStyle(color: AppTheme.textDisabled),
-                          ),
-                          maxLines: null,
-                          expands: true,
-                          textAlignVertical: TextAlignVertical.top,
-                          enabled: appState.currentTexFile != null,
-                          onChanged: (value) {
-                            // Update the editor state when text changes
-                            final newEditor = appState.editor.copyWith(
-                              content: value,
-                              cursor: app_models.CursorPosition(
-                                line: 0, // This is simplified, you'd need to calculate actual line/column
-                                column: 0,
+                      : Column(
+                          children: [
+                            // Find bar (shown conditionally within the code editor section)
+                            if (_showFindBar)
+                              FindBar(
+                                controller: _findController,
+                                focusNode: _findFocusNode,
+                                caseSensitive: _caseSensitiveSearch,
+                                wholeWord: _wholeWordSearch,
+                                onCaseSensitiveToggle: () {
+                                  setState(() {
+                                    _caseSensitiveSearch = !_caseSensitiveSearch;
+                                    _findText(_findController.text);
+                                  });
+                                },
+                                onWholeWordToggle: () {
+                                  setState(() {
+                                    _wholeWordSearch = !_wholeWordSearch;
+                                    _findText(_findController.text);
+                                  });
+                                },
+                                onClose: () {
+                                  setState(() {
+                                    _showFindBar = false;
+                                    _clearFindResults();
+                                  });
+                                },
+                                findResults: _findResults,
+                                currentFindIndex: _currentFindIndex,
+                                onFindPrevious: _findPrevious,
+                                onFindNext: _findNext,
                               ),
-                            );
-                            appState.updateEditor(newEditor);
-                            setState(() {
-                              _contentChanged = true;
-                            });
-                          },
+                            // Expanded code editor
+                            Expanded(
+                              child: CodeEditor(
+                                // Use the standard line numbers and code folding indicators
+                                indicatorBuilder: (
+                                  context,
+                                  editingController,
+                                  chunkController,
+                                  notifier,
+                                ) {
+                                  return Row(
+                                    children: [
+                                      DefaultCodeLineNumber(
+                                        controller: editingController,
+                                        notifier: notifier,
+                                      ),
+                                      DefaultCodeChunkIndicator(
+                                        width: 20,
+                                        controller: chunkController,
+                                        notifier: notifier,
+                                      ),
+                                    ],
+                                  );
+                                },
+                                controller: _textController,
+                                focusNode: _textFieldFocusNode,
+                                // Enable word wrapping to improve readability
+                                wordWrap: true,
+                                // Apply optimized styling
+                                style: CodeEditorStyle(
+                                  fontSize: 12,
+                                  codeTheme: CodeHighlightTheme(
+                                    languages: {
+                                      'latex': CodeHighlightThemeMode(
+                                        mode: langLatex,
+                                      ),
+                                    },
+                                    theme: atomOneLightTheme,
+                                  ),
+                                ),
+                                // Use class scoped scroll controllers for better state management
+                                scrollController: CodeScrollController(
+                                  verticalScroller: _verticalScrollController,
+                                  horizontalScroller: _horizontalScrollController,
+                                ),
+                                // Use the default chunk analyzer for auto-folding of braces
+                                chunkAnalyzer: DefaultCodeChunkAnalyzer(),
+                                onChanged: (value) {
+                                  // Use Future.microtask to avoid updating during build phase
+                                  Future.microtask(() {
+                                    // Update the editor state when text changes
+                                    final newEditorState = appState.editor.copyWith(
+                                      content: _textController.text,
+                                      timestamp: DateTime.now().millisecondsSinceEpoch,
+                                    );
+                                    appState.updateEditor(newEditorState);
+                                    setState(() {
+                                      _contentChanged = true;
+                                    });
+                                  });
+                                },
+                              ),
+                            ),
+                          ],
                         ),
-                  ),
                 ),
-                
-                // Draggable divider
-                GestureDetector(
-                  onHorizontalDragUpdate: (details) {
-                    setState(() {
-                      // Update split ratio based on drag delta
-                      _splitRatio += details.delta.dx / screenWidth;
-                      // Constrain split ratio to sensible range (20% - 80%)
-                      _splitRatio = _splitRatio.clamp(0.2, 0.8);
-                    });
-                  },
-                  child: MouseRegion(
-                    cursor: SystemMouseCursors.resizeLeftRight,
-                    child: Container(
-                      width: 8,
-                      color: AppTheme.editorDivider,
-                      child: Center(
-                        child: Container(
-                          width: 2,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppTheme.text.withValues(alpha: 0.8),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
+              ),
+
+              // Draggable divider
+              GestureDetector(
+                onHorizontalDragUpdate: (details) {
+                  setState(() {
+                    // Update split ratio based on drag delta
+                    _splitRatio += details.delta.dx / screenWidth;
+                    // Constrain split ratio to sensible range (20% - 80%)
+                    _splitRatio = _splitRatio.clamp(0.2, 0.8);
+                  });
+                },
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.resizeLeftRight,
+                  child: Container(
+                    width: 8,
+                    color: AppTheme.editorDivider,
+                    child: Center(
+                      child: Container(
+                        width: 2,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AppTheme.text.withValues(alpha: 0.8),
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       ),
                     ),
                   ),
                 ),
-                
-                // Preview section
-                Expanded(
-                  child: Container(
-                    color: AppTheme.surfaceVariant,
-                    child: const CustomPdfViewer(
-                      pdfPath: 'assets/pdfs/example.pdf',
-                    ),
+              ),
+
+              // Preview section
+              Expanded(
+                child: Container(
+                  color: AppTheme.surfaceVariant,
+                  child: const CustomPdfViewer(
+                    pdfPath: 'assets/pdfs/example.pdf',
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+        ),
+
+        // Lower status bar
+        Container(
+          color: AppTheme.editorBackground.withValues(alpha: 0.2),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Row(
+            children: [
+              Text(
+                appState.currentTexFile == null
+                    ? 'No file selected'
+                    : 'File: ${appState.currentTexFile}',
+                style: TextStyle(
+                  color: AppTheme.text.withValues(alpha: 0.7),
+                  fontSize: 12,
+                ),
+              ),
+              const Spacer(),
+              // Add an indicator to show if file has unsaved changes
+              if (_contentChanged)
+                Row(
+                  children: [
+                    Icon(
+                      Icons.data_saver_off,
+                      size: 18,
+                      color: AppTheme.warning,
+                    ),
+                    Text(
+                      ' Modified',
+                      style: TextStyle(
+                        color: AppTheme.warning,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              if (!_contentChanged)
+                Row(
+                  children: [
+                    Icon(
+                      Icons.data_saver_off,
+                      size: 18,
+                      color: AppTheme.success,
+                    ),
+                    Text(
+                      ' Saved',
+                      style: TextStyle(
+                        color: AppTheme.success,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class FindBar extends StatelessWidget {
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool caseSensitive;
+  final bool wholeWord;
+  final VoidCallback onCaseSensitiveToggle;
+  final VoidCallback onWholeWordToggle;
+  final VoidCallback onClose;
+  final List findResults;
+  final int currentFindIndex;
+  final VoidCallback onFindPrevious;
+  final VoidCallback onFindNext;
+
+  const FindBar({
+    Key? key,
+    required this.controller,
+    required this.focusNode,
+    required this.caseSensitive,
+    required this.wholeWord,
+    required this.onCaseSensitiveToggle,
+    required this.onWholeWordToggle,
+    required this.onClose,
+    required this.findResults,
+    required this.currentFindIndex,
+    required this.onFindPrevious,
+    required this.onFindNext,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: AppTheme.editorBackground,
+      child: Row(
+        children: [
+          // Find input field
+          Expanded(
+            child: TextField(
+              controller: controller,
+              focusNode: focusNode,
+              decoration: InputDecoration(
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(4),
+                  borderSide: BorderSide(color: AppTheme.border),
+                ),
+                hintText: 'Find in file...',
+                hintStyle: TextStyle(color: AppTheme.textSecondary),
+                prefixIcon: Icon(Icons.search, size: 18, color: AppTheme.textSecondary),
+              ),
+              onChanged: (value) {
+                // Search is handled by the listener in initState
+              },
+              style: TextStyle(color: AppTheme.text, fontSize: 12),
             ),
           ),
-          
-          // Lower status bar
-          Container(
-            color: AppTheme.editorBackground.withValues(alpha: 0.2),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Row(
-              children: [
-                Text(
-                  appState.currentTexFile == null
-                      ? 'No file selected'
-                      : 'Line: ${appState.editor.cursor.line + 1}, Column: ${appState.editor.cursor.column + 1}',
-                  style: TextStyle(
-                    color: AppTheme.text.withValues(alpha: 0.7),
-                    fontSize: 12,
-                  ),
-                ),
-                const Spacer(),
-                // Add an indicator to show if file has unsaved changes
-                if (_contentChanged) 
-                  Row(
-                    children: [
-                      Icon(Icons.data_saver_off, size: 18, color: AppTheme.warning,),
-                      Text(
-                        ' Modified',
-                        style: TextStyle(
-                          color: AppTheme.warning,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                if (!_contentChanged)
-                  Row(
-                    children: [
-                      Icon(Icons.data_saver_off, size: 18, color: AppTheme.success),
-                      Text(
-                        ' Saved',
-                        style: TextStyle(
-                          color: AppTheme.success,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
+          const SizedBox(width: 8),
+          // Result counter
+          if (findResults.isNotEmpty)
+            Container(
+              decoration: BoxDecoration(
+                color: AppTheme.background,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                '${currentFindIndex + 1} of ${findResults.length}',
+                style: TextStyle(color: AppTheme.text, fontSize: 12),
+              ),
             ),
+          const SizedBox(width: 8),
+          // Previous/Next buttons
+          IconButton(
+            icon: const Icon(Icons.keyboard_arrow_up),
+            onPressed: findResults.isNotEmpty ? onFindPrevious : null,
+            tooltip: 'Previous match (Shift+F3)',
+            iconSize: 20,
+            color: AppTheme.text,
+          ),
+          IconButton(
+            icon: const Icon(Icons.keyboard_arrow_down),
+            onPressed: findResults.isNotEmpty ? onFindNext : null,
+            tooltip: 'Next match (F3)',
+            iconSize: 20,
+            color: AppTheme.text,
+          ),
+          const SizedBox(width: 8),
+          // Case sensitive toggle
+          Tooltip(
+            message: 'Match case',
+            child: InkWell(
+              onTap: onCaseSensitiveToggle,
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: caseSensitive ? AppTheme.highlight : Colors.transparent,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: AppTheme.border),
+                ),
+                child: Text('Aa', style: TextStyle(color: AppTheme.text, fontSize: 12)),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Whole word toggle
+          Tooltip(
+            message: 'Match whole word',
+            child: InkWell(
+              onTap: onWholeWordToggle,
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: wholeWord ? AppTheme.highlight : Colors.transparent,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: AppTheme.border),
+                ),
+                child: Text('W', style: TextStyle(color: AppTheme.text, fontSize: 12)),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Close button
+          IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: onClose,
+            tooltip: 'Close (Escape)',
+            iconSize: 20,
+            color: AppTheme.text,
           ),
         ],
       ),
     );
   }
-} 
+}

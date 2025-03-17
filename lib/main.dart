@@ -41,7 +41,6 @@ class MyApp extends StatelessWidget {
         editor: EditorState(
           currentFile: '',
           content: '',
-          cursor: CursorPosition(line: 0, column: 0),
           timestamp: DateTime.now().millisecondsSinceEpoch,
         ),
         preview: PreviewState(

@@ -7,7 +7,7 @@ import '../services/file_system_service.dart';
 import 'package:flutter_fancy_tree_view/flutter_fancy_tree_view.dart';
 import '../models/project.dart';
 import '../models/document.dart';
-import '../app_state.dart' hide TextSelection;  // Hide TextSelection from app_state.dart
+import '../app_state.dart';
 import '../theme/app_theme.dart';
 
 /// Represents a node in the file tree
@@ -561,7 +561,7 @@ class _FileSelectorState extends State<FileSelector> {
         final newEditor = appState.editor.copyWith(
           content: '',
           currentFile: '',
-          cursor: CursorPosition(line: 0, column: 0),
+          timestamp: DateTime.now().millisecondsSinceEpoch,
         );
         appState.updateEditor(newEditor);
       }
@@ -1292,6 +1292,7 @@ This is a new document in your project.
       padding: const EdgeInsets.only(left: 8, right: 8, top: 8, bottom: 2),
       height: 40,
       child: TextField(
+        style: TextStyle(color: AppTheme.text, fontSize: 12),
         controller: _searchController,
         onChanged: (value) => _performSearch(value),
         decoration: InputDecoration(

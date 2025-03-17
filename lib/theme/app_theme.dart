@@ -26,6 +26,7 @@ class AppTheme {
   static const Color background = Color(0xFF1E1E1E);   // Background (macOS dark gray)
   static const Color surface = Color(0xFF2D2D2D);      // Surface
   static const Color surfaceVariant = Color(0xFF3D3D3D); // Surface variant
+  static const Color highlight = Color(0xFF3A3E42);    // Subtle highlight color
   static const Color border = Color(0xFF494949);       // Border
   static const Color divider = Color(0xFF494949);      // Divider
   

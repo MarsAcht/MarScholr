@@ -45,8 +45,8 @@ class AppTheme {
 
   // background gradient
   static List<Color> backgroundGradient = [
-    Colors.blueGrey.shade900,
-    Colors.blueGrey.shade700,
+    Colors.grey.shade900,
+    Colors.grey.shade800,
   ];
   
   // Utility method to create a color with custom alpha

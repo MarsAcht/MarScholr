@@ -46,7 +46,7 @@ class AppTheme {
 
   // background gradient
   static List<Color> backgroundGradient = [
-    Colors.grey.shade900,
+    Colors.grey.shade800,
     Colors.grey.shade800,
   ];
   

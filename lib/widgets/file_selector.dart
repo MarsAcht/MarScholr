@@ -870,18 +870,7 @@ class _FileSelectorState extends State<FileSelector> {
     // Create the file with appropriate content based on file type
     String initialContent = '';
     if (fileType == 'tex') {
-      initialContent = '''\documentclass{article}
-\title{$fileName}
-\author{User}
-\date{\today}
-
-\begin{document}
-\maketitle
-
-This is a new document in your project.
-
-\end{document}
-''';
+      initialContent = "${fileName} This is a new LaTeX file.";
     } else if (fileType == 'txt') {
       initialContent = 'This is a new text file.';
     } else if (fileType == 'md') {

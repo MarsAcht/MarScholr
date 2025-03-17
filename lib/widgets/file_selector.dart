@@ -67,7 +67,7 @@ class _FileSelectorState extends State<FileSelector> {
   // Colors - using static constants for optimization
   static const Color _transparentColor = Colors.transparent;
   final Color _folderIconColor = Colors.amber;
-  final Color _fileIconColor = AppTheme.accent.withValues(alpha: 0.7);
+  final Color _fileIconColor = Colors.blue.shade500;
   final Color _dropTargetHighlightColor = Colors.green.withOpacity(0.3);
   final Color _dropTargetBorderColor = Colors.green;
   final Color _dropTargetTextColor = Colors.green[800]!;
@@ -79,11 +79,10 @@ class _FileSelectorState extends State<FileSelector> {
   final Color _selectedItemBackgroundColor = AppTheme.accent.withOpacity(0.3);
   final Color _selectedItemBorderColor = AppTheme.accent;
   // Alternating row background colors
-  final Color _rowColorEven = Colors.white.withOpacity(0.03);
-  final Color _rowColorOdd = Colors.white.withOpacity(0.08);
+  final Color _rowColorEven = Colors.white.withOpacity(0.08);
+  final Color _rowColorOdd = Colors.white.withOpacity(0.03);
   
-  // Counter for alternating row colors
-  int _rowCounter = 0;
+  // We use entry.index for alternating row colors instead of a counter
 
 
   
@@ -368,7 +367,7 @@ class _FileSelectorState extends State<FileSelector> {
     }
     
     // Check if we're trying to move a directory into itself or a subdirectory of itself
-    if (node.isDirectory && normalizedTargetDir.startsWith('$normalizedSourceDir${path.separator}')) {
+    if (node.isDirectory && normalizedTargetDir.startsWith('${node.path}${path.separator}')) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1506,13 +1505,7 @@ This is a new document in your project.
                 // Add a key to force rebuild when the tree changes
                 key: ValueKey(_treeController!.roots.toString()),
                 nodeBuilder: (context, entry) {
-                  // Reset row counter when building the first node (root)
-                  if (entry.node == _treeController!.roots.first) {
-                    _rowCounter = 0;
-                  }
-                  
-                  // Increment row counter for each node
-                  _rowCounter++;
+                  // We no longer need to track row counter here as we're using entry.index directly
                   
                   final node = entry.node;
                   final isSelected = !node.isDirectory && 
@@ -1607,8 +1600,10 @@ This is a new document in your project.
                           ? _dropTargetHighlightColor
                           : _transparentColor;
                                             
-                      // Determine background color based on row counter for alternating rows
-                      final Color rowBackgroundColor = _rowCounter % 2 == 0 ? _rowColorEven : _rowColorOdd;
+                      // Determine background color based on tree level and node index for consistent alternating rows
+                      // Using entry.level ensures consistent alternating colors even during drag operations
+                      final int nodeIndex = entry.index;
+                      final Color rowBackgroundColor = nodeIndex % 2 == 0 ? _rowColorEven : _rowColorOdd;
                       
                       Widget content = Material(
                         color: Colors.transparent,
@@ -1656,12 +1651,13 @@ This is a new document in your project.
                                       Icons.description,
                                       color: _fileIconColor,
                                     ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
                                       node.name,
                                       style: TextStyle(
-                                        fontWeight: node.isDirectory ? FontWeight.bold : FontWeight.normal,
+                                        // fontWeight: node.isDirectory ? FontWeight.bold : FontWeight.normal,
+                                        fontWeight: FontWeight.normal,
                                         color: isDropTarget && canAcceptDrop ? _dropTargetTextColor : null,
                                       ),
                                       overflow: TextOverflow.ellipsis,
@@ -1685,7 +1681,7 @@ This is a new document in your project.
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primaryContainer,
+                              color: Colors.grey.withOpacity(0.2),
                               borderRadius: BorderRadius.circular(8.0),
                             ),
                             child: Row(
@@ -1703,7 +1699,7 @@ This is a new document in your project.
                                 Text(
                                   node.name,
                                   style: TextStyle(
-                                    color: _feedbackTextColor,
+                                    color: Colors.white70,
                                     fontWeight: node.isDirectory ? FontWeight.bold : FontWeight.normal,
                                   ),
                                   overflow: TextOverflow.ellipsis,

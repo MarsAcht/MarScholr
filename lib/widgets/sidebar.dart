@@ -23,6 +23,8 @@ class AppSidebar extends StatelessWidget {
     final double sidebarBgAlpha = 0.6;
     final sidebarBgGradientColor = AppTheme.backgroundGradient.map((color) => color.withValues(alpha: sidebarBgAlpha)).toList();
 
+    final double avatarHeight = 76;
+
     return Container(
       width: sidebarWidth,
       height: double.infinity,
@@ -39,10 +41,10 @@ class AppSidebar extends StatelessWidget {
         extendBody: true,
         extendBodyBehindAppBar: true,
         appBar: PreferredSize(
-          preferredSize: Size.fromHeight(_calculateNavigationMenuHeight(context, tileWidth)),
+          preferredSize: Size.fromHeight(_calculateNavigationMenuHeight(context, avatarHeight)),
           child: Align(
             alignment: Alignment.bottomCenter,
-            child: _buildNavigationMenu(context, currentIndex, tileWidth, iconSize, scaffoldState),
+            child: _buildNavigationMenu(context, currentIndex, tileWidth, iconSize, scaffoldState, avatarHeight),
           ),
         ),
         body: SingleChildScrollView(
@@ -50,7 +52,7 @@ class AppSidebar extends StatelessWidget {
             padding: const EdgeInsets.all(8.0),
             child: Column(
               children: [
-                SizedBox(height: _calculateNavigationMenuHeight(context, tileWidth) + MediaQuery.of(context).viewPadding.top),
+                SizedBox(height: _calculateNavigationMenuHeight(context, avatarHeight) + MediaQuery.of(context).viewPadding.top),
                 _buildProfileSection(context),
                 const SizedBox(height: 8),
                 _buildButtonList(context),
@@ -63,7 +65,7 @@ class AppSidebar extends StatelessWidget {
   }
 
   // Calculate the height needed for the navigation menu
-  double _calculateNavigationMenuHeight(BuildContext context, double tileWidth) {
+  double _calculateNavigationMenuHeight(BuildContext context, double avatarHeight) {
     // Base padding (vertical padding in _buildNavigationMenu)
     double basePadding = 24.0; // 12.0 top + 12.0 bottom
     
@@ -74,7 +76,16 @@ class AppSidebar extends StatelessWidget {
     int buttonCount = 2;
     
     // Calculate total height
-    return basePadding + (buttonHeight * buttonCount);
+    return basePadding + (buttonHeight * buttonCount) + avatarHeight;
+  }
+
+  // Build the avatar section
+  Widget _buildAvatar(
+    double logoHeight,
+  ) {
+    return Container(
+      child: ProfileCard(),
+    );
   }
   
   // Build a list of sidebar buttons
@@ -176,9 +187,6 @@ class AppSidebar extends StatelessWidget {
     return GlassContainer(
       child: Column(
         children: [
-          // User profile card
-          const ProfileCard(),
-          
           // Quick action button
           ActionButton(
             icon: Icons.add_circle_outline,
@@ -241,7 +249,8 @@ class AppSidebar extends StatelessWidget {
     int currentIndex, 
     double tileWidth, 
     double iconSize, 
-    MainScaffoldState? scaffoldState
+    MainScaffoldState? scaffoldState,
+    double logoHeight,
   ) {
     // Custom border radius that only rounds the bottom corners
     const BorderRadius customBorderRadius = BorderRadius.only(
@@ -275,6 +284,8 @@ class AppSidebar extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
+                _buildAvatar(logoHeight),
+
                 _buildSplitNavigationButton(
                   context: context, 
                   currentIndex: currentIndex, 

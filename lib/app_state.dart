@@ -5,54 +5,25 @@ import 'models/document.dart';
 import 'models/project.dart';
 import 'package:path/path.dart' as path;
 
-class CursorPosition {
-  final int line;
-  final int column;
-
-  CursorPosition({required this.line, required this.column});
-}
-
-class TextSelection {
-  final int startLine;
-  final int startColumn;
-  final int endLine;
-  final int endColumn;
-
-  TextSelection({
-    required this.startLine,
-    required this.startColumn,
-    required this.endLine,
-    required this.endColumn,
-  });
-}
-
 class EditorState {
   String currentFile;
   String content;
-  CursorPosition cursor;
-  TextSelection? selection;
   int timestamp;
 
   EditorState({
     required this.currentFile,
     required this.content,
-    required this.cursor,
-    this.selection,
     this.timestamp = 0,
   });
 
   EditorState copyWith({
     String? currentFile,
     String? content,
-    CursorPosition? cursor,
-    TextSelection? selection,
     int? timestamp,
   }) {
     return EditorState(
       currentFile: currentFile ?? this.currentFile,
       content: content ?? this.content,
-      cursor: cursor ?? this.cursor,
-      selection: selection ?? this.selection,
       timestamp: timestamp ?? this.timestamp,
     );
   }
@@ -333,7 +304,6 @@ class AppState extends ChangeNotifier {
     _editor = _editor.copyWith(
       content: '',
       currentFile: '',
-      cursor: CursorPosition(line: 0, column: 0),
       timestamp: DateTime.now().millisecondsSinceEpoch,
     );
     
@@ -419,7 +389,6 @@ class AppState extends ChangeNotifier {
     _editor = _editor.copyWith(
       content: content,
       currentFile: _currentTexFile,
-      cursor: CursorPosition(line: 0, column: 0),
       timestamp: DateTime.now().millisecondsSinceEpoch,
     );
     notifyListeners();

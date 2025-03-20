@@ -1255,7 +1255,8 @@ class _FileSelectorState extends State<FileSelector> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 250,
+      // Width is now controlled by the parent widget
+      width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.0),
         borderRadius: BorderRadius.circular(0),
@@ -1337,8 +1338,8 @@ class _FileSelectorState extends State<FileSelector> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.note_add, color: AppTheme.text, size: 18),
-                  const SizedBox(width: 4),
-                  const Text('File', style: TextStyle(fontSize: 12))
+                  // const SizedBox(width: 4),
+                  // const Text('File', style: TextStyle(fontSize: 12))
                 ],
               ),
             ),
@@ -1360,15 +1361,15 @@ class _FileSelectorState extends State<FileSelector> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.create_new_folder, color: AppTheme.text, size: 18),
-                  const SizedBox(width: 4),
-                  const Text('Folder', style: TextStyle(fontSize: 12))
+                  // const SizedBox(width: 4),
+                  // const Text('Folder', style: TextStyle(fontSize: 12))
                 ],
               ),
             ),
           ),
           const SizedBox(width: 8),
-          SizedBox(
-            width: 40,
+          Expanded(
+            // width: 40,
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 12.0),

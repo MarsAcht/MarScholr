@@ -19,6 +19,8 @@ class EditorPage extends StatefulWidget {
 class _EditorPageState extends State<EditorPage> {
   Document? _selectedDocument;
   String? _selectedFileName;
+  // Default width for the file selector
+  double _fileSelectorWidth = 250;
 
   @override
   void initState() {
@@ -175,9 +177,41 @@ class _EditorPageState extends State<EditorPage> {
         body: Row(
           children: [
             // 左侧文件选择器
-            FileSelector(
-              project: widget.project,
-              onFileSelected: _selectDocument,
+            SizedBox(
+              width: _fileSelectorWidth,
+              child: FileSelector(
+                project: widget.project,
+                onFileSelected: _selectDocument,
+              ),
+            ),
+
+            // Draggable divider
+            GestureDetector(
+              onHorizontalDragUpdate: (details) {
+                setState(() {
+                  // Update file selector width based on drag delta
+                  _fileSelectorWidth += details.delta.dx;
+                  // Constrain width to sensible range (150px - 400px)
+                  _fileSelectorWidth = _fileSelectorWidth.clamp(150.0, 400.0);
+                });
+              },
+              child: MouseRegion(
+                cursor: SystemMouseCursors.resizeLeftRight,
+                child: Container(
+                  width: 8,
+                  color: AppTheme.editorDivider,
+                  child: Center(
+                    child: Container(
+                      width: 2,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppTheme.text.withOpacity(0.8),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
 
             // 右侧编辑器和预览

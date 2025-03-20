@@ -12,13 +12,17 @@ class CustomPdfViewer extends StatefulWidget {
 }
 
 class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingObserver {
+  // Zoom threshold constants
+
   double _zoomFactor = 1.0;
   final PdfViewerController _controller = PdfViewerController();
-  bool _isFitToWidth = true; // Track if the view is currently fit to width
+  bool _isFitToWidth = false; // Track if the view is currently fit to width
   bool _isDocumentLoaded = false;
   Size? _lastScreenSize;
   double? _lastAvailableWidth;
   final _zoomDelay = const Duration(milliseconds: 10);
+
+  static const double _maxZoomThreshold = 5.0;
 
   @override
   void initState() {
@@ -123,8 +127,27 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
     if (!_isDocumentLoaded) return;
     
     try {
-      // Don't specify a zoom center - let it use the current view position
-      _controller.zoomUp();
+      // Get current zoom factor
+      final currentZoom = _controller.currentZoom;
+      
+      // Check if we're already at or above the maximum zoom threshold
+      if (currentZoom >= _maxZoomThreshold) {
+        // We're already at maximum zoom, don't zoom in further
+        return;
+      }
+      
+      // Calculate new zoom factor (increase by 25%)
+      final newZoom = currentZoom * 1.25; // Increase by 25%
+      
+      // Ensure we don't go above the maximum threshold
+      final finalZoom = newZoom > _maxZoomThreshold ? _maxZoomThreshold : newZoom;
+      
+      // Create a scaled matrix for the new zoom level
+      final matrix = Matrix4.identity().scaled(finalZoom / currentZoom);
+      
+      // Apply the matrix to the current value
+      final newValue = _controller.value.multiplied(matrix);
+      _controller.value = newValue;
       
       // Update the zoom factor display after a short delay to allow the zoom to complete
       Future.delayed(_zoomDelay, () {
@@ -142,8 +165,28 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
     if (!_isDocumentLoaded) return;
     
     try {
-      // Don't specify a zoom center - let it use the current view position
-      _controller.zoomDown();
+      // Get current zoom factor
+      final currentZoom = _controller.currentZoom;
+      final _minZoomThreshold = _controller.minScale;
+
+      // Check if we're already at or below the minimum zoom threshold
+      if (currentZoom <= _minZoomThreshold) {
+        // We're already at minimum zoom, don't zoom out further
+        return;
+      }
+      
+      // Calculate new zoom factor (decrease by 20% which is equivalent to dividing by 1.25)
+      final newZoom = currentZoom / 1.25; // Decrease by 20%
+      
+      // Ensure we don't go below the minimum threshold
+      final finalZoom = newZoom < _minZoomThreshold ? _minZoomThreshold : newZoom;
+      
+      // Create a scaled matrix for the new zoom level
+      final matrix = Matrix4.identity().scaled(finalZoom / currentZoom);
+      
+      // Apply the matrix to the current value
+      final newValue = _controller.value.multiplied(matrix);
+      _controller.value = newValue;
       
       // Update the zoom factor display after a short delay to allow the zoom to complete
       Future.delayed(_zoomDelay, () {
@@ -211,17 +254,17 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
           // Update the stored width
           _lastAvailableWidth = availableWidth;
           
-          // Don't do immediate updates on first build
-          if (_lastAvailableWidth != null) {
-            // Schedule a zoom reset for the next frame
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (_isFitToWidth) {
-                _resetZoom();
-              } else {
-                _updateZoomFactor();
-              }
-            });
-          }
+          // // Don't do immediate updates on first build
+          // if (_lastAvailableWidth != null) {
+          //   // Schedule a zoom reset for the next frame
+          //   WidgetsBinding.instance.addPostFrameCallback((_) {
+          //     if (_isFitToWidth) {
+          //       _resetZoom();
+          //     } else {
+          //       _updateZoomFactor();
+          //     }
+          //   });
+          // }
         }
         
         return Stack(

@@ -329,7 +329,7 @@ class _EditorState extends State<Editor> {
                   child: appState.currentTexFile == null
                       ? Center(
                           child: Text(
-                            'No file selected. Please select a file from the sidebar.',
+                            'No file selected.',
                             style: TextStyle(
                               color: AppTheme.textSecondary,
                               fontSize: 16,

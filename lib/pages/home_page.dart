@@ -50,7 +50,7 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: Colors.white.withOpacity(0.2),
           elevation: 0,
           title: Text(
-            'Mars8 Editor',
+            'MarScholr',
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: AppTheme.text,

@@ -23,6 +23,8 @@ class _EditorState extends State<Editor> {
   double _splitRatio = 0.4;
   // Track if content has been modified but not saved
   bool _contentChanged = false;
+  // Keep track of the last saved content to detect actual changes
+  String _lastSavedContent = '';
   // Separate focus nodes for keyboard listener and text field
   final FocusNode _keyboardListenerFocusNode = FocusNode();
   final FocusNode _textFieldFocusNode = FocusNode();
@@ -68,6 +70,9 @@ class _EditorState extends State<Editor> {
       Future.microtask(() {
         // Update text without triggering onChanged
         _textController.text = appState.editor.content;
+        
+        // Update the last saved content to match the current content
+        _lastSavedContent = appState.editor.content;
         
         // Clear the undo history to prevent undo operations from affecting previous files
         _textController.clearHistory();
@@ -175,6 +180,8 @@ class _EditorState extends State<Editor> {
       );
       // print(_textController.text);
       if (success && mounted) {
+        // Update the last saved content
+        _lastSavedContent = _textController.text;
         setState(() {
           _contentChanged = false;
         });
@@ -419,15 +426,24 @@ class _EditorState extends State<Editor> {
                                 onChanged: (value) {
                                   // Use Future.microtask to avoid updating during build phase
                                   Future.microtask(() {
+                                    final currentContent = _textController.text;
+                                    
+                                    // Only mark as changed if the content is actually different from the last saved content
+                                    final contentActuallyChanged = currentContent != _lastSavedContent;
+                                    
                                     // Update the editor state when text changes
                                     final newEditorState = appState.editor.copyWith(
-                                      content: _textController.text,
+                                      content: currentContent,
                                       timestamp: DateTime.now().millisecondsSinceEpoch,
                                     );
                                     appState.updateEditor(newEditorState);
-                                    setState(() {
-                                      _contentChanged = true;
-                                    });
+                                    
+                                    // Only set _contentChanged to true if the content actually differs from last saved
+                                    if (contentActuallyChanged && !_contentChanged) {
+                                      setState(() {
+                                        _contentChanged = true;
+                                      });
+                                    }
                                   });
                                 },
                               ),

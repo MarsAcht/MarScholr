@@ -341,12 +341,13 @@ class _EditorState extends State<Editor> {
         filePath: appState.currentDocument?.id,
         content: appState.editor.content,
       );
+    } else {
+      // For PDF files or any other file type, default to PDF viewer
+      // TODO: Compile the PDF here for tex file that is tagged as main
+      return const CustomPdfViewer(
+        pdfPath: 'assets/pdfs/example.pdf',
+      );
     }
-    
-    // For PDF files or any other file type, default to PDF viewer
-    return const CustomPdfViewer(
-      pdfPath: 'assets/pdfs/example.pdf',
-    );
   }
 
   @override

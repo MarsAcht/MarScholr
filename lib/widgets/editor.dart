@@ -6,6 +6,7 @@ import 'package:path/path.dart' as path;
 import '../app_state.dart' as app_models;
 import '../theme/app_theme.dart';
 import 'pdf_viewer.dart';
+import 'md_viewer.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:re_highlight/languages/latex.dart';
 import 'package:re_highlight/styles/atom-one-light.dart';
@@ -315,6 +316,38 @@ class _EditorState extends State<Editor> {
     );
     _textController.makePositionVisible(position);
   }
+  
+  // Build the appropriate preview content based on file type
+  Widget _buildPreviewContent(app_models.AppState appState) {
+    if (appState.currentTexFile == null) {
+      return Center(
+        child: Text(
+          'No file selected for preview.',
+          style: TextStyle(
+            color: AppTheme.textSecondary,
+            fontSize: 16,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      );
+    }
+    
+    final fileName = appState.currentTexFile!;
+    final fileExtension = path.extension(fileName).toLowerCase();
+    
+    // If it's a markdown file, use the markdown viewer
+    if (fileExtension == '.md') {
+      return MarkdownViewer(
+        filePath: appState.currentDocument?.id,
+        content: appState.editor.content,
+      );
+    }
+    
+    // For PDF files or any other file type, default to PDF viewer
+    return const CustomPdfViewer(
+      pdfPath: 'assets/pdfs/example.pdf',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -486,9 +519,7 @@ class _EditorState extends State<Editor> {
               Expanded(
                 child: Container(
                   color: AppTheme.surfaceVariant,
-                  child: const CustomPdfViewer(
-                    pdfPath: 'assets/pdfs/example.pdf',
-                  ),
+                  child: _buildPreviewContent(appState),
                 ),
               ),
             ],

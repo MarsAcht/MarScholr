@@ -18,12 +18,13 @@ class ChatHistoryEntry {
 
   /// Create a new chat history entry with default values
   factory ChatHistoryEntry.create({
+    String? id,
     String? title,
     List<ChatMessage>? messages,
   }) {
     final now = DateTime.now();
     return ChatHistoryEntry(
-      id: now.millisecondsSinceEpoch.toString(),
+      id: id ?? now.millisecondsSinceEpoch.toString(),
       title: title ?? 'Chat ${now.toString().substring(0, 16)}',
       createdAt: now,
       lastModified: now,

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../app_state.dart';
-import '../models/project.dart';
 import '../main_scaffold.dart';
 import '../theme/app_theme.dart';
-import '../widgets/chat_widget.dart';
+import '../theme/styled_component.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -16,9 +15,6 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   // Value notifier to force rebuild of the FutureBuilder
   final _refreshNotifier = ValueNotifier<bool>(false);
-  
-  // Chat widget reference
-  final GlobalKey<ChatWidgetState> _chatKey = GlobalKey<ChatWidgetState>();
   
   @override
   void initState() {
@@ -155,38 +151,136 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     ];
   }
 
-  // Handle chat message from the ChatWidget
-  // This is only used as a fallback when API service is disabled
-  void _handleChatMessage(String message) {
-    // When API service is enabled in ChatWidget, this callback won't be used
-    // as the widget will handle the API communication directly
-    _chatKey.currentState?.setTyping(true);
-    
-    // Simulate AI response after a delay
-    Future.delayed(const Duration(seconds: 1), () {
-      _chatKey.currentState?.addAssistantMessage(
-        'I received your message: "$message". This is a simulated response from the AI assistant.'
-      );
-      _chatKey.currentState?.setTyping(false);
-    });
-  }
-  
   Widget _buildBody() {
     return Container(
+      width: double.infinity,
+      height: double.infinity,
       padding: const EdgeInsets.all(8.0),
-      // Use LayoutBuilder to get the available size
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return Container(
-            height: constraints.maxHeight, // Take full available height
-            child: ChatWidget(
-              key: _chatKey,
-              placeholderText: 'Ask me anything about your project or LaTeX!',
-              useApiService: true,
-              onSendMessage: _handleChatMessage,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: GlassContainer(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.school,
+                    size: 64,
+                    color: AppTheme.text,
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Welcome to MarScholr',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.text,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Your LaTeX Editor for Academic Writing',
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildFeatureCard(
+                        icon: Icons.edit_document,
+                        title: 'Projects',
+                        description: 'Manage your LaTeX projects',
+                        onTap: () {
+                          final scaffoldState = MainScaffold.of(context);
+                          if (scaffoldState != null) {
+                            scaffoldState.navigateTo(1); // Navigate to Projects page
+                          }
+                        },
+                      ),
+                      const SizedBox(width: 16),
+                      _buildFeatureCard(
+                        icon: Icons.chat_bubble_outline,
+                        title: 'Chat',
+                        description: 'Get AI assistance with your writing',
+                        onTap: () {
+                          // Open the sidebar to show chat options
+                          final scaffoldState = MainScaffold.of(context);
+                          if (scaffoldState != null && !scaffoldState.isSidebarVisible) {
+                            scaffoldState.toggleSidebar();
+                          }
+                        },
+                      ),
+                      const SizedBox(width: 16),
+                      _buildFeatureCard(
+                        icon: Icons.settings,
+                        title: 'Settings',
+                        description: 'Configure your preferences',
+                        onTap: () {
+                          final scaffoldState = MainScaffold.of(context);
+                          if (scaffoldState != null) {
+                            scaffoldState.navigateTo(2); // Navigate to Settings page
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          );
-        },
+          ),
+        ],
+      ),
+    );
+  }
+  
+  Widget _buildFeatureCard({
+    required IconData icon,
+    required String title,
+    required String description,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 200,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: Colors.white.withOpacity(0.2),
+            width: 1,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 40, color: AppTheme.text),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.text,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              description,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: AppTheme.textSecondary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

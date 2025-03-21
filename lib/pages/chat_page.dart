@@ -1,0 +1,170 @@
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
+import '../widgets/chat_widget.dart';
+import '../main_scaffold.dart';
+import '../models/user_settings.dart';
+
+class ChatPage extends StatefulWidget {
+  final String? chatId;
+  final String? chatTitle;
+
+  const ChatPage({super.key, this.chatId, this.chatTitle});
+
+  @override
+  State<ChatPage> createState() => _ChatPageState();
+}
+
+class _ChatPageState extends State<ChatPage> {
+  // Chat widget reference
+  final GlobalKey<ChatWidgetState> _chatKey = GlobalKey<ChatWidgetState>();
+  
+  // Current model name for the indicator
+  String _currentModel = 'No Model';
+  
+  @override
+  void initState() {
+    super.initState();
+    _loadModelInfo();
+  }
+  
+  // Load model information from settings
+  Future<void> _loadModelInfo() async {
+    try {
+      final settings = await UserSettingsService.loadSettings();
+      setState(() {
+        _currentModel = settings.siliconflowModel.isNotEmpty
+            ? settings.siliconflowModel
+            : 'No Model';
+      });
+    } catch (e) {
+      debugPrint('Error loading model info: $e');
+    }
+  }
+  
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: AppTheme.backgroundGradient,
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: _buildAppBar(context),
+        body: _buildBody(),
+      ),
+    );
+  }
+  
+  AppBar _buildAppBar(BuildContext context) {
+    return AppBar(
+      backgroundColor: Colors.white.withOpacity(0.2),
+      elevation: 0,
+      title: Text(
+        widget.chatTitle ?? 'Chat',
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          color: AppTheme.text,
+          fontSize: 18,
+        ),
+      ),
+      automaticallyImplyLeading: false,
+      leading: _buildSidebarToggle(context),
+      actions: [
+        // Model indicator
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          margin: const EdgeInsets.only(right: 8),
+          decoration: BoxDecoration(
+            color: Colors.black.withOpacity(0.2),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.2),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.model_training,
+                color: AppTheme.textSecondary,
+                size: 14,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                _currentModel,
+                style: TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+
+      ],
+    );
+  }
+
+
+
+  // Handle chat message from the ChatWidget
+  // This is only used as a fallback when API service is disabled
+  void _handleChatMessage(String message) {
+    // When API service is enabled in ChatWidget, this callback won't be used
+    // as the widget will handle the API communication directly
+    _chatKey.currentState?.setTyping(true);
+    
+    // Simulate AI response after a delay
+    Future.delayed(const Duration(seconds: 1), () {
+      _chatKey.currentState?.addAssistantMessage(
+        'I received your message: "$message". This is a simulated response from the AI assistant.'
+      );
+      _chatKey.currentState?.setTyping(false);
+    });
+  }
+  
+  Widget _buildBody() {
+    return Container(
+      padding: const EdgeInsets.all(8.0),
+      // Use LayoutBuilder to get the available size
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return Container(
+            height: constraints.maxHeight, // Take full available height
+            child: ChatWidget(
+              key: _chatKey,
+              placeholderText: 'Ask me anything about your project or LaTeX!',
+              useApiService: true,
+              onSendMessage: _handleChatMessage,
+              chatId: widget.chatId, // Pass the chat ID for history loading/saving
+            ),
+          );
+        },
+      ),
+    );
+  }
+  
+  // Build the sidebar toggle button
+  Widget? _buildSidebarToggle(BuildContext context) {
+    final scaffoldState = MainScaffold.of(context);
+    if (scaffoldState == null) return null;
+    
+    return ValueListenableBuilder<bool>(
+      valueListenable: scaffoldState.sidebarVisibleNotifier,
+      builder: (context, isVisible, _) {
+        return IconButton(
+          icon: Icon(isVisible ? Icons.menu_open : Icons.menu),
+          onPressed: scaffoldState.toggleSidebar,
+          tooltip: isVisible ? 'Hide sidebar' : 'Show sidebar',
+        );
+      },
+    );
+  }
+}

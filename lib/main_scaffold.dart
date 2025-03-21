@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'pages/home_page.dart';
 import 'pages/project_page.dart';
 import 'pages/setting_page.dart';
+import 'pages/chat_page.dart';
 import 'widgets/sidebar.dart';
 import 'theme/app_theme.dart';
 
@@ -32,12 +33,12 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
   late AnimationController _animationController;
   late Animation<double> _sidebarAnimation;
   
+  // Current chat data
+  String? _currentChatId;
+  String? _currentChatTitle;
+  
   // List of pages to display
-  static const List<Widget> _pages = [
-    HomePage(),
-    ProjectPage(),
-    SettingPage(),
-  ];
+  late List<Widget> _pages;
 
   @override
   void initState() {
@@ -60,8 +61,21 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
     // Set initial value of animation
     _animationController.value = 1.0;
     
+    // Initialize pages
+    _initializePages();
+    
     // Ensure we always start with the home page
     resetToHomePage();
+  }
+  
+  // Initialize the pages list
+  void _initializePages() {
+    _pages = [
+      const HomePage(),
+      const ProjectPage(),
+      const SettingPage(),
+      ChatPage(chatId: _currentChatId, chatTitle: _currentChatTitle),
+    ];
   }
   
   @override
@@ -98,9 +112,29 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
   bool get isSidebarVisible => _isSidebarVisible;
 
   // Public method to navigate to a specific tab
-  void navigateTo(int index) {
+  void navigateTo(int index, {String? chatId, String? chatTitle}) {
     setState(() {
       _selectedIndex = index;
+      
+      // If this is the chat page and we have chat data, update it
+      if (index == 3 && (chatId != null || chatTitle != null)) {
+        _currentChatId = chatId;
+        _currentChatTitle = chatTitle;
+        // Recreate the pages list with the updated chat data
+        _initializePages();
+      }
+    });
+  }
+  
+  // Public method to navigate to a specific chat
+  void navigateToChat(String chatId, String chatTitle) {
+    setState(() {
+      _currentChatId = chatId;
+      _currentChatTitle = chatTitle;
+      // Recreate the pages list with the updated chat data
+      _initializePages();
+      // Set the index to the chat page (index 3)
+      _selectedIndex = 3; // This is a special index for the chat page
     });
   }
 

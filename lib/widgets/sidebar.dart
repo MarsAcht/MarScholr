@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'dart:ui';
+import 'dart:async';
 import '../main_scaffold.dart';
 import '../theme/app_theme.dart';
 import '../theme/styled_component.dart';
+import '../services/chat_history_service.dart';
+import '../services/event_bus.dart';
+import '../models/chat_history.dart';
 
 class AppSidebar extends StatefulWidget {
   final int? selectedIndex;
@@ -16,37 +20,213 @@ class AppSidebar extends StatefulWidget {
 
 class _AppSidebarState extends State<AppSidebar> {
   int _selectedChatIndex = -1; // -1 means no selection
+  String? _selectedChatId;
+  
+  // This will be true when we're on the chat page (index 3)
+  bool _isOnChatPage(int index) => index == 3;
 
-  // Sample chat history data - this would come from your actual chat history
-  final List<Map<String, dynamic>> _chatHistory = [
-    {'icon': Icons.description_outlined, 'label': 'Chat 1'},
-    {'icon': Icons.description_outlined, 'label': 'Chat 2'},
-  ];
+  // Chat history list
+  List<ChatHistoryEntry> _chatHistories = [];
+  // Subscription to chat events
+  StreamSubscription? _chatEventSubscription;
 
-  // Add a new chat to the list
-  void _addNewChat() {
+  @override
+  void initState() {
+    super.initState();
+    _loadChatHistories();
+    
+    // Listen for chat updated events
+    _chatEventSubscription = EventBus().chatEvents.listen((event) {
+      if (event is ChatUpdatedEvent) {
+        debugPrint('AppSidebar received ChatUpdatedEvent: ${event.chatId} with ${event.messageCount} messages');
+        _loadChatHistories();
+      }
+    });
+  }
+  
+  @override
+  void dispose() {
+    // Cancel the event subscription when disposing
+    _chatEventSubscription?.cancel();
+    super.dispose();
+  }
+  
+  // Load chat histories from storage
+  Future<void> _loadChatHistories() async {
+    final histories = await ChatHistoryService.getChatHistories();
+    
+    // Debug output of chat histories
+    debugPrint('Loading ${histories.length} chat histories');
+    
     setState(() {
-      int newChatNumber = _chatHistory.length + 1;
-      _chatHistory.add({
-        'icon': Icons.description_outlined,
-        'label': 'New Chat $newChatNumber',
-      });
-      // Select the newly added chat
-      _selectedChatIndex = _chatHistory.length - 1;
+      _chatHistories = histories;
+      _debugPrintHistoryCounts();
+      
+      // If we have a selected chat ID, find its index
+      if (_selectedChatId != null) {
+        _selectedChatIndex = _chatHistories.indexWhere((chat) => chat.id == _selectedChatId);
+        if (_selectedChatIndex == -1 && _chatHistories.isNotEmpty) {
+          _selectedChatIndex = 0;
+          _selectedChatId = _chatHistories[0].id;
+        }
+      } else if (_chatHistories.isNotEmpty && _selectedChatIndex == -1) {
+        _selectedChatIndex = 0;
+        _selectedChatId = _chatHistories[0].id;
+      }
     });
   }
 
+  // Add a new chat to the list
+  void _addNewChat() async {
+    // Create a controller for the text field
+    final TextEditingController textController = TextEditingController();
+    
+    // Show confirmation dialog to get chat name
+    final String? chatName = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.surface,
+        title: Text(
+          'New Chat',
+          style: TextStyle(color: AppTheme.text),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Enter a name for this chat:',
+              style: TextStyle(color: AppTheme.text.withOpacity(0.8)),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: textController,
+              autofocus: true,
+              style: TextStyle(color: AppTheme.text),
+              decoration: InputDecoration(
+                hintText: 'New Chat',
+                hintStyle: TextStyle(color: AppTheme.text.withOpacity(0.5)),
+                border: OutlineInputBorder(),
+                enabledBorder: OutlineInputBorder(
+                  borderSide: BorderSide(color: AppTheme.text.withOpacity(0.3)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderSide: BorderSide(color: AppTheme.accent),
+                ),
+                filled: true,
+                fillColor: AppTheme.background.withOpacity(0.3),
+              ),
+              onSubmitted: (value) {
+                Navigator.of(context).pop(value.isEmpty ? 'New Chat' : value);
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.text.withOpacity(0.7),
+            ),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final value = textController.text;
+              Navigator.of(context).pop(value.isEmpty ? 'New Chat' : value);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.accent,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+    
+    // If user cancelled, return
+    if (chatName == null) {
+      return;
+    }
+    
+    // Create the new chat with the provided name or default
+    final newChat = await ChatHistoryService.createNewChat(
+      title: chatName.isEmpty ? 'New Chat' : chatName,
+    );
+    
+    setState(() {
+      _chatHistories.insert(0, newChat); // Add to the beginning of the list
+      _selectedChatIndex = 0;
+      _selectedChatId = newChat.id;
+    });
+    
+    // Navigate to the chat page with the new chat
+    final MainScaffoldState? scaffoldState = MainScaffold.of(context);
+    if (scaffoldState != null) {
+      scaffoldState.navigateTo(3, chatId: newChat.id, chatTitle: newChat.title);
+    }
+  }
+
   // Delete the selected chat
-  void _deleteSelectedChat() {
-    if (_selectedChatIndex >= 0 && _selectedChatIndex < _chatHistory.length) {
-      setState(() {
-        _chatHistory.removeAt(_selectedChatIndex);
-        // Reset selection if we removed the last item
-        if (_selectedChatIndex >= _chatHistory.length) {
-          _selectedChatIndex =
-              _chatHistory.isEmpty ? -1 : _chatHistory.length - 1;
-        }
-      });
+  void _deleteSelectedChat() async {
+    if (_selectedChatIndex >= 0 && _selectedChatIndex < _chatHistories.length) {
+      final chatToDelete = _chatHistories[_selectedChatIndex];
+      
+      // Show confirmation dialog
+      final bool? confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Delete Chat'),
+          content: Text('Are you sure you want to delete "${chatToDelete.title}"?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+              ),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+      
+      if (confirm == true) {
+        // Delete the chat history
+        await ChatHistoryService.deleteChatHistory(chatToDelete.id);
+        
+        setState(() {
+          _chatHistories.removeAt(_selectedChatIndex);
+          // Reset selection if we removed the last item
+          if (_selectedChatIndex >= _chatHistories.length) {
+            _selectedChatIndex = _chatHistories.isEmpty ? -1 : _chatHistories.length - 1;
+          }
+          
+          if (_selectedChatIndex >= 0) {
+            _selectedChatId = _chatHistories[_selectedChatIndex].id;
+            
+            // Navigate to the newly selected chat
+            final MainScaffoldState? scaffoldState = MainScaffold.of(context);
+            if (scaffoldState != null) {
+              scaffoldState.navigateToChat(
+                _chatHistories[_selectedChatIndex].id,
+                _chatHistories[_selectedChatIndex].title
+              );
+            }
+          } else {
+            _selectedChatId = null;
+            
+            // If no chats left, navigate to an empty chat
+            final MainScaffoldState? scaffoldState = MainScaffold.of(context);
+            if (scaffoldState != null) {
+              scaffoldState.navigateToChat('', 'Chat');
+            }
+          }
+        });
+      }
     }
   }
 
@@ -54,6 +234,7 @@ class _AppSidebarState extends State<AppSidebar> {
   Widget build(BuildContext context) {
     final MainScaffoldState? scaffoldState = MainScaffold.of(context);
     final int currentIndex = widget.selectedIndex ?? 0;
+
     const double iconSize = 30;
     final double tileWidth = widget.sidebarWidth - 30;
     final double sidebarBgAlpha = 0.6;
@@ -139,7 +320,7 @@ class _AppSidebarState extends State<AppSidebar> {
     return Container(child: ProfileCard());
   }
 
-  // Build a list of sidebar buttons
+  // Build a list of sidebar buttons (Chat History etc.)
   Widget _buildButtonList(BuildContext context) {
     return GlassContainer(
       child: Column(
@@ -206,18 +387,29 @@ class _AppSidebarState extends State<AppSidebar> {
             ),
           ),
           const Divider(height: 1, color: Colors.white24),
-          ..._chatHistory.asMap().entries.map((entry) {
+          const SizedBox(height: 4),
+          ..._chatHistories.asMap().entries.map((entry) {
             final int index = entry.key;
-            final Map<String, dynamic> chat = entry.value;
+            final ChatHistoryEntry chat = entry.value;
             return _buildSidebarButton(
               context: context,
-              icon: chat['icon'],
-              label: chat['label'],
+              icon: Icons.chat_outlined,
+              label: chat.title,
+              subtitle: '${chat.messages.length} messages · ${_formatDate(chat.lastModified)}',
               onTap: () {
                 setState(() {
                   _selectedChatIndex = index;
+                  _selectedChatId = chat.id;
                 });
-                // Handle chat selection logic here
+                // Navigate to the chat page
+                final MainScaffoldState? scaffoldState = MainScaffold.of(context);
+                if (scaffoldState != null) {
+                  // This will set the selected index in MainScaffold to 3 (chat page)
+                  scaffoldState.navigateToChat(
+                    chat.id,
+                    chat.title,
+                  );
+                }
               },
               isSelected: _selectedChatIndex == index,
             );
@@ -227,6 +419,37 @@ class _AppSidebarState extends State<AppSidebar> {
     );
   }
 
+  // Debug method to print chat history counts
+  void _debugPrintHistoryCounts() {
+    debugPrint('===== CHAT HISTORIES =====');
+    for (var i = 0; i < _chatHistories.length; i++) {
+      final chat = _chatHistories[i];
+      debugPrint('Chat $i: "${chat.title}" - ${chat.messages.length} messages');
+    }
+    debugPrint('========================');
+  }
+  
+  // Format date for display in chat history
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final difference = now.difference(date);
+    
+    if (difference.inDays == 0) {
+      // Today - show time
+      return '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    } else if (difference.inDays == 1) {
+      // Yesterday
+      return 'Yesterday';
+    } else if (difference.inDays < 7) {
+      // Within a week
+      final weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      return weekdays[date.weekday - 1];
+    } else {
+      // Older
+      return '${date.day}/${date.month}/${date.year}';
+    }
+  }
+  
   // Build a single sidebar button
   Widget _buildSidebarButton({
     required BuildContext context,
@@ -234,6 +457,7 @@ class _AppSidebarState extends State<AppSidebar> {
     required String label,
     required VoidCallback onTap,
     bool isSelected = false,
+    String? subtitle,
   }) {
     return GestureDetector(
       onTap: onTap,
@@ -244,11 +468,31 @@ class _AppSidebarState extends State<AppSidebar> {
           children: [
             Icon(icon, size: 20, color: _getActiveColor(context, isSelected)),
             const SizedBox(width: 12),
-            Text(
-              label,
-              style: TextStyle(
-                color: _getActiveColor(context, isSelected),
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: _getActiveColor(context, isSelected),
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (subtitle != null) ...[  
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: AppTheme.textSecondary.withOpacity(0.7),
+                        fontSize: 11,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
@@ -392,6 +636,7 @@ class _AppSidebarState extends State<AppSidebar> {
     required double iconSize,
     required MainScaffoldState? scaffoldState,
   }) {
+    final bool isOnChatPage = _isOnChatPage(currentIndex);
     return Container(
       width: tileWidth,
       height: 44,
@@ -404,13 +649,17 @@ class _AppSidebarState extends State<AppSidebar> {
             child: GestureDetector(
               onTap: () {
                 if (currentIndex != 0) {
+                  // Reset chat selection when navigating to home
+                  setState(() {
+                    _selectedChatIndex = -1;
+                  });
                   scaffoldState?.resetToHomePage();
                 }
               },
               child: Container(
                 decoration: _getButtonDecoration(
                   context,
-                  currentIndex == 0,
+                  currentIndex == 0 && !isOnChatPage,
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(12),
                     bottomLeft: Radius.circular(12),
@@ -420,7 +669,7 @@ class _AppSidebarState extends State<AppSidebar> {
                   child: Icon(
                     Icons.home,
                     size: iconSize,
-                    color: _getActiveColor(context, currentIndex == 0),
+                    color: _getActiveColor(context, currentIndex == 0 && !isOnChatPage),
                   ),
                 ),
               ),
@@ -435,13 +684,17 @@ class _AppSidebarState extends State<AppSidebar> {
             child: GestureDetector(
               onTap: () {
                 if (currentIndex != 2) {
+                  // Reset chat selection when navigating to settings
+                  setState(() {
+                    _selectedChatIndex = -1;
+                  });
                   scaffoldState?.navigateTo(2);
                 }
               },
               child: Container(
                 decoration: _getButtonDecoration(
                   context,
-                  currentIndex == 2,
+                  currentIndex == 2 && !isOnChatPage,
                   borderRadius: const BorderRadius.only(
                     topRight: Radius.circular(12),
                     bottomRight: Radius.circular(12),
@@ -451,7 +704,7 @@ class _AppSidebarState extends State<AppSidebar> {
                   child: Icon(
                     Icons.settings,
                     size: iconSize,
-                    color: _getActiveColor(context, currentIndex == 2),
+                    color: _getActiveColor(context, currentIndex == 2 && !isOnChatPage),
                   ),
                 ),
               ),
@@ -469,7 +722,8 @@ class _AppSidebarState extends State<AppSidebar> {
     required double iconSize,
     required MainScaffoldState? scaffoldState,
   }) {
-    final bool isSelected = currentIndex == 1;
+    final bool isOnChatPage = _isOnChatPage(currentIndex);
+    final bool isSelected = currentIndex == 1 && !isOnChatPage;
 
     return Container(
       width: tileWidth,
@@ -479,6 +733,10 @@ class _AppSidebarState extends State<AppSidebar> {
       child: GestureDetector(
         onTap: () {
           if (!isSelected) {
+            // Reset chat selection when navigating to projects
+            setState(() {
+              _selectedChatIndex = -1;
+            });
             scaffoldState?.navigateTo(1);
           }
         },

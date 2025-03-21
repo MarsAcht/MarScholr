@@ -4,6 +4,8 @@ import '../theme/app_theme.dart';
 import '../theme/styled_component.dart';
 import '../services/chat_service.dart';
 import '../services/api_key_manager.dart';
+import '../services/chat_history_service.dart';
+import '../services/event_bus.dart';
 import '../models/user_settings.dart';
 import '../app_state.dart';
 
@@ -24,6 +26,7 @@ class ChatWidget extends StatefulWidget {
   final List<ChatMessage>? initialMessages;
   final bool useApiService;
   final String? apiKey;
+  final String? chatId; // Chat ID for saving/loading history
 
   const ChatWidget({
     Key? key,
@@ -32,6 +35,7 @@ class ChatWidget extends StatefulWidget {
     this.initialMessages,
     this.useApiService = false,
     this.apiKey,
+    this.chatId,
   }) : super(key: key);
 
   @override
@@ -41,19 +45,33 @@ class ChatWidget extends StatefulWidget {
 class ChatWidgetState extends State<ChatWidget> {
   // Controller for the chat input field
   final TextEditingController _messageController = TextEditingController();
-  late List<ChatMessage> _messages;
+  late List<ChatMessage> _messages = [];
   bool _isTyping = false;
+  
+  // Last save timestamp to avoid too frequent saves
+  DateTime? _lastSave;
   
   // Chat service for API communication
   ChatService? _chatService;
   bool _isApiKeyMissing = false;
   String? _errorMessage;
-  String _currentModel = 'No Model'; // Default model name
+  
+  // Chat history ID
+  String? _chatId;
 
   @override
   void initState() {
     super.initState();
-    _messages = widget.initialMessages ?? [];
+    _chatId = widget.chatId;
+    
+    // Initialize messages list from initial messages or empty list
+    _messages = widget.initialMessages?.toList() ?? [];
+    debugPrint('ChatWidget initialized with chatId: $_chatId, initial messages count: ${_messages.length}');
+    
+    // If we have a chat ID, load messages from history
+    if (_chatId != null && _chatId!.isNotEmpty) {
+      _loadChatHistory();
+    }
     
     // Initialize chat service if enabled
     if (widget.useApiService) {
@@ -81,9 +99,7 @@ class ChatWidgetState extends State<ChatWidget> {
       apiKey = settings.siliconflowApiKey;
       
       // Update the current model from settings immediately
-      setState(() {
-        _currentModel = settings?.siliconflowModel ?? 'No Model';
-      });
+      // Model name no longer stored here
     } catch (e) {
       debugPrint('Error loading user settings: $e');
     }
@@ -118,30 +134,61 @@ class ChatWidgetState extends State<ChatWidget> {
     // Set the API key missing flag based on whether we have a key
     _isApiKeyMissing = apiKey == null || apiKey.isEmpty;
     
-    // Load conversation history if we have an API key
+    // Update chat service with current messages if we have an API key
     if (!_isApiKeyMissing) {
-      _loadConversationHistory();
+      _updateChatServiceWithMessages();
     }
     
     // Update the current model from the chat service
     setState(() {
-      _currentModel = _chatService!.model;
+      // Model name no longer stored here
     });
   }
   
-  void _loadConversationHistory() {
-    if (_chatService != null && _messages.isEmpty) {
-      final serviceMessages = _chatService!.getMessagesAsChatMessages();
-      if (serviceMessages.isNotEmpty) {
-        setState(() {
-          _messages = serviceMessages;
-        });
+  /// Update the chat service with the current messages from the widget
+  void _updateChatServiceWithMessages() {
+    if (_chatService == null) return;
+    
+    // Clear existing messages in the service
+    _chatService!.clearConversation();
+    
+    // Add each message to the service in the correct order
+    for (final message in _messages) {
+      if (message.isUser) {
+        _chatService!.addUserMessage(message.text);
+      } else {
+        _chatService!.addAssistantMessage(message.text);
       }
+    }
+    
+    debugPrint('Updated chat service with ${_messages.length} messages from chat history');
+  }
+
+  @override
+  void didUpdateWidget(ChatWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    
+    // If the chatId changed, load the new chat history
+    if (widget.chatId != oldWidget.chatId) {
+      debugPrint('ChatWidget chatId changed from ${oldWidget.chatId} to ${widget.chatId}');
+      _chatId = widget.chatId;
+      
+      // Clear messages before loading new chat history
+      setState(() {
+        _messages = [];
+      });
+      
+      _loadChatHistory();
     }
   }
 
   @override
   void dispose() {
+    // Save chat history before disposing
+    if (_messages.isNotEmpty && _chatId != null && _chatId!.isNotEmpty) {
+      debugPrint('Saving chat history before dispose: ${_messages.length} messages for chat $_chatId');
+      _forceSaveChatHistory();
+    }
     _messageController.dispose();
     super.dispose();
   }
@@ -153,6 +200,10 @@ class ChatWidgetState extends State<ChatWidget> {
     setState(() {
       _messages.add(ChatMessage(text: message, isUser: true));
     });
+    
+    debugPrint('Added user message, now have ${_messages.length} messages');
+    // Save chat history if we have a chat ID
+    _saveChatHistory();
   }
 
   /// Add an assistant message to the chat
@@ -160,6 +211,10 @@ class ChatWidgetState extends State<ChatWidget> {
     setState(() {
       _messages.add(ChatMessage(text: message, isUser: false));
     });
+    
+    debugPrint('Added assistant message, now have ${_messages.length} messages');
+    // Save chat history if we have a chat ID 
+    _saveChatHistory();
   }
 
   /// Set the typing indicator visibility
@@ -182,50 +237,108 @@ class ChatWidgetState extends State<ChatWidget> {
     _isApiKeyMissing = false;
     _errorMessage = null;
     
+    // Initialize the chat service with current messages
+    _updateChatServiceWithMessages();
+    
     if (mounted) {
       setState(() {
         // Update the current model display
-        if (_chatService != null) {
-          _currentModel = _chatService!.model;
-        }
+        // Model information now stored in ChatPage
       });
     }
   }
   
-  /// Start a new chat conversation
-  void _startNewChat() {
-    // Show confirmation dialog
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Start New Chat'),
-        content: const Text('This will clear your current conversation. Are you sure you want to start a new chat?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              setState(() {
-                _messages.clear();
-                _errorMessage = null;
-              });
-              
-              // Clear conversation in chat service too
-              if (_chatService != null) {
-                _chatService!.clearConversation();
-                
-                // Update from settings to ensure we have the latest model
-                updateModelSettings();
-              }
-            },
-            child: const Text('Start New'),
-          ),
-        ],
-      ),
-    );
+
+
+  /// Load chat history from storage
+  Future<void> _loadChatHistory() async {
+    if (_chatId == null || _chatId!.isEmpty) return;
+    
+    debugPrint('Loading chat history for $_chatId');
+    try {
+      final chatHistory = await ChatHistoryService.loadChatHistory(_chatId!);
+      if (chatHistory != null) {
+        debugPrint('Loaded chat history with ${chatHistory.messages.length} messages');
+        setState(() {
+          _messages = chatHistory.messages;
+        });
+        
+        // If using API service, update the chat service with the loaded messages
+        if (_chatService != null) {
+          _updateChatServiceWithMessages();
+        }
+        
+        // If loaded an empty history but we have initial messages, use those and save them
+        if (_messages.isEmpty && widget.initialMessages != null && widget.initialMessages!.isNotEmpty) {
+          setState(() {
+            _messages = widget.initialMessages!;
+          });
+          _forceSaveChatHistory();
+        }
+      } else {
+        debugPrint('No chat history found, using initial messages if available');
+        if (widget.initialMessages != null) {
+          setState(() {
+            _messages = widget.initialMessages!;
+          });
+          // Save initial messages to create the history
+          if (_messages.isNotEmpty) {
+            _forceSaveChatHistory();
+          }
+        } else {
+          // Create an empty chat history
+          debugPrint('Creating new empty chat history for $_chatId');
+          await ChatHistoryService.updateChatWithMessages(_chatId!, []);
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading chat history: $e');
+      // Fall back to initial messages if provided
+      if (widget.initialMessages != null) {
+        setState(() {
+          _messages = widget.initialMessages!;
+        });
+        _forceSaveChatHistory();
+      }
+    }
+  }
+  
+  /// Save chat history to storage with rate limiting
+  Future<void> _saveChatHistory() async {
+    if (_chatId == null || _chatId!.isEmpty) return;
+    
+    // Rate limit saves to at most once per second
+    final now = DateTime.now();
+    if (_lastSave != null && now.difference(_lastSave!).inMilliseconds < 1000) {
+      debugPrint('Skipping save due to rate limiting, will save later');
+      // Schedule a save for later
+      Future.delayed(Duration(milliseconds: 1200), _forceSaveChatHistory);
+      return;
+    }
+    
+    await _forceSaveChatHistory();
+  }
+  
+  /// Force save chat history regardless of rate limiting
+  Future<void> _forceSaveChatHistory() async {
+    if (_chatId == null || _chatId!.isEmpty) return;
+    
+    _lastSave = DateTime.now();
+    debugPrint('Saving chat history: ${_messages.length} messages for chat $_chatId');
+    
+    // Save and wait for completion
+    try {
+      final result = await ChatHistoryService.updateChatWithMessages(_chatId!, _messages);
+      debugPrint('Saved chat history successfully. Chat history now has ${result.messages.length} messages');
+      
+      // Fire an event to notify listeners (like the sidebar) that a chat has been updated
+      EventBus().fireChatEvent(ChatUpdatedEvent(
+        chatId: _chatId!,
+        messageCount: _messages.length,
+      ));
+    } catch (e) {
+      debugPrint('Error saving chat history: $e');
+    }
   }
 
   /// Handle sending a message
@@ -255,8 +368,13 @@ class ChatWidgetState extends State<ChatWidget> {
     try {
       // If using API service
       if (widget.useApiService && _chatService != null) {
+        // Make sure the chat service has all previous messages before sending the new one
+        _updateChatServiceWithMessages();
+        
         final response = await _chatService!.sendMessage(userMessage);
         addAssistantMessage(response);
+        // Explicitly save chat history after getting response
+        _saveChatHistory();
       }
       // If an external handler is provided
       else if (widget.onSendMessage != null) {
@@ -268,6 +386,8 @@ class ChatWidgetState extends State<ChatWidget> {
         addAssistantMessage(
           'I received your message: "$userMessage". This is a simulated response from the AI assistant.'
         );
+        // Explicitly save chat history after simulated response
+        _saveChatHistory();
       }
     } catch (e) {
       setState(() {
@@ -289,77 +409,6 @@ class ChatWidgetState extends State<ChatWidget> {
       padding: const EdgeInsets.all(16.0),
       child: Column(
         children: [
-          // Chat header with title and new chat button
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.chat, color: AppTheme.text, size: 20),
-                  const SizedBox(width: 8),
-                  Text(
-                    'AI Assistant',
-                    style: TextStyle(
-                      color: AppTheme.text,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  // Model indicator
-                  if (widget.useApiService)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      margin: const EdgeInsets.only(right: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.2),
-                          width: 1,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.model_training,
-                            color: AppTheme.textSecondary,
-                            size: 14,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            _currentModel,
-                            style: TextStyle(
-                              color: AppTheme.textSecondary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  // New chat button
-                  ElevatedButton.icon(
-                    onPressed: _startNewChat,
-                    icon: Icon(Icons.add_comment, size: 16, color: Colors.white),
-                    label: Text('New Chat'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.accent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      textStyle: const TextStyle(fontSize: 13),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
           // Chat messages area - now expanded to take available space
           Expanded(
             child: Container(
@@ -647,27 +696,13 @@ class ChatWidgetState extends State<ChatWidget> {
       setState(() {
         _isApiKeyMissing = false;
         _errorMessage = null;
-        _currentModel = _chatService!.model;
       });
     } catch (e) {
       debugPrint('Error updating settings: $e');
     }
   }
   
-  // Update the model and other settings
-  Future<void> updateModelSettings() async {
-    try {
-      final settings = await UserSettingsService.loadSettings();
-      if (_chatService != null) {
-        _chatService!.updateFromSettings(settings);
-        setState(() {
-          _currentModel = _chatService!.model;
-        });
-      }
-    } catch (e) {
-      debugPrint('Error updating model settings: $e');
-    }
-  }
+  // Method updateModelSettings removed as it's no longer needed
   
 
 }

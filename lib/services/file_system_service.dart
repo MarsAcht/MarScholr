@@ -124,13 +124,18 @@ class FileSystemService {
   // 获取所有项目
   Future<List<Project>> getProjects() async {
     final rootPath = await getProjectsRootPath();
+    print('FileSystemService - getProjects: Root path is $rootPath');
     if (rootPath == null) {
+      print('FileSystemService - getProjects: Root path is null, returning empty list');
       return [];
     }
     
     try {
       final rootDir = _fs.directory(rootPath);
-      if (!await rootDir.exists()) {
+      final exists = await rootDir.exists();
+      print('FileSystemService - getProjects: Directory exists: $exists');
+      if (!exists) {
+        print('FileSystemService - getProjects: Directory does not exist, returning empty list');
         return [];
       }
       

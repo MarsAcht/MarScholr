@@ -4,7 +4,6 @@ import '../app_state.dart';
 import '../models/project.dart';
 import '../widgets/path_selector.dart';
 import 'editor_page.dart';
-import '../services/file_system_service.dart';
 import '../main_scaffold.dart';
 import '../theme/app_theme.dart';
 
@@ -94,10 +93,16 @@ class _ProjectPageState extends State<ProjectPage> {
         child: FutureBuilder<List<Project>>(
           future: appState.getAllProjects(),
           builder: (context, snapshot) {
+            // Debug print to see what's in the snapshot
+            if (snapshot.hasData) {
+              print('Project Page - Projects List: ${snapshot.data!.length} projects');
+            } else if (snapshot.hasError) {
+              print('Project Page - Error getting projects: ${snapshot.error}');
+            }
             final count = snapshot.hasData ? snapshot.data!.length : 0;
             return RichText(
               text: TextSpan(
-                style: TextStyle(color: AppTheme.text.withOpacity(0.7)),
+                style: TextStyle(color: AppTheme.text.withValues(alpha: 0.7)),
                 children: [
                   const TextSpan(
                     text: 'Project Count: ',
@@ -357,8 +362,7 @@ class _ProjectPageState extends State<ProjectPage> {
 
   void _showCreateLocalProjectDialog(BuildContext context, AppState appState) async {
     final titleController = TextEditingController();
-    final fileSystemService = FileSystemService();
-    final rootPath = await fileSystemService.getProjectsRootPath();
+    final rootPath = await appState.fileSystemService.getProjectsRootPath();
     
     if (rootPath == null) {
       if (context.mounted) {
@@ -401,13 +405,11 @@ class _ProjectPageState extends State<ProjectPage> {
                 onPressed: () async {
                   if (titleController.text.isEmpty) return;
                   
-                  final project = await fileSystemService.createProject(
-                    titleController.text, 
-                    rootPath,
-                  );
+                  // Use AppState's createNewProject method to ensure listeners are notified
+                  final project = await appState.createNewProject(titleController.text);
                   
                   if (project != null) {
-                    setState(() {});
+                    // No need to call setState as AppState will notify listeners
                   } else if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(

@@ -3,6 +3,7 @@ import 'services/project_service.dart';
 import 'services/file_system_service.dart';
 import 'models/document.dart';
 import 'models/project.dart';
+import 'models/user_settings.dart';
 import 'package:path/path.dart' as path;
 
 class EditorState {
@@ -90,6 +91,8 @@ class AppState extends ChangeNotifier {
   Document? _currentDocument;
   String? _currentTexFile;
   bool _usingFileSystem = false;
+  UserSettings? _userSettings;
+  String? _siliconflowApiKey;
   
   // Getters
   EditorState get editor => _editor;
@@ -99,6 +102,9 @@ class AppState extends ChangeNotifier {
   Document? get currentDocument => _currentDocument;
   String? get currentTexFile => _currentTexFile;
   bool get usingFileSystem => _usingFileSystem;
+  UserSettings? get userSettings => _userSettings;
+  String? get siliconflowApiKey => _siliconflowApiKey;
+  FileSystemService get fileSystemService => _fileSystemService;
   
   AppState({
     required EditorState editor,
@@ -123,8 +129,14 @@ class AppState extends ChangeNotifier {
   
   // 初始化文件系统状态
   Future<void> _initFileSystemState() async {
+    // Load user settings first
+    await _loadUserSettings();
+    
     final rootPath = await _fileSystemService.getProjectsRootPath();
-    _usingFileSystem = rootPath != null && await _fileSystemService.pathExists(rootPath);
+    final pathExists = rootPath != null && await _fileSystemService.pathExists(rootPath);
+    _usingFileSystem = pathExists;
+    
+    // Force a rebuild of widgets that depend on this state
     notifyListeners();
   }
   
@@ -310,10 +322,26 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
   
-  Future<Project> createNewProject(String title) async {
-    final project = await _projectService.createProject(title);
-    _currentProject = project;
-    notifyListeners();
+  Future<Project?> createNewProject(String title) async {
+    Project? project;
+    
+    if (_usingFileSystem) {
+      // Create project in file system
+      final rootPath = await _fileSystemService.getProjectsRootPath();
+      if (rootPath != null) {
+        project = await _fileSystemService.createProject(title, rootPath);
+      }
+    } else {
+      // Create project in service
+      project = await _projectService.createProject(title);
+    }
+    
+    if (project != null) {
+      _currentProject = project;
+      // Notify listeners to update UI in all places that depend on project list
+      notifyListeners();
+    }
+    
     return project;
   }
   
@@ -335,7 +363,10 @@ class AppState extends ChangeNotifier {
       _currentTexFile = null;
     }
     
-    notifyListeners();
+    // Always notify listeners to update UI in all places that depend on project list
+    // This ensures the project count is updated in the home page
+    notifyListeners(); // Notify regardless of success to ensure UI is updated
+    
     return success;
   }
   
@@ -363,6 +394,29 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Load user settings from storage
+  Future<void> _loadUserSettings() async {
+    try {
+      _userSettings = await UserSettingsService.loadSettings();
+      _siliconflowApiKey = _userSettings?.siliconflowApiKey;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error loading user settings: $e');
+    }
+  }
+  
+  // Update Siliconflow API key
+  void setSiliconflowApiKey(String? apiKey) {
+    _siliconflowApiKey = apiKey;
+    // Also update in user settings
+    if (_userSettings != null) {
+      final updatedSettings = _userSettings!.copyWith(siliconflowApiKey: apiKey);
+      UserSettingsService.saveSettings(updatedSettings);
+      _userSettings = updatedSettings;
+    }
+    notifyListeners();
+  }
+  
   // Add this method to load file content
   Future<void> _loadFileContent() async {
     if (_currentDocument == null) {

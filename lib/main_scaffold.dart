@@ -137,6 +137,17 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
       _selectedIndex = 3; // This is a special index for the chat page
     });
   }
+  
+  // Public method to update the chat title without navigating
+  void updateChatTitle(String chatId, String newTitle) {
+    if (_currentChatId == chatId) {
+      setState(() {
+        _currentChatTitle = newTitle;
+        // Recreate the pages list with the updated chat data
+        _initializePages();
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

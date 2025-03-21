@@ -13,17 +13,19 @@ class UserSettings {
   double topP;
   int topK;
   double frequencyPenalty;
-  
+
   /// UI settings
   bool darkMode;
   String editorTheme;
-  
+
+  static const String defaultModel = 'None';
+
   /// Other settings as needed
   Map<String, dynamic> additionalSettings;
-  
+
   UserSettings({
     this.siliconflowApiKey,
-    this.siliconflowModel = 'Qwen/QwQ-32B',
+    this.siliconflowModel = defaultModel,
     this.maxTokens = 512,
     this.temperature = 0.7,
     this.topP = 0.7,
@@ -33,12 +35,12 @@ class UserSettings {
     this.editorTheme = 'default',
     this.additionalSettings = const {},
   });
-  
+
   /// Create settings from JSON map
   factory UserSettings.fromJson(Map<String, dynamic> json) {
     return UserSettings(
       siliconflowApiKey: json['siliconflowApiKey'],
-      siliconflowModel: json['siliconflowModel'] ?? 'Qwen/QwQ-32B',
+      siliconflowModel: json['siliconflowModel'] ?? defaultModel,
       maxTokens: json['maxTokens'] ?? 512,
       temperature: (json['temperature'] ?? 0.7).toDouble(),
       topP: (json['topP'] ?? 0.7).toDouble(),
@@ -49,7 +51,7 @@ class UserSettings {
       additionalSettings: json['additionalSettings'] ?? {},
     );
   }
-  
+
   /// Convert settings to JSON map
   Map<String, dynamic> toJson() {
     return {
@@ -65,7 +67,7 @@ class UserSettings {
       'additionalSettings': additionalSettings,
     };
   }
-  
+
   /// Create a copy of settings with some changes
   UserSettings copyWith({
     String? siliconflowApiKey,
@@ -98,23 +100,23 @@ class UserSettings {
 class UserSettingsService {
   static const String _fileName = 'user_settings.json';
   static UserSettings? _cachedSettings;
-  
+
   /// Get the path to the settings file
   static Future<String> get _settingsFilePath async {
     final directory = await getApplicationDocumentsDirectory();
     return '${directory.path}/$_fileName';
   }
-  
+
   /// Load user settings from file
   static Future<UserSettings> loadSettings() async {
     if (_cachedSettings != null) {
       return _cachedSettings!;
     }
-    
+
     try {
       final filePath = await _settingsFilePath;
       final file = File(filePath);
-      
+
       if (await file.exists()) {
         final jsonString = await file.readAsString();
         final jsonMap = jsonDecode(jsonString) as Map<String, dynamic>;
@@ -124,21 +126,21 @@ class UserSettingsService {
     } catch (e) {
       debugPrint('Error loading settings: $e');
     }
-    
+
     // Return default settings if loading fails
     _cachedSettings = UserSettings();
     return _cachedSettings!;
   }
-  
+
   /// Save user settings to file
   static Future<bool> saveSettings(UserSettings settings) async {
     try {
       final filePath = await _settingsFilePath;
       final file = File(filePath);
-      
+
       final jsonString = jsonEncode(settings.toJson());
       await file.writeAsString(jsonString);
-      
+
       _cachedSettings = settings;
       return true;
     } catch (e) {
@@ -146,9 +148,11 @@ class UserSettingsService {
       return false;
     }
   }
-  
+
   /// Update specific settings and save to file
-  static Future<bool> updateSettings(UserSettings Function(UserSettings) updateFunction) async {
+  static Future<bool> updateSettings(
+    UserSettings Function(UserSettings) updateFunction,
+  ) async {
     final currentSettings = await loadSettings();
     final updatedSettings = updateFunction(currentSettings);
     return saveSettings(updatedSettings);

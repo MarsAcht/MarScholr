@@ -43,25 +43,24 @@ class _SettingPageState extends State<SettingPage> {
             ),
           ),
           automaticallyImplyLeading: false,
-          leading: (() {
-            final scaffoldState = MainScaffold.of(context);
-            return scaffoldState != null
-              ? ValueListenableBuilder<bool>(
-                  valueListenable: scaffoldState.sidebarVisibleNotifier,
-                  builder: (context, isVisible, child) {
-                    return IconButton(
-                      icon: Icon(
-                        isVisible ? Icons.menu_open : Icons.menu,
-                      ),
-                      onPressed: () {
-                        scaffoldState.toggleSidebar();
+          leading:
+              (() {
+                final scaffoldState = MainScaffold.of(context);
+                return scaffoldState != null
+                    ? ValueListenableBuilder<bool>(
+                      valueListenable: scaffoldState.sidebarVisibleNotifier,
+                      builder: (context, isVisible, child) {
+                        return IconButton(
+                          icon: Icon(isVisible ? Icons.menu_open : Icons.menu),
+                          onPressed: () {
+                            scaffoldState.toggleSidebar();
+                          },
+                          tooltip: isVisible ? 'Hide sidebar' : 'Show sidebar',
+                        );
                       },
-                      tooltip: isVisible ? 'Hide sidebar' : 'Show sidebar',
-                    );
-                  },
-                )
-              : null;
-          })(),
+                    )
+                    : null;
+              })(),
         ),
         body: FutureBuilder<UserSettings>(
           future: UserSettingsService.loadSettings(),
@@ -69,7 +68,7 @@ class _SettingPageState extends State<SettingPage> {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             }
-            
+
             if (snapshot.hasError) {
               return Center(
                 child: Text(
@@ -78,7 +77,7 @@ class _SettingPageState extends State<SettingPage> {
                 ),
               );
             }
-            
+
             final settings = snapshot.data ?? UserSettings();
             return _buildSettingsContent(context, settings);
           },
@@ -86,20 +85,34 @@ class _SettingPageState extends State<SettingPage> {
       ),
     );
   }
-  
+
   // Build the settings content
   Widget _buildSettingsContent(BuildContext context, UserSettings settings) {
-    final apiKeyController = TextEditingController(text: settings.siliconflowApiKey ?? '');
-    final modelController = TextEditingController(text: settings.siliconflowModel);
-    final maxTokensController = TextEditingController(text: settings.maxTokens.toString());
-    final temperatureController = TextEditingController(text: settings.temperature.toString());
-    final topPController = TextEditingController(text: settings.topP.toString());
-    final topKController = TextEditingController(text: settings.topK.toString());
-    final frequencyPenaltyController = TextEditingController(text: settings.frequencyPenalty.toString());
-    
+    final apiKeyController = TextEditingController(
+      text: settings.siliconflowApiKey ?? '',
+    );
+    final modelController = TextEditingController(
+      text: settings.siliconflowModel,
+    );
+    final maxTokensController = TextEditingController(
+      text: settings.maxTokens.toString(),
+    );
+    final temperatureController = TextEditingController(
+      text: settings.temperature.toString(),
+    );
+    final topPController = TextEditingController(
+      text: settings.topP.toString(),
+    );
+    final topKController = TextEditingController(
+      text: settings.topK.toString(),
+    );
+    final frequencyPenaltyController = TextEditingController(
+      text: settings.frequencyPenalty.toString(),
+    );
+
     // Whether the API key is obscured
     bool isApiKeyObscured = true;
-    
+
     return StatefulBuilder(
       builder: (context, setState) {
         return SingleChildScrollView(
@@ -111,7 +124,7 @@ class _SettingPageState extends State<SettingPage> {
               // API Settings Section
               _buildSectionHeader(context, 'API Settings'),
               const SizedBox(height: 8),
-              
+
               Card(
                 elevation: 0,
                 color: Colors.white.withOpacity(0.1),
@@ -137,7 +150,7 @@ class _SettingPageState extends State<SettingPage> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      
+
                       TextField(
                         controller: apiKeyController,
                         decoration: InputDecoration(
@@ -153,7 +166,9 @@ class _SettingPageState extends State<SettingPage> {
                             children: [
                               IconButton(
                                 icon: Icon(
-                                  isApiKeyObscured ? Icons.visibility : Icons.visibility_off,
+                                  isApiKeyObscured
+                                      ? Icons.visibility
+                                      : Icons.visibility_off,
                                   color: AppTheme.textSecondary,
                                 ),
                                 onPressed: () {
@@ -182,10 +197,12 @@ class _SettingPageState extends State<SettingPage> {
                         obscureText: isApiKeyObscured,
                         onChanged: (value) {
                           // Update it immediately for better UX
-                          settings = settings.copyWith(siliconflowApiKey: value.isEmpty ? null : value);
+                          settings = settings.copyWith(
+                            siliconflowApiKey: value.isEmpty ? null : value,
+                          );
                         },
                       ),
-                      
+
                       const SizedBox(height: 8),
                       Text(
                         'Your API key is stored locally on your device.',
@@ -195,9 +212,9 @@ class _SettingPageState extends State<SettingPage> {
                           fontStyle: FontStyle.italic,
                         ),
                       ),
-                      
+
                       const SizedBox(height: 24),
-                      
+
                       // Model configuration section
                       Text(
                         'Model Configuration',
@@ -208,16 +225,16 @@ class _SettingPageState extends State<SettingPage> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      
+
                       // Model selection
                       _buildSettingField(
                         'Model',
                         modelController,
                         'Model identifier (e.g., Qwen/QwQ-32B)',
                       ),
-                      
+
                       const SizedBox(height: 8),
-                      
+
                       // Advanced parameters
                       ExpansionTile(
                         title: Text(
@@ -240,14 +257,18 @@ class _SettingPageState extends State<SettingPage> {
                             'Temperature',
                             temperatureController,
                             'Controls randomness (0.0-1.0)',
-                            inputType: const TextInputType.numberWithOptions(decimal: true),
+                            inputType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           _buildSettingField(
                             'Top P',
                             topPController,
                             'Nucleus sampling parameter (0.0-1.0)',
-                            inputType: const TextInputType.numberWithOptions(decimal: true),
+                            inputType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           _buildSettingField(
@@ -261,7 +282,9 @@ class _SettingPageState extends State<SettingPage> {
                             'Frequency Penalty',
                             frequencyPenaltyController,
                             'Penalizes repeated tokens (0.0-2.0)',
-                            inputType: const TextInputType.numberWithOptions(decimal: true),
+                            inputType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                           ),
                         ],
                       ),
@@ -269,53 +292,72 @@ class _SettingPageState extends State<SettingPage> {
                   ),
                 ),
               ),
-              
+
               const SizedBox(height: 24),
-              
+
               // UI Settings Section - placeholder for future expansion
               // _buildSectionHeader(context, 'UI Settings'),
-              
+
               // Save Button
               Center(
                 child: ElevatedButton(
                   onPressed: () async {
                     // Parse numeric values
                     int? maxTokens = int.tryParse(maxTokensController.text);
-                    double? temperature = double.tryParse(temperatureController.text);
+                    double? temperature = double.tryParse(
+                      temperatureController.text,
+                    );
                     double? topP = double.tryParse(topPController.text);
                     int? topK = int.tryParse(topKController.text);
-                    double? frequencyPenalty = double.tryParse(frequencyPenaltyController.text);
-                    
+                    double? frequencyPenalty = double.tryParse(
+                      frequencyPenaltyController.text,
+                    );
+
                     // Create updated settings
                     final updatedSettings = settings.copyWith(
-                      siliconflowApiKey: apiKeyController.text.isEmpty ? null : apiKeyController.text,
+                      siliconflowApiKey:
+                          apiKeyController.text.isEmpty
+                              ? null
+                              : apiKeyController.text,
                       siliconflowModel: modelController.text,
                       maxTokens: maxTokens ?? settings.maxTokens,
                       temperature: temperature ?? settings.temperature,
                       topP: topP ?? settings.topP,
                       topK: topK ?? settings.topK,
-                      frequencyPenalty: frequencyPenalty ?? settings.frequencyPenalty,
+                      frequencyPenalty:
+                          frequencyPenalty ?? settings.frequencyPenalty,
                     );
-                    
+
                     // Save settings
-                    final success = await UserSettingsService.saveSettings(updatedSettings);
-                    
+                    final success = await UserSettingsService.saveSettings(
+                      updatedSettings,
+                    );
+
                     // Show snackbar
                     if (success) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Settings saved successfully')),
+                        const SnackBar(
+                          content: Text('Settings saved successfully'),
+                        ),
                       );
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Failed to save settings')),
+                        const SnackBar(
+                          content: Text('Failed to save settings'),
+                        ),
                       );
                     }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.accent,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 32,
+                      vertical: 16,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
                   ),
                   child: const Text('Save Settings'),
                 ),
@@ -323,10 +365,10 @@ class _SettingPageState extends State<SettingPage> {
             ],
           ),
         );
-      }
+      },
     );
   }
-  
+
   // Helper for section headers
   Widget _buildSectionHeader(BuildContext context, String title) {
     return Padding(
@@ -352,7 +394,7 @@ class _SettingPageState extends State<SettingPage> {
       ),
     );
   }
-  
+
   // Helper for input fields
   Widget _buildSettingField(
     String label,
@@ -361,28 +403,29 @@ class _SettingPageState extends State<SettingPage> {
     TextInputType inputType = TextInputType.text,
   }) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         SizedBox(
-          width: 140,
-          child: Text(
-            label,
-            style: TextStyle(color: AppTheme.text),
-          ),
+          child: Text(label + '\ \ ', style: TextStyle(color: AppTheme.text)),
         ),
         Expanded(
           child: TextField(
             controller: controller,
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: TextStyle(color: AppTheme.textSecondary.withOpacity(0.5)),
+              hintStyle: TextStyle(
+                color: AppTheme.textSecondary.withOpacity(0.5),
+              ),
               filled: true,
               fillColor: Colors.black.withOpacity(0.1),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8.0),
                 borderSide: BorderSide.none,
               ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
             ),
             style: TextStyle(color: AppTheme.text),
             keyboardType: inputType,
@@ -391,4 +434,4 @@ class _SettingPageState extends State<SettingPage> {
       ],
     );
   }
-} 
+}

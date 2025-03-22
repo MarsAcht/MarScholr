@@ -27,6 +27,42 @@ Future<void> main() async {
   runApp(const MyApp());
 }
 
+// Widget to enforce minimum app dimensions
+class MinimumSizeApp extends StatelessWidget {
+  final Widget child;
+  final double minWidth;
+  
+  const MinimumSizeApp({
+    Key? key,
+    required this.child,
+    required this.minWidth,
+  }) : super(key: key);
+  
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Calculate available width and height
+        final width = constraints.maxWidth;
+
+        // If width is less than minimum, create scrollable view
+        if (width < minWidth) {
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: minWidth,
+              child: child,
+            ),
+          );
+        }
+        
+        // Otherwise, render normally
+        return child;
+      },
+    );
+  }
+}
+
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -58,6 +94,12 @@ class MyApp extends StatelessWidget {
         title: 'LaTeX Editor',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.getTheme(),
+        builder: (context, child) {
+          return MinimumSizeApp(
+            minWidth: 1000,
+            child: child!,
+          );
+        },
         home: const MainScaffold(),
         routes: {},
       ),

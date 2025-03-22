@@ -215,18 +215,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           }
                         },
                       ),
-                      const SizedBox(width: 16),
-                      _buildFeatureCard(
-                        icon: Icons.settings,
-                        title: 'Settings',
-                        description: 'Configure your preferences',
-                        onTap: () {
-                          final scaffoldState = MainScaffold.of(context);
-                          if (scaffoldState != null) {
-                            scaffoldState.navigateTo(2); // Navigate to Settings page
-                          }
-                        },
-                      ),
                     ],
                   ),
                 ],

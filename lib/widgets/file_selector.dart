@@ -172,39 +172,61 @@ class _FileSelectorState extends State<FileSelector> {
           return path.basename(a.path).toLowerCase().compareTo(path.basename(b.path).toLowerCase());
         });
         
-        // Process each entity
+        // First pass: Create all directory nodes to ensure proper hierarchy
         for (var entity in allEntities) {
-          final entityPath = entity.path;
-          final entityName = path.basename(entityPath);
-          final parentPath = path.dirname(entityPath);
-          
-          // Skip files that don't match the search query (if any)
-          if (entity is File && _searchQuery.isNotEmpty && 
-              !entityName.toLowerCase().contains(_searchQuery.toLowerCase())) {
-            continue;
+          if (entity is Directory) {
+            final entityPath = entity.path;
+            
+            // Skip if this directory is already in the map
+            if (nodeMap.containsKey(entityPath)) continue;
+            
+            // Ensure all parent directories exist in the map
+            String parentPath = path.dirname(entityPath);
+            _ensureParentPathExists(parentPath, nodeMap, root);
+            
+            // Create node for the directory
+            final directoryName = path.basename(entityPath);
+            final node = FileTreeNode(
+              name: directoryName,
+              path: entityPath,
+              isDirectory: true,
+            );
+            
+            // Add the directory node to its parent
+            final parentNode = nodeMap[parentPath]!;
+            parentNode.addChild(node);
+            nodeMap[entityPath] = node;
           }
-          
-          // Skip creating nodes for directories that are parents of other entities
-          // They will be created as needed when processing their children
-          // This helps reduce redundancy in the tree
-          if (entity is Directory && _isIntermediateDirectory(entityPath, allEntities)) {
-            continue;
+        }
+        
+        // Second pass: Add all files to their parent directories
+        for (var entity in allEntities) {
+          if (entity is File) {
+            final entityPath = entity.path;
+            final entityName = path.basename(entityPath);
+            final parentPath = path.dirname(entityPath);
+            
+            // Skip files that don't match the search query (if any)
+            if (_searchQuery.isNotEmpty && 
+                !entityName.toLowerCase().contains(_searchQuery.toLowerCase())) {
+              continue;
+            }
+            
+            // Ensure parent path exists in the map
+            _ensureParentPathExists(parentPath, nodeMap, root);
+            
+            // Create node for the file
+            final node = FileTreeNode(
+              name: entityName,
+              path: entityPath,
+              isDirectory: false,
+            );
+            
+            // Add the file node to its parent
+            final parentNode = nodeMap[parentPath]!;
+            parentNode.addChild(node);
+            nodeMap[entityPath] = node;
           }
-          
-          // Create node for the entity
-          final node = FileTreeNode(
-            name: entityName,
-            path: entityPath,
-            isDirectory: entity is Directory,
-          );
-          
-          // Ensure parent path exists in the map
-          _ensureParentPathExists(parentPath, nodeMap, root);
-          
-          // Add the node to its parent
-          final parentNode = nodeMap[parentPath]!;
-          parentNode.addChild(node);
-          nodeMap[entityPath] = node;
         }
       }
     } catch (e) {
@@ -240,37 +262,6 @@ class _FileSelectorState extends State<FileSelector> {
     }
     
     return root;
-  }
-  
-  /// Checks if a directory is an intermediate directory
-  /// (i.e., just a parent for other entities without specific content)
-  bool _isIntermediateDirectory(String dirPath, List<FileSystemEntity> allEntities) {
-    // Skip checks for the project root
-    if (dirPath == widget.project.id) {
-      return false;
-    }
-    
-    // Count how many direct children this directory has in the full list
-    int directChildCount = 0;
-    bool hasSubdirectories = false;
-    
-    for (var entity in allEntities) {
-      final parentPath = path.dirname(entity.path);
-      
-      // Check if this is a direct child
-      if (parentPath == dirPath) {
-        directChildCount++;
-        
-        // Check if this child is itself a directory
-        if (entity is Directory) {
-          hasSubdirectories = true;
-        }
-      }
-    }
-    
-    // An intermediate directory has exactly one child that is also a directory
-    // (unless it's a deliberately created empty directory for organization)
-    return directChildCount == 1 && hasSubdirectories;
   }
   
   /// Ensures that a parent path exists in the node map

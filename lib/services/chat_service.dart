@@ -92,18 +92,31 @@ class ChatService {
     _topP = _settings!.topP;
     _topK = _settings!.topK;
     _frequencyPenalty = _settings!.frequencyPenalty;
+    
+    debugPrint('ChatService updated with model: $_model from settings');
   }
 
   /// Send a message to the chat API and get a response
   Future<String> sendMessage(String userMessage) async {
     try {
+      // Log current model before refreshing settings
+      debugPrint('Current model before refreshing settings: $_model');
+      
       // Load the latest settings to get the current API key
       if (_settings == null) {
         _settings = await UserSettingsService.loadSettings();
+        _updateFromSettings(); // Update model and other parameters
       } else {
         // Refresh settings to ensure we have the latest API key
         try {
+          final previousModel = _model;
           _settings = await UserSettingsService.loadSettings();
+          _updateFromSettings(); // Update model and other parameters
+          
+          // Log if model changed
+          if (previousModel != _model) {
+            debugPrint('Model changed during refresh: $previousModel -> $_model');
+          }
         } catch (e) {
           debugPrint('Error refreshing settings: $e');
         }
@@ -118,6 +131,13 @@ class ChatService {
       // Add user message to history
       addUserMessage(userMessage);
 
+      // Validate model name before request
+      if (_model.isEmpty || _model == 'No Model' || _model == 'None') {
+        throw Exception('No valid model is selected. Please select a model in settings.');
+      }
+
+      debugPrint('Sending request with model: $_model');
+      
       // Prepare request body
       final Map<String, dynamic> requestBody = {
         'model': _model,

@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/chat_widget.dart';
 import '../main_scaffold.dart';
 import '../models/user_settings.dart';
+import '../services/event_bus.dart';
 
 class ChatPage extends StatefulWidget {
   final String? chatId;
@@ -21,21 +23,53 @@ class _ChatPageState extends State<ChatPage> {
   // Current model name for the indicator
   String _currentModel = 'No Model';
   
+  // StreamSubscription for settings events
+  StreamSubscription<SettingsEvent>? _settingsSubscription;
+  
   @override
   void initState() {
     super.initState();
     _loadModelInfo();
+    
+    // Listen for settings changes
+    _settingsSubscription = EventBus().settingsEvents.listen(_handleSettingsEvent);
+  }
+  
+  @override
+  void dispose() {
+    // Cancel subscription
+    _settingsSubscription?.cancel();
+    super.dispose();
+  }
+  
+  // Handle settings events
+  void _handleSettingsEvent(SettingsEvent event) {
+    if (event is SettingsUpdatedEvent && event.modelName != null) {
+      debugPrint('ChatPage received settings update with model: ${event.modelName}');
+      // Just reload model info to update UI and chat widget
+      _loadModelInfo();
+    }
   }
   
   // Load model information from settings
   Future<void> _loadModelInfo() async {
     try {
       final settings = await UserSettingsService.loadSettings();
+      String modelName = settings.siliconflowModel.isNotEmpty
+          ? settings.siliconflowModel
+          : 'No Model';
+          
       setState(() {
-        _currentModel = settings.siliconflowModel.isNotEmpty
-            ? settings.siliconflowModel
-            : 'No Model';
+        _currentModel = modelName;
       });
+      
+      // If chat widget is already initialized, update its model
+      if (_chatKey.currentState != null && settings.siliconflowModel.isNotEmpty) {
+        // Force the ChatWidget to reinitialize its chat service with the new model
+        _chatKey.currentState?.updateModelName(settings.siliconflowModel);
+      }
+      
+      debugPrint('Model information updated: $_currentModel');
     } catch (e) {
       debugPrint('Error loading model info: $e');
     }
@@ -144,6 +178,7 @@ class _ChatPageState extends State<ChatPage> {
               useApiService: true,
               onSendMessage: _handleChatMessage,
               chatId: widget.chatId, // Pass the chat ID for history loading/saving
+              modelName: _currentModel, // Pass the current model name to the ChatWidget
             ),
           );
         },

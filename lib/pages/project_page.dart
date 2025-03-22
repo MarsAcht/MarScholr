@@ -15,8 +15,6 @@ class ProjectPage extends StatefulWidget {
 }
 
 class _ProjectPageState extends State<ProjectPage> {
-  bool _showPathSelector = false;
-  
   @override
   Widget build(BuildContext context) {
     final appState = Provider.of<AppState>(context);
@@ -32,17 +30,13 @@ class _ProjectPageState extends State<ProjectPage> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: _buildAppBar(context),
-        body: _showPathSelector 
-            ? _buildPathSelector()
-            : _buildProjectsList(appState),
-        floatingActionButton: _showPathSelector 
-            ? null
-            : FloatingActionButton(
-                heroTag: 'project_fab',
-                onPressed: () => _handleCreateProject(context, appState),
-                backgroundColor: Colors.white.withValues(alpha: 0.8),
-                child: Icon(Icons.add, color: Colors.black.withValues(alpha: 0.7)),
-              ),
+        body: _buildProjectsList(appState),
+        floatingActionButton: FloatingActionButton(
+          heroTag: 'project_fab',
+          onPressed: () => _handleCreateProject(context, appState),
+          backgroundColor: Colors.white.withValues(alpha: 0.8),
+          child: Icon(Icons.add, color: Colors.black.withValues(alpha: 0.7)),
+        ),
       ),
     );
   }
@@ -130,7 +124,7 @@ class _ProjectPageState extends State<ProjectPage> {
         IconButton(
           icon: const Icon(Icons.folder_open),
           tooltip: 'Set Projects Directory',
-          onPressed: () => setState(() => _showPathSelector = true),
+          onPressed: () => _showPathSelectorDialog(),
         ),
         IconButton(
           icon: const Icon(Icons.settings),
@@ -141,28 +135,38 @@ class _ProjectPageState extends State<ProjectPage> {
     );
   }
   
-  Widget _buildPathSelector() {
-    return Center(
-      child: Card(
-        margin: const EdgeInsets.all(16),
-        elevation: 0,
-        color: Colors.white.withOpacity(0.1),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: Colors.white.withOpacity(0.3),
-            width: 1,
+  void _showPathSelectorDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return Dialog(
+          backgroundColor: Colors.grey.shade900.withOpacity(0.9),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+              color: Colors.white.withOpacity(0.3),
+              width: 1,
+            ),
           ),
-        ),
-        child: PathSelector(
-          onPathSelected: (path) {
-            final appState = Provider.of<AppState>(context, listen: false);
-            appState.setProjectsRootPath(path);
-            setState(() => _showPathSelector = false);
-          },
-          onCancel: () => setState(() => _showPathSelector = false),
-        ),
-      ),
+          child: Container(
+            width: MediaQuery.of(context).size.width * 0.8,
+            constraints: BoxConstraints(
+              maxWidth: 500,
+              maxHeight: MediaQuery.of(context).size.height * 0.8,
+            ),
+            child: PathSelector(
+              onPathSelected: (path) {
+                final appState = Provider.of<AppState>(context, listen: false);
+                appState.setProjectsRootPath(path);
+                Navigator.of(context).pop();
+                setState(() {}); // Refresh to show any new projects
+              },
+              onCancel: () => Navigator.of(context).pop(),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -220,7 +224,7 @@ class _ProjectPageState extends State<ProjectPage> {
                 label: Text(appState.usingFileSystem 
                   ? 'Change Projects Directory' 
                   : 'Set Projects Directory'),
-                onPressed: () => setState(() => _showPathSelector = true),
+                onPressed: () => _showPathSelectorDialog(),
               ),
             ],
           ),
@@ -369,7 +373,7 @@ class _ProjectPageState extends State<ProjectPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Please select a projects directory first')),
         );
-        setState(() => _showPathSelector = true);
+        _showPathSelectorDialog();
       }
       return;
     }

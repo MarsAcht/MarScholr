@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
+import '../services/event_bus.dart';
 
 /// Model class for user settings
 class UserSettings {
@@ -141,7 +142,19 @@ class UserSettingsService {
       final jsonString = jsonEncode(settings.toJson());
       await file.writeAsString(jsonString);
 
+      // Store previous model to determine if it changed
+      String? previousModel = _cachedSettings?.siliconflowModel;
+      
       _cachedSettings = settings;
+      
+      // Fire event if model has changed
+      if (previousModel != settings.siliconflowModel) {
+        debugPrint('Model changed from $previousModel to ${settings.siliconflowModel}, firing event');
+        EventBus().fireSettingsEvent(SettingsUpdatedEvent(
+          modelName: settings.siliconflowModel,
+        ));
+      }
+      
       return true;
     } catch (e) {
       debugPrint('Error saving settings: $e');

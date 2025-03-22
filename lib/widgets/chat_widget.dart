@@ -27,6 +27,7 @@ class ChatWidget extends StatefulWidget {
   final bool useApiService;
   final String? apiKey;
   final String? chatId; // Chat ID for saving/loading history
+  final String? modelName; // Model name to use for this chat
 
   const ChatWidget({
     Key? key,
@@ -36,6 +37,7 @@ class ChatWidget extends StatefulWidget {
     this.useApiService = false,
     this.apiKey,
     this.chatId,
+    this.modelName,
   }) : super(key: key);
 
   @override
@@ -58,11 +60,15 @@ class ChatWidgetState extends State<ChatWidget> {
   
   // Chat history ID
   String? _chatId;
+  
+  // Current model name
+  String? _currentModelName;
 
   @override
   void initState() {
     super.initState();
     _chatId = widget.chatId;
+    _currentModelName = widget.modelName;
     
     // Initialize messages list from initial messages or empty list
     _messages = widget.initialMessages?.toList() ?? [];
@@ -98,8 +104,11 @@ class ChatWidgetState extends State<ChatWidget> {
       settings = await UserSettingsService.loadSettings();
       apiKey = settings.siliconflowApiKey;
       
-      // Update the current model from settings immediately
-      // Model name no longer stored here
+      // If widget has a model name specified, update the settings
+      if (widget.modelName != null && widget.modelName!.isNotEmpty && widget.modelName != 'No Model') {
+        settings = settings.copyWith(siliconflowModel: widget.modelName);
+      }
+      
     } catch (e) {
       debugPrint('Error loading user settings: $e');
     }
@@ -451,7 +460,7 @@ class ChatWidgetState extends State<ChatWidget> {
                   ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           
           // Typing indicator or error message
           if (_isTyping || _errorMessage != null)
@@ -461,41 +470,47 @@ class ChatWidgetState extends State<ChatWidget> {
                 padding: const EdgeInsets.only(bottom: 8.0),
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: _errorMessage != null 
-                            ? AppTheme.warning.withOpacity(0.2) 
-                            : AppTheme.surfaceVariant,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: _errorMessage != null
-                        ? Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.error_outline, 
-                                size: 16, 
-                                color: AppTheme.warning,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                _errorMessage!,
-                                style: TextStyle(
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: _errorMessage != null 
+                              ? AppTheme.warning.withOpacity(0.2) 
+                              : AppTheme.surfaceVariant,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: _errorMessage != null
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.error_outline, 
+                                  size: 16, 
                                   color: AppTheme.warning,
-                                  fontSize: 12,
                                 ),
-                              ),
-                            ],
-                          )
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox(width: 4),
-                              _buildDot(),
-                              _buildDot(),
-                              _buildDot(),
-                            ],
-                          ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    _errorMessage!,
+                                    style: TextStyle(
+                                      color: AppTheme.warning,
+                                      fontSize: 12,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                    softWrap: true,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(width: 4),
+                                _buildDot(),
+                                _buildDot(),
+                                _buildDot(),
+                              ],
+                            ),
+                      ),
                     ),
                   ],
                 ),
@@ -585,7 +600,7 @@ class ChatWidgetState extends State<ChatWidget> {
                     : Colors.white.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(18),
               ),
-              child: Text(
+              child: SelectableText(
                 message.text,
                 style: TextStyle(
                   color: message.isUser ? Colors.white : AppTheme.text,
@@ -702,7 +717,32 @@ class ChatWidgetState extends State<ChatWidget> {
     }
   }
   
-  // Method updateModelSettings removed as it's no longer needed
-  
-
+  /// Update the model name and reinitialize the chat service if needed
+  void updateModelName(String modelName) async {
+    if (_currentModelName == modelName) return;
+    
+    _currentModelName = modelName;
+    debugPrint('ChatWidget model updated to: $modelName');
+    
+    // If we have a chat service, update its model
+    if (_chatService != null) {
+      try {
+        // First, load current settings
+        final settings = await UserSettingsService.loadSettings();
+        
+        // Create a copy of settings with the new model
+        final updatedSettings = settings.copyWith(siliconflowModel: modelName);
+        
+        // Update the chat service with the new settings
+        _chatService!.updateFromSettings(updatedSettings);
+        
+        // Update message history in the chat service
+        _updateChatServiceWithMessages();
+        
+        debugPrint('ChatService updated with model: $modelName');
+      } catch (e) {
+        debugPrint('Error updating model in ChatWidget: $e');
+      }
+    }
+  }
 }

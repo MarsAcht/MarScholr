@@ -48,9 +48,11 @@ abstract class SettingsEvent {
 /// Event fired when settings are updated
 class SettingsUpdatedEvent extends SettingsEvent {
   final String? modelName;
+  final String? siliconflowApiKey;
   
   const SettingsUpdatedEvent({
     this.modelName,
+    this.siliconflowApiKey,
   });
 }
 

@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/styled_component.dart';
 import '../services/chat_service.dart';
-import '../services/api_key_manager.dart';
 import '../services/chat_history_service.dart';
 import '../services/event_bus.dart';
 import '../models/user_settings.dart';
@@ -14,28 +13,31 @@ class ChatMessage {
   final String text;
   final bool isUser;
   final DateTime timestamp;
+  final String id; // Unique identifier for each message
 
-  ChatMessage({required this.text, required this.isUser, DateTime? timestamp})
-    : timestamp = timestamp ?? DateTime.now();
+  ChatMessage({
+    required this.text, 
+    required this.isUser, 
+    DateTime? timestamp,
+    String? id,
+  }) : 
+    timestamp = timestamp ?? DateTime.now(),
+    id = id ?? DateTime.now().millisecondsSinceEpoch.toString() + '_' + (text.hashCode).toString();
 }
 
 /// A widget for displaying and interacting with a chat interface
 class ChatWidget extends StatefulWidget {
-  final String placeholderText;
   final Function(String)? onSendMessage;
   final List<ChatMessage>? initialMessages;
   final bool useApiService;
-  final String? apiKey;
   final String? chatId; // Chat ID for saving/loading history
   final String? modelName; // Model name to use for this chat
 
   const ChatWidget({
     Key? key,
-    this.placeholderText = 'Ask me anything about your project or LaTeX!',
     this.onSendMessage,
     this.initialMessages,
     this.useApiService = false,
-    this.apiKey,
     this.chatId,
     this.modelName,
   }) : super(key: key);
@@ -64,6 +66,9 @@ class ChatWidgetState extends State<ChatWidget> {
   // Current model name
   String? _currentModelName;
 
+  // Track the hovered message by ID instead of index
+  String? _hoveredMessageId;
+
   @override
   void initState() {
     super.initState();
@@ -81,76 +86,36 @@ class ChatWidgetState extends State<ChatWidget> {
     
     // Initialize chat service if enabled
     if (widget.useApiService) {
-      _initializeChatService();
+      _refreshChatServiceWithLatestSettings();
     }
+    
+    // ALWAYS listen for settings changes through EventBus regardless of useApiService
+    // This ensures synchronization across all pages
+    EventBus().settingsEvents.listen((event) {
+      if (event is SettingsUpdatedEvent && mounted) {
+        debugPrint('ChatWidget received settings update event');
+        
+        // If API key or model was updated, force refresh
+        if (event.siliconflowApiKey != null || 
+            (event.modelName != null && widget.useApiService)) {
+          _refreshChatServiceWithLatestSettings();
+        }
+      }
+    });
     
     // Add a post-frame callback to initialize API key from app state after build
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.useApiService && mounted) {
-        final appState = Provider.of<AppState>(context, listen: false);
-        if (appState.siliconflowApiKey != null && appState.siliconflowApiKey!.isNotEmpty) {
-          _updateApiKey(appState.siliconflowApiKey!);
+        try {
+          // Try to get API key from app state
+          final appState = Provider.of<AppState>(context, listen: false);
+          if (appState.siliconflowApiKey != null && appState.siliconflowApiKey!.isNotEmpty) {
+            setApiKey(appState.siliconflowApiKey!);
+          }
+        } catch (e) {
+          debugPrint('Error accessing AppState: $e');
         }
       }
-    });
-  }
-  
-  Future<void> _initializeChatService() async {
-    UserSettings? settings;
-    String? apiKey;
-    
-    // Try to get settings first - this is the primary storage
-    try {
-      settings = await UserSettingsService.loadSettings();
-      apiKey = settings.siliconflowApiKey;
-      
-      // If widget has a model name specified, update the settings
-      if (widget.modelName != null && widget.modelName!.isNotEmpty && widget.modelName != 'No Model') {
-        settings = settings.copyWith(siliconflowModel: widget.modelName);
-      }
-      
-    } catch (e) {
-      debugPrint('Error loading user settings: $e');
-    }
-    
-    // Use widget API key if provided
-    if (widget.apiKey != null && widget.apiKey!.isNotEmpty) {
-      apiKey = widget.apiKey;
-      
-      // Update settings with the widget API key
-      if (settings != null) {
-        settings = settings.copyWith(siliconflowApiKey: apiKey);
-        await UserSettingsService.saveSettings(settings);
-      }
-    } 
-    // If no API key in settings, try the legacy storage
-    else if (apiKey == null || apiKey.isEmpty) {
-      final savedApiKey = await ApiKeyManager.getSiliconflowApiKey();
-      if (savedApiKey != null && savedApiKey.isNotEmpty) {
-        apiKey = savedApiKey;
-        
-        // If we found a key in the old storage, update settings
-        if (settings != null) {
-          settings = settings.copyWith(siliconflowApiKey: apiKey);
-          await UserSettingsService.saveSettings(settings);
-        }
-      }
-    }
-    
-    // Create the chat service with the settings
-    _chatService = ChatService(settings: settings);
-    
-    // Set the API key missing flag based on whether we have a key
-    _isApiKeyMissing = apiKey == null || apiKey.isEmpty;
-    
-    // Update chat service with current messages if we have an API key
-    if (!_isApiKeyMissing) {
-      _updateChatServiceWithMessages();
-    }
-    
-    // Update the current model from the chat service
-    setState(() {
-      // Model name no longer stored here
     });
   }
   
@@ -233,31 +198,50 @@ class ChatWidgetState extends State<ChatWidget> {
     });
   }
 
-  /// Update the API key used by the chat service
-  void _updateApiKey(String apiKey) {
-    if (apiKey.isEmpty) return;
+  // Set API key programmatically
+  Future<void> setApiKey(String apiKey) async {
+    debugPrint('Setting new API key in settings');
     
-    // We don't need to set the API key in the ChatService anymore
-    // as it will read from settings each time it makes a request
-    if (_chatService == null) {
-      _chatService = ChatService();
-    }
-    
-    _isApiKeyMissing = false;
-    _errorMessage = null;
-    
-    // Initialize the chat service with current messages
-    _updateChatServiceWithMessages();
-    
-    if (mounted) {
+    try {
+      // Update settings
+      final settings = await UserSettingsService.loadSettings();
+      final updatedSettings = settings.copyWith(siliconflowApiKey: apiKey);
+      await UserSettingsService.saveSettings(updatedSettings);
+      
+      // Create a new chat service and update state
+      _chatService = ChatService(settings: updatedSettings);
+      _isApiKeyMissing = apiKey.isEmpty;
+      
+      // Update UI state
       setState(() {
-        // Update the current model display
-        // Model information now stored in ChatPage
+        _errorMessage = null;
       });
+      
+      // Update chat service with current messages if we have a valid API key
+      if (!_isApiKeyMissing && _messages.isNotEmpty) {
+        _updateChatServiceWithMessages();
+      }
+      
+      // Update app state if available
+      if (mounted) {
+        try {
+          final appState = Provider.of<AppState>(context, listen: false);
+          appState.setSiliconflowApiKey(apiKey);
+        } catch (e) {
+          debugPrint('Error updating AppState: $e');
+        }
+      }
+      
+      // Notify all other widgets about the API key change
+      EventBus().fireSettingsEvent(SettingsUpdatedEvent(
+        siliconflowApiKey: apiKey,
+      ));
+      
+      debugPrint('API key updated and event fired to synchronize all pages');
+    } catch (e) {
+      debugPrint('Error updating settings: $e');
     }
   }
-  
-
 
   /// Load chat history from storage
   Future<void> _loadChatHistory() async {
@@ -350,11 +334,44 @@ class ChatWidgetState extends State<ChatWidget> {
     }
   }
 
+  // Update the chat service with the latest settings before sending a message
+  Future<void> _refreshChatServiceWithLatestSettings() async {
+    try {
+      // Load the latest settings
+      final settings = await UserSettingsService.loadSettings();
+      
+      // Create a new chat service instance
+      _chatService = ChatService(settings: settings);
+      
+      // Update the API key missing flag
+      final apiKey = settings.siliconflowApiKey ?? "";
+      _isApiKeyMissing = apiKey.isEmpty;
+      
+      // Update model name if needed
+      if (settings.siliconflowModel != null && 
+          settings.siliconflowModel.isNotEmpty && 
+          settings.siliconflowModel != _currentModelName &&
+          settings.siliconflowModel != 'No Model') {
+        _currentModelName = settings.siliconflowModel;
+      }
+      
+      debugPrint('Chat service refreshed with latest settings. API key status: ${_isApiKeyMissing ? "missing" : "present"}');
+      
+      // Update chat service with messages if API key is valid
+      if (!_isApiKeyMissing && _messages.isNotEmpty) {
+        _updateChatServiceWithMessages();
+      }
+    } catch (e) {
+      debugPrint('Error refreshing chat service settings: $e');
+      _isApiKeyMissing = true;
+    }
+  }
+
   /// Handle sending a message
   void _handleSendMessage() async {
-    if (_messageController.text.trim().isEmpty) return;
+    final userMessage = _messageController.text.trim();
+    if (userMessage.isEmpty) return;
 
-    final userMessage = _messageController.text;
     _messageController.clear();
     
     // Add user message to UI
@@ -364,44 +381,47 @@ class ChatWidgetState extends State<ChatWidget> {
       _errorMessage = null;
     });
     
-    // Check for API key when using API service
-    if (widget.useApiService && _isApiKeyMissing) {
-      setState(() {
-        _errorMessage = 'Please set your API key in settings';
-        _isTyping = false;
-      });
-      _showApiKeyDialog(context);
-      return;
-    }
-    
     try {
-      // If using API service
-      if (widget.useApiService && _chatService != null) {
-        // Make sure the chat service has all previous messages before sending the new one
-        _updateChatServiceWithMessages();
+      // Refresh the chat service with latest settings if using API
+      if (widget.useApiService) {
+        await _refreshChatServiceWithLatestSettings();
         
-        final response = await _chatService!.sendMessage(userMessage);
-        addAssistantMessage(response);
-        // Explicitly save chat history after getting response
-        _saveChatHistory();
-      }
-      // If an external handler is provided
+        // Check if API key is missing
+        if (_isApiKeyMissing) {
+          throw Exception('API key is required');
+        }
+        
+        // Send the message using API service
+        if (_chatService != null) {
+          final response = await _chatService!.sendMessage(userMessage);
+          addAssistantMessage(response);
+        }
+      } 
+      // Handle external message handler if provided
       else if (widget.onSendMessage != null) {
         widget.onSendMessage!(userMessage);
       }
-      // Default simulation fallback
+      // Fall back to simulation if no other options
       else {
         await Future.delayed(const Duration(seconds: 1));
         addAssistantMessage(
           'I received your message: "$userMessage". This is a simulated response from the AI assistant.'
         );
-        // Explicitly save chat history after simulated response
-        _saveChatHistory();
       }
+      
+      // Always save chat history after a response
+      _saveChatHistory();
+      
     } catch (e) {
       setState(() {
         _errorMessage = 'Error: ${e.toString()}';
+        _isTyping = false;
       });
+      
+      // Show API key dialog if API key is missing
+      if (e.toString().contains('API key is required') && widget.useApiService) {
+        _showApiKeyDialog(context);
+      }
     } finally {
       setTyping(false);
     }
@@ -431,15 +451,7 @@ class ChatWidgetState extends State<ChatWidget> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(
-                          widget.placeholderText,
-                          style: TextStyle(
-                            color: AppTheme.textSecondary,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
                         if (_isApiKeyMissing) ...[  
-                          const SizedBox(height: 16),
                           ElevatedButton(
                             onPressed: () {
                               // Show a dialog to input API key
@@ -592,21 +604,18 @@ class ChatWidgetState extends State<ChatWidget> {
             SizedBox(width: 8),
           ],
           Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: message.isUser
-                    ? AppTheme.accent.withOpacity(0.7)
-                    : Colors.white.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: SelectableText(
-                message.text,
-                style: TextStyle(
-                  color: message.isUser ? Colors.white : AppTheme.text,
-                ),
-              ),
-            ),
+            child: message.isUser
+                ? MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: _buildMessageBubble(message),
+                    onEnter: (_) => setState(() {
+                      _hoveredMessageId = message.id;
+                    }),
+                    onExit: (_) => setState(() {
+                      _hoveredMessageId = null;
+                    }),
+                  )
+                : _buildMessageBubble(message),
           ),
           if (message.isUser) ...[
             SizedBox(width: 8),
@@ -619,6 +628,80 @@ class ChatWidgetState extends State<ChatWidget> {
         ],
       ),
     );
+  }
+
+  Widget _buildMessageBubble(ChatMessage message) {
+    final isHovered = message.isUser && message.id == _hoveredMessageId;
+    
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: message.isUser
+                ? AppTheme.accent.withOpacity(0.7)
+                : Colors.white.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: SelectableText(
+            message.text,
+            style: TextStyle(
+              color: message.isUser ? Colors.white : AppTheme.text,
+            ),
+          ),
+        ),
+        if (isHovered)
+          Positioned(
+            left: 0,
+            bottom: -12,
+            child: GestureDetector(
+              onTap: () => _editMessage(message),
+              child: Container(
+                padding: EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: AppTheme.accent,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.3),
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.edit,
+                  size: 14,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  void _editMessage(ChatMessage message) {
+    // Find message index by ID instead of content
+    final messageIndex = _messages.indexWhere((m) => m.id == message.id);
+    if (messageIndex == -1) return;
+    
+    // Set the text to the input field
+    _messageController.text = message.text;
+    
+    // Remove this message and all messages after it
+    setState(() {
+      _messages = _messages.sublist(0, messageIndex);
+    });
+    
+    // Save the updated chat history
+    _saveChatHistory();
+    
+    // If using API service, update it with the modified message history
+    if (_chatService != null) {
+      _updateChatServiceWithMessages();
+    }
   }
 
   // Build a typing indicator dot with animation
@@ -676,47 +759,6 @@ class ChatWidgetState extends State<ChatWidget> {
     );
   }
   
-  // Set API key programmatically
-  Future<void> setApiKey(String apiKey) async {
-    if (apiKey.isEmpty) return;
-    
-    // Save to legacy storage for backward compatibility
-    await ApiKeyManager.saveSiliconflowApiKey(apiKey);
-    
-    // Update app state if available
-    if (mounted) {
-      try {
-        final appState = Provider.of<AppState>(context, listen: false);
-        appState.setSiliconflowApiKey(apiKey);
-      } catch (e) {
-        debugPrint('Error updating AppState: $e');
-      }
-    }
-    
-    // Update settings - this is the primary storage now
-    try {
-      final settings = await UserSettingsService.loadSettings();
-      final updatedSettings = settings.copyWith(siliconflowApiKey: apiKey);
-      await UserSettingsService.saveSettings(updatedSettings);
-      
-      // Initialize chat service if needed
-      if (_chatService == null) {
-        _chatService = ChatService(settings: updatedSettings);
-      } else {
-        // Update the chat service with the current settings
-        _chatService!.updateFromSettings(updatedSettings);
-      }
-      
-      // Update UI state
-      setState(() {
-        _isApiKeyMissing = false;
-        _errorMessage = null;
-      });
-    } catch (e) {
-      debugPrint('Error updating settings: $e');
-    }
-  }
-  
   /// Update the model name and reinitialize the chat service if needed
   void updateModelName(String modelName) async {
     if (_currentModelName == modelName) return;
@@ -724,22 +766,20 @@ class ChatWidgetState extends State<ChatWidget> {
     _currentModelName = modelName;
     debugPrint('ChatWidget model updated to: $modelName');
     
-    // If we have a chat service, update its model
+    // If we have a chat service, update settings with the new model
     if (_chatService != null) {
       try {
-        // First, load current settings
         final settings = await UserSettingsService.loadSettings();
-        
-        // Create a copy of settings with the new model
         final updatedSettings = settings.copyWith(siliconflowModel: modelName);
         
-        // Update the chat service with the new settings
-        _chatService!.updateFromSettings(updatedSettings);
-        
-        // Update message history in the chat service
+        // Create a new chat service with updated settings
+        _chatService = ChatService(settings: updatedSettings);
         _updateChatServiceWithMessages();
         
-        debugPrint('ChatService updated with model: $modelName');
+        // Notify about model change
+        EventBus().fireSettingsEvent(SettingsUpdatedEvent(modelName: modelName));
+        
+        debugPrint('ChatService updated with model: $modelName and event fired');
       } catch (e) {
         debugPrint('Error updating model in ChatWidget: $e');
       }

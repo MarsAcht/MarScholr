@@ -174,7 +174,6 @@ class _ChatPageState extends State<ChatPage> {
             height: constraints.maxHeight, // Take full available height
             child: ChatWidget(
               key: _chatKey,
-              placeholderText: 'Ask me anything about your project or LaTeX!',
               useApiService: true,
               onSendMessage: _handleChatMessage,
               chatId: widget.chatId, // Pass the chat ID for history loading/saving

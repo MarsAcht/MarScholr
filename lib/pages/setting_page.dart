@@ -317,7 +317,7 @@ class _SettingPageState extends State<SettingPage> {
                     final updatedSettings = settings.copyWith(
                       siliconflowApiKey:
                           apiKeyController.text.isEmpty
-                              ? null
+                              ? ""
                               : apiKeyController.text,
                       siliconflowModel: modelController.text,
                       maxTokens: maxTokens ?? settings.maxTokens,

@@ -102,25 +102,10 @@ class ChatService {
       // Log current model before refreshing settings
       debugPrint('Current model before refreshing settings: $_model');
       
-      // Load the latest settings to get the current API key
-      if (_settings == null) {
-        _settings = await UserSettingsService.loadSettings();
-        _updateFromSettings(); // Update model and other parameters
-      } else {
-        // Refresh settings to ensure we have the latest API key
-        try {
-          final previousModel = _model;
-          _settings = await UserSettingsService.loadSettings();
-          _updateFromSettings(); // Update model and other parameters
-          
-          // Log if model changed
-          if (previousModel != _model) {
-            debugPrint('Model changed during refresh: $previousModel -> $_model');
-          }
-        } catch (e) {
-          debugPrint('Error refreshing settings: $e');
-        }
-      }
+      // ALWAYS reload settings from storage to get the latest API key
+      // This ensures we never use cached API keys
+      _settings = await UserSettingsService.loadSettings();
+      _updateFromSettings(); // Update model and other parameters
       
       // Check if API key is available
       final String? apiKey = _settings?.siliconflowApiKey;
@@ -136,7 +121,7 @@ class ChatService {
         throw Exception('No valid model is selected. Please select a model in settings.');
       }
 
-      debugPrint('Sending request with model: $_model');
+      debugPrint('Sending request with model: $_model and fresh API key');
       
       // Prepare request body
       final Map<String, dynamic> requestBody = {

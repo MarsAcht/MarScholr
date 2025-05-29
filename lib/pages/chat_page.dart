@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
 import '../widgets/chat_widget.dart';
 import '../main_scaffold.dart';
 import '../models/user_settings.dart';
@@ -19,62 +18,68 @@ class ChatPage extends StatefulWidget {
 class _ChatPageState extends State<ChatPage> {
   // Chat widget reference
   final GlobalKey<ChatWidgetState> _chatKey = GlobalKey<ChatWidgetState>();
-  
+
   // Current model name for the indicator
   String _currentModel = 'No Model';
-  
+
   // StreamSubscription for settings events
   StreamSubscription<SettingsEvent>? _settingsSubscription;
-  
+
   @override
   void initState() {
     super.initState();
     _loadModelInfo();
-    
+
     // Listen for settings changes
-    _settingsSubscription = EventBus().settingsEvents.listen(_handleSettingsEvent);
+    _settingsSubscription = EventBus().settingsEvents.listen(
+      _handleSettingsEvent,
+    );
   }
-  
+
   @override
   void dispose() {
     // Cancel subscription
     _settingsSubscription?.cancel();
     super.dispose();
   }
-  
+
   // Handle settings events
   void _handleSettingsEvent(SettingsEvent event) {
     if (event is SettingsUpdatedEvent && event.modelName != null) {
-      debugPrint('ChatPage received settings update with model: ${event.modelName}');
+      debugPrint(
+        'ChatPage received settings update with model: ${event.modelName}',
+      );
       // Just reload model info to update UI and chat widget
       _loadModelInfo();
     }
   }
-  
+
   // Load model information from settings
   Future<void> _loadModelInfo() async {
     try {
       final settings = await UserSettingsService.loadSettings();
-      String modelName = settings.siliconflowModel.isNotEmpty
-          ? settings.siliconflowModel
-          : 'No Model';
-          
+      String modelName =
+          settings.siliconflowModel.isNotEmpty
+              ? settings.siliconflowModel
+              : 'No Model';
+
       setState(() {
         _currentModel = modelName;
       });
-      
+
       // If chat widget is already initialized, update its model
-      if (_chatKey.currentState != null && settings.siliconflowModel.isNotEmpty) {
+      if (_chatKey.currentState != null &&
+          settings.siliconflowModel.isNotEmpty) {
         // Force the ChatWidget to reinitialize its chat service with the new model
         _chatKey.currentState?.updateModelName(settings.siliconflowModel);
       }
-      
+
       debugPrint('Model information updated: $_currentModel');
     } catch (e) {
       debugPrint('Error loading model info: $e');
     }
   }
-  
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -82,7 +87,10 @@ class _ChatPageState extends State<ChatPage> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: AppTheme.backgroundGradient,
+          colors: [
+            Theme.of(context).colorScheme.surface,
+            Theme.of(context).colorScheme.surface,
+          ],
         ),
       ),
       child: Scaffold(
@@ -92,16 +100,16 @@ class _ChatPageState extends State<ChatPage> {
       ),
     );
   }
-  
+
   AppBar _buildAppBar(BuildContext context) {
     return AppBar(
-      backgroundColor: Colors.white.withOpacity(0.2),
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
       elevation: 0,
       title: Text(
         widget.chatTitle ?? 'Chat',
         style: TextStyle(
           fontWeight: FontWeight.bold,
-          color: AppTheme.text,
+          color: Theme.of(context).colorScheme.onSurface,
           fontSize: 18,
         ),
       ),
@@ -113,10 +121,10 @@ class _ChatPageState extends State<ChatPage> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           margin: const EdgeInsets.only(right: 8),
           decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.2),
+            color: Theme.of(context).colorScheme.surfaceContainerHigh.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: Colors.white.withOpacity(0.2),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
               width: 1,
             ),
           ),
@@ -125,14 +133,18 @@ class _ChatPageState extends State<ChatPage> {
             children: [
               Icon(
                 Icons.model_training,
-                color: AppTheme.textSecondary,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.7),
                 size: 14,
               ),
               const SizedBox(width: 4),
               Text(
                 _currentModel,
                 style: TextStyle(
-                  color: AppTheme.textSecondary,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.7),
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -140,13 +152,9 @@ class _ChatPageState extends State<ChatPage> {
             ],
           ),
         ),
-
-
       ],
     );
   }
-
-
 
   // Handle chat message from the ChatWidget
   // This is only used as a fallback when API service is disabled
@@ -154,16 +162,16 @@ class _ChatPageState extends State<ChatPage> {
     // When API service is enabled in ChatWidget, this callback won't be used
     // as the widget will handle the API communication directly
     _chatKey.currentState?.setTyping(true);
-    
+
     // Simulate AI response after a delay
     Future.delayed(const Duration(seconds: 1), () {
       _chatKey.currentState?.addAssistantMessage(
-        'I received your message: "$message". This is a simulated response from the AI assistant.'
+        'I received your message: "$message". This is a simulated response from the AI assistant.',
       );
       _chatKey.currentState?.setTyping(false);
     });
   }
-  
+
   Widget _buildBody() {
     return Container(
       padding: const EdgeInsets.all(8.0),
@@ -176,20 +184,22 @@ class _ChatPageState extends State<ChatPage> {
               key: _chatKey,
               useApiService: true,
               onSendMessage: _handleChatMessage,
-              chatId: widget.chatId, // Pass the chat ID for history loading/saving
-              modelName: _currentModel, // Pass the current model name to the ChatWidget
+              chatId:
+                  widget.chatId, // Pass the chat ID for history loading/saving
+              modelName:
+                  _currentModel, // Pass the current model name to the ChatWidget
             ),
           );
         },
       ),
     );
   }
-  
+
   // Build the sidebar toggle button
   Widget? _buildSidebarToggle(BuildContext context) {
     final scaffoldState = MainScaffold.of(context);
     if (scaffoldState == null) return null;
-    
+
     return ValueListenableBuilder<bool>(
       valueListenable: scaffoldState.sidebarVisibleNotifier,
       builder: (context, isVisible, _) {

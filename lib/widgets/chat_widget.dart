@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme/app_theme.dart';
-import '../theme/styled_component.dart';
 import '../services/chat_service.dart';
 import '../services/chat_history_service.dart';
 import '../services/event_bus.dart';
@@ -16,13 +14,16 @@ class ChatMessage {
   final String id; // Unique identifier for each message
 
   ChatMessage({
-    required this.text, 
-    required this.isUser, 
+    required this.text,
+    required this.isUser,
     DateTime? timestamp,
     String? id,
-  }) : 
-    timestamp = timestamp ?? DateTime.now(),
-    id = id ?? DateTime.now().millisecondsSinceEpoch.toString() + '_' + (text.hashCode).toString();
+  }) : timestamp = timestamp ?? DateTime.now(),
+       id =
+           id ??
+           DateTime.now().millisecondsSinceEpoch.toString() +
+               '_' +
+               (text.hashCode).toString();
 }
 
 /// A widget for displaying and interacting with a chat interface
@@ -51,18 +52,18 @@ class ChatWidgetState extends State<ChatWidget> {
   final TextEditingController _messageController = TextEditingController();
   late List<ChatMessage> _messages = [];
   bool _isTyping = false;
-  
+
   // Last save timestamp to avoid too frequent saves
   DateTime? _lastSave;
-  
+
   // Chat service for API communication
   ChatService? _chatService;
   bool _isApiKeyMissing = false;
   String? _errorMessage;
-  
+
   // Chat history ID
   String? _chatId;
-  
+
   // Current model name
   String? _currentModelName;
 
@@ -74,42 +75,45 @@ class ChatWidgetState extends State<ChatWidget> {
     super.initState();
     _chatId = widget.chatId;
     _currentModelName = widget.modelName;
-    
+
     // Initialize messages list from initial messages or empty list
     _messages = widget.initialMessages?.toList() ?? [];
-    debugPrint('ChatWidget initialized with chatId: $_chatId, initial messages count: ${_messages.length}');
-    
+    debugPrint(
+      'ChatWidget initialized with chatId: $_chatId, initial messages count: ${_messages.length}',
+    );
+
     // If we have a chat ID, load messages from history
     if (_chatId != null && _chatId!.isNotEmpty) {
       _loadChatHistory();
     }
-    
+
     // Initialize chat service if enabled
     if (widget.useApiService) {
       _refreshChatServiceWithLatestSettings();
     }
-    
+
     // ALWAYS listen for settings changes through EventBus regardless of useApiService
     // This ensures synchronization across all pages
     EventBus().settingsEvents.listen((event) {
       if (event is SettingsUpdatedEvent && mounted) {
         debugPrint('ChatWidget received settings update event');
-        
+
         // If API key or model was updated, force refresh
-        if (event.siliconflowApiKey != null || 
+        if (event.siliconflowApiKey != null ||
             (event.modelName != null && widget.useApiService)) {
           _refreshChatServiceWithLatestSettings();
         }
       }
     });
-    
+
     // Add a post-frame callback to initialize API key from app state after build
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.useApiService && mounted) {
         try {
           // Try to get API key from app state
           final appState = Provider.of<AppState>(context, listen: false);
-          if (appState.siliconflowApiKey != null && appState.siliconflowApiKey!.isNotEmpty) {
+          if (appState.siliconflowApiKey != null &&
+              appState.siliconflowApiKey!.isNotEmpty) {
             setApiKey(appState.siliconflowApiKey!);
           }
         } catch (e) {
@@ -118,14 +122,14 @@ class ChatWidgetState extends State<ChatWidget> {
       }
     });
   }
-  
+
   /// Update the chat service with the current messages from the widget
   void _updateChatServiceWithMessages() {
     if (_chatService == null) return;
-    
+
     // Clear existing messages in the service
     _chatService!.clearConversation();
-    
+
     // Add each message to the service in the correct order
     for (final message in _messages) {
       if (message.isUser) {
@@ -134,24 +138,28 @@ class ChatWidgetState extends State<ChatWidget> {
         _chatService!.addAssistantMessage(message.text);
       }
     }
-    
-    debugPrint('Updated chat service with ${_messages.length} messages from chat history');
+
+    debugPrint(
+      'Updated chat service with ${_messages.length} messages from chat history',
+    );
   }
 
   @override
   void didUpdateWidget(ChatWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    
+
     // If the chatId changed, load the new chat history
     if (widget.chatId != oldWidget.chatId) {
-      debugPrint('ChatWidget chatId changed from ${oldWidget.chatId} to ${widget.chatId}');
+      debugPrint(
+        'ChatWidget chatId changed from ${oldWidget.chatId} to ${widget.chatId}',
+      );
       _chatId = widget.chatId;
-      
+
       // Clear messages before loading new chat history
       setState(() {
         _messages = [];
       });
-      
+
       _loadChatHistory();
     }
   }
@@ -160,7 +168,9 @@ class ChatWidgetState extends State<ChatWidget> {
   void dispose() {
     // Save chat history before disposing
     if (_messages.isNotEmpty && _chatId != null && _chatId!.isNotEmpty) {
-      debugPrint('Saving chat history before dispose: ${_messages.length} messages for chat $_chatId');
+      debugPrint(
+        'Saving chat history before dispose: ${_messages.length} messages for chat $_chatId',
+      );
       _forceSaveChatHistory();
     }
     _messageController.dispose();
@@ -174,7 +184,7 @@ class ChatWidgetState extends State<ChatWidget> {
     setState(() {
       _messages.add(ChatMessage(text: message, isUser: true));
     });
-    
+
     debugPrint('Added user message, now have ${_messages.length} messages');
     // Save chat history if we have a chat ID
     _saveChatHistory();
@@ -185,9 +195,11 @@ class ChatWidgetState extends State<ChatWidget> {
     setState(() {
       _messages.add(ChatMessage(text: message, isUser: false));
     });
-    
-    debugPrint('Added assistant message, now have ${_messages.length} messages');
-    // Save chat history if we have a chat ID 
+
+    debugPrint(
+      'Added assistant message, now have ${_messages.length} messages',
+    );
+    // Save chat history if we have a chat ID
     _saveChatHistory();
   }
 
@@ -201,27 +213,27 @@ class ChatWidgetState extends State<ChatWidget> {
   // Set API key programmatically
   Future<void> setApiKey(String apiKey) async {
     debugPrint('Setting new API key in settings');
-    
+
     try {
       // Update settings
       final settings = await UserSettingsService.loadSettings();
       final updatedSettings = settings.copyWith(siliconflowApiKey: apiKey);
       await UserSettingsService.saveSettings(updatedSettings);
-      
+
       // Create a new chat service and update state
       _chatService = ChatService(settings: updatedSettings);
       _isApiKeyMissing = apiKey.isEmpty;
-      
+
       // Update UI state
       setState(() {
         _errorMessage = null;
       });
-      
+
       // Update chat service with current messages if we have a valid API key
       if (!_isApiKeyMissing && _messages.isNotEmpty) {
         _updateChatServiceWithMessages();
       }
-      
+
       // Update app state if available
       if (mounted) {
         try {
@@ -231,12 +243,12 @@ class ChatWidgetState extends State<ChatWidget> {
           debugPrint('Error updating AppState: $e');
         }
       }
-      
+
       // Notify all other widgets about the API key change
-      EventBus().fireSettingsEvent(SettingsUpdatedEvent(
-        siliconflowApiKey: apiKey,
-      ));
-      
+      EventBus().fireSettingsEvent(
+        SettingsUpdatedEvent(siliconflowApiKey: apiKey),
+      );
+
       debugPrint('API key updated and event fired to synchronize all pages');
     } catch (e) {
       debugPrint('Error updating settings: $e');
@@ -246,30 +258,36 @@ class ChatWidgetState extends State<ChatWidget> {
   /// Load chat history from storage
   Future<void> _loadChatHistory() async {
     if (_chatId == null || _chatId!.isEmpty) return;
-    
+
     debugPrint('Loading chat history for $_chatId');
     try {
       final chatHistory = await ChatHistoryService.loadChatHistory(_chatId!);
       if (chatHistory != null) {
-        debugPrint('Loaded chat history with ${chatHistory.messages.length} messages');
+        debugPrint(
+          'Loaded chat history with ${chatHistory.messages.length} messages',
+        );
         setState(() {
           _messages = chatHistory.messages;
         });
-        
+
         // If using API service, update the chat service with the loaded messages
         if (_chatService != null) {
           _updateChatServiceWithMessages();
         }
-        
+
         // If loaded an empty history but we have initial messages, use those and save them
-        if (_messages.isEmpty && widget.initialMessages != null && widget.initialMessages!.isNotEmpty) {
+        if (_messages.isEmpty &&
+            widget.initialMessages != null &&
+            widget.initialMessages!.isNotEmpty) {
           setState(() {
             _messages = widget.initialMessages!;
           });
           _forceSaveChatHistory();
         }
       } else {
-        debugPrint('No chat history found, using initial messages if available');
+        debugPrint(
+          'No chat history found, using initial messages if available',
+        );
         if (widget.initialMessages != null) {
           setState(() {
             _messages = widget.initialMessages!;
@@ -295,11 +313,11 @@ class ChatWidgetState extends State<ChatWidget> {
       }
     }
   }
-  
+
   /// Save chat history to storage with rate limiting
   Future<void> _saveChatHistory() async {
     if (_chatId == null || _chatId!.isEmpty) return;
-    
+
     // Rate limit saves to at most once per second
     final now = DateTime.now();
     if (_lastSave != null && now.difference(_lastSave!).inMilliseconds < 1000) {
@@ -308,27 +326,33 @@ class ChatWidgetState extends State<ChatWidget> {
       Future.delayed(Duration(milliseconds: 1200), _forceSaveChatHistory);
       return;
     }
-    
+
     await _forceSaveChatHistory();
   }
-  
+
   /// Force save chat history regardless of rate limiting
   Future<void> _forceSaveChatHistory() async {
     if (_chatId == null || _chatId!.isEmpty) return;
-    
+
     _lastSave = DateTime.now();
-    debugPrint('Saving chat history: ${_messages.length} messages for chat $_chatId');
-    
+    debugPrint(
+      'Saving chat history: ${_messages.length} messages for chat $_chatId',
+    );
+
     // Save and wait for completion
     try {
-      final result = await ChatHistoryService.updateChatWithMessages(_chatId!, _messages);
-      debugPrint('Saved chat history successfully. Chat history now has ${result.messages.length} messages');
-      
+      final result = await ChatHistoryService.updateChatWithMessages(
+        _chatId!,
+        _messages,
+      );
+      debugPrint(
+        'Saved chat history successfully. Chat history now has ${result.messages.length} messages',
+      );
+
       // Fire an event to notify listeners (like the sidebar) that a chat has been updated
-      EventBus().fireChatEvent(ChatUpdatedEvent(
-        chatId: _chatId!,
-        messageCount: _messages.length,
-      ));
+      EventBus().fireChatEvent(
+        ChatUpdatedEvent(chatId: _chatId!, messageCount: _messages.length),
+      );
     } catch (e) {
       debugPrint('Error saving chat history: $e');
     }
@@ -339,24 +363,25 @@ class ChatWidgetState extends State<ChatWidget> {
     try {
       // Load the latest settings
       final settings = await UserSettingsService.loadSettings();
-      
+
       // Create a new chat service instance
       _chatService = ChatService(settings: settings);
-      
+
       // Update the API key missing flag
       final apiKey = settings.siliconflowApiKey ?? "";
       _isApiKeyMissing = apiKey.isEmpty;
-      
+
       // Update model name if needed
-      if (settings.siliconflowModel != null && 
-          settings.siliconflowModel.isNotEmpty && 
+      if (settings.siliconflowModel.isNotEmpty &&
           settings.siliconflowModel != _currentModelName &&
           settings.siliconflowModel != 'No Model') {
         _currentModelName = settings.siliconflowModel;
       }
-      
-      debugPrint('Chat service refreshed with latest settings. API key status: ${_isApiKeyMissing ? "missing" : "present"}');
-      
+
+      debugPrint(
+        'Chat service refreshed with latest settings. API key status: ${_isApiKeyMissing ? "missing" : "present"}',
+      );
+
       // Update chat service with messages if API key is valid
       if (!_isApiKeyMissing && _messages.isNotEmpty) {
         _updateChatServiceWithMessages();
@@ -373,30 +398,30 @@ class ChatWidgetState extends State<ChatWidget> {
     if (userMessage.isEmpty) return;
 
     _messageController.clear();
-    
+
     // Add user message to UI
     addUserMessage(userMessage);
     setTyping(true);
     setState(() {
       _errorMessage = null;
     });
-    
+
     try {
       // Refresh the chat service with latest settings if using API
       if (widget.useApiService) {
         await _refreshChatServiceWithLatestSettings();
-        
+
         // Check if API key is missing
         if (_isApiKeyMissing) {
           throw Exception('API key is required');
         }
-        
+
         // Send the message using API service
         if (_chatService != null) {
           final response = await _chatService!.sendMessage(userMessage);
           addAssistantMessage(response);
         }
-      } 
+      }
       // Handle external message handler if provided
       else if (widget.onSendMessage != null) {
         widget.onSendMessage!(userMessage);
@@ -405,21 +430,21 @@ class ChatWidgetState extends State<ChatWidget> {
       else {
         await Future.delayed(const Duration(seconds: 1));
         addAssistantMessage(
-          'I received your message: "$userMessage". This is a simulated response from the AI assistant.'
+          'I received your message: "$userMessage". This is a simulated response from the AI assistant.',
         );
       }
-      
+
       // Always save chat history after a response
       _saveChatHistory();
-      
     } catch (e) {
       setState(() {
         _errorMessage = 'Error: ${e.toString()}';
         _isTyping = false;
       });
-      
+
       // Show API key dialog if API key is missing
-      if (e.toString().contains('API key is required') && widget.useApiService) {
+      if (e.toString().contains('API key is required') &&
+          widget.useApiService) {
         _showApiKeyDialog(context);
       }
     } finally {
@@ -429,159 +454,182 @@ class ChatWidgetState extends State<ChatWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassContainer(
-      borderRadius: 16.0,
-      opacity: 0.15,
-      blurSigma: 8.0,
-      borderColor: Colors.white.withOpacity(0.3),
-      borderWidth: 1.0,
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        children: [
-          // Chat messages area - now expanded to take available space
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.all(12),
-              child: _messages.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (_isApiKeyMissing) ...[  
-                          ElevatedButton(
-                            onPressed: () {
-                              // Show a dialog to input API key
-                              _showApiKeyDialog(context);
-                            },
-                            child: const Text('Set API Key'),
+    return Card(
+      elevation: 4.0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            // Chat messages area - now expanded to take available space
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.all(12),
+                child:
+                    _messages.isEmpty
+                        ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (_isApiKeyMissing) ...[
+                                ElevatedButton(
+                                  onPressed: () {
+                                    // Show a dialog to input API key
+                                    _showApiKeyDialog(context);
+                                  },
+                                  child: const Text('Set API Key'),
+                                ),
+                              ],
+                            ],
                           ),
-                        ],
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    itemCount: _messages.length,
-                    reverse: false,
-                    itemBuilder: (context, index) {
-                      return _buildChatMessage(_messages[index]);
-                    },
-                  ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          
-          // Typing indicator or error message
-          if (_isTyping || _errorMessage != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 8.0),
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: _errorMessage != null 
-                              ? AppTheme.warning.withOpacity(0.2) 
-                              : AppTheme.surfaceVariant,
-                          borderRadius: BorderRadius.circular(12),
+                        )
+                        : ListView.builder(
+                          itemCount: _messages.length,
+                          reverse: false,
+                          itemBuilder: (context, index) {
+                            return _buildChatMessage(_messages[index]);
+                          },
                         ),
-                        child: _errorMessage != null
-                          ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.error_outline, 
-                                  size: 16, 
-                                  color: AppTheme.warning,
-                                ),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    _errorMessage!,
-                                    style: TextStyle(
-                                      color: AppTheme.warning,
-                                      fontSize: 12,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                    softWrap: true,
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            // Typing indicator or error message
+            if (_isTyping || _errorMessage != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8.0),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color:
+                                _errorMessage != null
+                                    ? Theme.of(
+                                      context,
+                                    ).colorScheme.errorContainer
+                                    : Theme.of(
+                                      context,
+                                    ).colorScheme.surfaceContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child:
+                              _errorMessage != null
+                                  ? Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.error_outline,
+                                        size: 16,
+                                        color:
+                                            Theme.of(context).colorScheme.error,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          _errorMessage!,
+                                          style: TextStyle(
+                                            color:
+                                                Theme.of(
+                                                  context,
+                                                ).colorScheme.error,
+                                            fontSize: 12,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                          softWrap: true,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                  : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SizedBox(width: 4),
+                                      _buildDot(),
+                                      _buildDot(),
+                                      _buildDot(),
+                                    ],
                                   ),
-                                ),
-                              ],
-                            )
-                          : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                SizedBox(width: 4),
-                                _buildDot(),
-                                _buildDot(),
-                                _buildDot(),
-                              ],
-                            ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+            // Input field and send button
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _messageController,
+                    decoration: InputDecoration(
+                      hintText: 'Type your message...',
+                      hintStyle: TextStyle(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.7),
+                      ),
+                      filled: true,
+                      fillColor:
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide.none,
+                      ),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-            
-          // Input field and send button
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _messageController,
-                  decoration: InputDecoration(
-                    hintText: 'Type your message...',
-                    hintStyle: TextStyle(
-                      color: AppTheme.textSecondary,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
-                    filled: true,
-                    fillColor: Colors.black.withOpacity(0.2),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
+                    onSubmitted: (_) => _handleSendMessage(),
                   ),
-                  style: TextStyle(color: AppTheme.text),
-                  onSubmitted: (_) => _handleSendMessage(),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                height: 48,
-                width: 48,
-                decoration: BoxDecoration(
-                  color: AppTheme.accent,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.accent.withOpacity(0.3),
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
+                const SizedBox(width: 8),
+                Container(
+                  height: 48,
+                  width: 48,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: 0.3),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: IconButton(
+                    icon: Icon(
+                      Icons.send_rounded,
+                      color: Theme.of(context).colorScheme.onPrimary,
                     ),
-                  ],
+                    onPressed: _handleSendMessage,
+                    tooltip: 'Send message',
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(),
+                    iconSize: 22,
+                  ),
                 ),
-                child: IconButton(
-                  icon: Icon(Icons.send_rounded, color: Colors.white),
-                  onPressed: _handleSendMessage,
-                  tooltip: 'Send message',
-                  padding: EdgeInsets.zero,
-                  constraints: BoxConstraints(),
-                  iconSize: 22,
-                ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -597,32 +645,43 @@ class ChatWidgetState extends State<ChatWidget> {
         children: [
           if (!message.isUser) ...[
             CircleAvatar(
-              backgroundColor: AppTheme.accent,
+              backgroundColor: Theme.of(context).colorScheme.primary,
               radius: 16,
-              child: Icon(Icons.assistant, size: 18, color: Colors.white),
+              child: Icon(
+                Icons.assistant,
+                size: 18,
+                color: Theme.of(context).colorScheme.onPrimary,
+              ),
             ),
             SizedBox(width: 8),
           ],
           Flexible(
-            child: message.isUser
-                ? MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: _buildMessageBubble(message),
-                    onEnter: (_) => setState(() {
-                      _hoveredMessageId = message.id;
-                    }),
-                    onExit: (_) => setState(() {
-                      _hoveredMessageId = null;
-                    }),
-                  )
-                : _buildMessageBubble(message),
+            child:
+                message.isUser
+                    ? MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: _buildMessageBubble(message),
+                      onEnter:
+                          (_) => setState(() {
+                            _hoveredMessageId = message.id;
+                          }),
+                      onExit:
+                          (_) => setState(() {
+                            _hoveredMessageId = null;
+                          }),
+                    )
+                    : _buildMessageBubble(message),
           ),
           if (message.isUser) ...[
             SizedBox(width: 8),
             CircleAvatar(
-              backgroundColor: Colors.white.withOpacity(0.2),
+              backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
               radius: 16,
-              child: Icon(Icons.person, size: 18, color: Colors.white),
+              child: Icon(
+                Icons.person,
+                size: 18,
+                color: Theme.of(context).colorScheme.onSecondaryContainer,
+              ),
             ),
           ],
         ],
@@ -632,22 +691,28 @@ class ChatWidgetState extends State<ChatWidget> {
 
   Widget _buildMessageBubble(ChatMessage message) {
     final isHovered = message.isUser && message.id == _hoveredMessageId;
-    
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            color: message.isUser
-                ? AppTheme.accent.withOpacity(0.7)
-                : Colors.white.withOpacity(0.1),
+            color:
+                message.isUser
+                    ? Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: 0.7)
+                    : Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(18),
           ),
           child: SelectableText(
             message.text,
             style: TextStyle(
-              color: message.isUser ? Colors.white : AppTheme.text,
+              color:
+                  message.isUser
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),
@@ -660,11 +725,13 @@ class ChatWidgetState extends State<ChatWidget> {
               child: Container(
                 padding: EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: AppTheme.accent,
+                  color: Theme.of(context).colorScheme.primary,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.3),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.shadow.withValues(alpha: 0.3),
                       blurRadius: 4,
                       offset: Offset(0, 2),
                     ),
@@ -673,7 +740,7 @@ class ChatWidgetState extends State<ChatWidget> {
                 child: Icon(
                   Icons.edit,
                   size: 14,
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onPrimary,
                 ),
               ),
             ),
@@ -686,18 +753,18 @@ class ChatWidgetState extends State<ChatWidget> {
     // Find message index by ID instead of content
     final messageIndex = _messages.indexWhere((m) => m.id == message.id);
     if (messageIndex == -1) return;
-    
+
     // Set the text to the input field
     _messageController.text = message.text;
-    
+
     // Remove this message and all messages after it
     setState(() {
       _messages = _messages.sublist(0, messageIndex);
     });
-    
+
     // Save the updated chat history
     _saveChatHistory();
-    
+
     // If using API service, update it with the modified message history
     if (_chatService != null) {
       _updateChatServiceWithMessages();
@@ -711,12 +778,12 @@ class ChatWidgetState extends State<ChatWidget> {
       height: 8,
       width: 8,
       decoration: BoxDecoration(
-        color: AppTheme.textSecondary,
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
         shape: BoxShape.circle,
       ),
     );
   }
-  
+
   // Show dialog to set API key
   Future<void> _showApiKeyDialog(BuildContext context) async {
     return showDialog<void>(
@@ -729,7 +796,7 @@ class ChatWidgetState extends State<ChatWidget> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                'Please set your Siliconflow API key in the Settings page to continue using the chat feature.'
+                'Please set your Siliconflow API key in the Settings page to continue using the chat feature.',
               ),
               const SizedBox(height: 16),
               const Text(
@@ -758,28 +825,32 @@ class ChatWidgetState extends State<ChatWidget> {
       },
     );
   }
-  
+
   /// Update the model name and reinitialize the chat service if needed
   void updateModelName(String modelName) async {
     if (_currentModelName == modelName) return;
-    
+
     _currentModelName = modelName;
     debugPrint('ChatWidget model updated to: $modelName');
-    
+
     // If we have a chat service, update settings with the new model
     if (_chatService != null) {
       try {
         final settings = await UserSettingsService.loadSettings();
         final updatedSettings = settings.copyWith(siliconflowModel: modelName);
-        
+
         // Create a new chat service with updated settings
         _chatService = ChatService(settings: updatedSettings);
         _updateChatServiceWithMessages();
-        
+
         // Notify about model change
-        EventBus().fireSettingsEvent(SettingsUpdatedEvent(modelName: modelName));
-        
-        debugPrint('ChatService updated with model: $modelName and event fired');
+        EventBus().fireSettingsEvent(
+          SettingsUpdatedEvent(modelName: modelName),
+        );
+
+        debugPrint(
+          'ChatService updated with model: $modelName and event fired',
+        );
       } catch (e) {
         debugPrint('Error updating model in ChatWidget: $e');
       }

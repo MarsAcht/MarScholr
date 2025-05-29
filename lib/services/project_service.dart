@@ -1,7 +1,5 @@
-import 'package:flutter/material.dart';
 import '../models/project.dart';
 import '../models/document.dart';
-import '../theme/app_theme.dart';
 
 class ProjectService {
   // Get all projects - returns an empty list

@@ -4,7 +4,6 @@ import 'dart:io' show Platform;
 import 'package:provider/provider.dart';
 import 'package:path/path.dart' as path;
 import '../app_state.dart' as app_models;
-import '../theme/app_theme.dart';
 import 'pdf_viewer.dart';
 import 'md_viewer.dart';
 import 'package:re_editor/re_editor.dart';
@@ -330,7 +329,12 @@ class _EditorState extends State<Editor> {
       return Center(
         child: Text(
           'No file selected for preview.',
-          style: TextStyle(color: AppTheme.textSecondary, fontSize: 16),
+          style: TextStyle(
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.7),
+            fontSize: 16,
+          ),
           textAlign: TextAlign.center,
         ),
       );
@@ -367,7 +371,7 @@ class _EditorState extends State<Editor> {
               SizedBox(
                 width: screenWidth * _splitRatio,
                 child: Container(
-                  color: AppTheme.editorBackground,
+                  color: Theme.of(context).colorScheme.surface,
                   padding: const EdgeInsets.all(0.0),
                   child:
                       appState.currentTexFile == null
@@ -375,7 +379,9 @@ class _EditorState extends State<Editor> {
                             child: Text(
                               'No file selected.',
                               style: TextStyle(
-                                color: AppTheme.textSecondary,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurface.withValues(alpha: 0.7),
                                 fontSize: 16,
                               ),
                               textAlign: TextAlign.center,
@@ -512,13 +518,15 @@ class _EditorState extends State<Editor> {
                   cursor: SystemMouseCursors.resizeLeftRight,
                   child: Container(
                     width: 8,
-                    color: AppTheme.editorDivider,
+                    color: Theme.of(context).dividerColor,
                     child: Center(
                       child: Container(
                         width: 2,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: AppTheme.text.withValues(alpha: 0.8),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.8),
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
@@ -530,7 +538,7 @@ class _EditorState extends State<Editor> {
               // Preview section
               Expanded(
                 child: Container(
-                  color: AppTheme.surfaceVariant,
+                  color: Theme.of(context).colorScheme.surfaceVariant,
                   child: _buildPreviewContent(appState),
                 ),
               ),
@@ -540,7 +548,7 @@ class _EditorState extends State<Editor> {
 
         // Lower status bar
         Container(
-          color: AppTheme.editorBackground.withValues(alpha: 0.2),
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.2),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Row(
             children: [
@@ -549,7 +557,9 @@ class _EditorState extends State<Editor> {
                     ? 'No file selected'
                     : 'File: ${appState.currentTexFile}',
                 style: TextStyle(
-                  color: AppTheme.text.withValues(alpha: 0.7),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.7),
                   fontSize: 12,
                 ),
               ),
@@ -561,12 +571,12 @@ class _EditorState extends State<Editor> {
                     Icon(
                       Icons.data_saver_off,
                       size: 18,
-                      color: AppTheme.warning,
+                      color: Theme.of(context).colorScheme.error,
                     ),
                     Text(
                       ' Modified',
                       style: TextStyle(
-                        color: AppTheme.warning,
+                        color: Theme.of(context).colorScheme.error,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
@@ -579,12 +589,12 @@ class _EditorState extends State<Editor> {
                     Icon(
                       Icons.data_saver_off,
                       size: 18,
-                      color: AppTheme.success,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     Text(
                       ' Saved',
                       style: TextStyle(
-                        color: AppTheme.success,
+                        color: Theme.of(context).colorScheme.primary,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
@@ -631,7 +641,7 @@ class FindBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: AppTheme.editorBackground,
+      color: Theme.of(context).colorScheme.surface,
       child: Row(
         children: [
           // Find input field
@@ -647,20 +657,29 @@ class FindBar extends StatelessWidget {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(4),
-                  borderSide: BorderSide(color: AppTheme.border),
+                  borderSide: BorderSide(color: Theme.of(context).dividerColor),
                 ),
                 hintText: 'Find in file...',
-                hintStyle: TextStyle(color: AppTheme.textSecondary),
+                hintStyle: TextStyle(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.7),
+                ),
                 prefixIcon: Icon(
                   Icons.search,
                   size: 18,
-                  color: AppTheme.textSecondary,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.7),
                 ),
               ),
               onChanged: (value) {
                 // Search is handled by the listener in initState
               },
-              style: TextStyle(color: AppTheme.text, fontSize: 12),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 12,
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -668,12 +687,15 @@ class FindBar extends StatelessWidget {
           if (findResults.isNotEmpty)
             Container(
               decoration: BoxDecoration(
-                color: AppTheme.background,
+                color: Theme.of(context).colorScheme.background,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
                 '${currentFindIndex + 1} of ${findResults.length}',
-                style: TextStyle(color: AppTheme.text, fontSize: 12),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontSize: 12,
+                ),
               ),
             ),
           const SizedBox(width: 8),
@@ -683,14 +705,14 @@ class FindBar extends StatelessWidget {
             onPressed: findResults.isNotEmpty ? onFindPrevious : null,
             tooltip: 'Previous match (Shift+F3)',
             iconSize: 20,
-            color: AppTheme.text,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
           IconButton(
             icon: const Icon(Icons.keyboard_arrow_down),
             onPressed: findResults.isNotEmpty ? onFindNext : null,
             tooltip: 'Next match (F3)',
             iconSize: 20,
-            color: AppTheme.text,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
           const SizedBox(width: 8),
           // Case sensitive toggle
@@ -702,13 +724,20 @@ class FindBar extends StatelessWidget {
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color:
-                      caseSensitive ? AppTheme.highlight : Colors.transparent,
+                      caseSensitive
+                          ? Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.3)
+                          : Colors.transparent,
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: AppTheme.border),
+                  border: Border.all(color: Theme.of(context).dividerColor),
                 ),
                 child: Text(
                   'Aa',
-                  style: TextStyle(color: AppTheme.text, fontSize: 12),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ),
@@ -722,13 +751,21 @@ class FindBar extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: wholeWord ? AppTheme.highlight : Colors.transparent,
+                  color:
+                      wholeWord
+                          ? Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.3)
+                          : Colors.transparent,
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: AppTheme.border),
+                  border: Border.all(color: Theme.of(context).dividerColor),
                 ),
                 child: Text(
                   'W',
-                  style: TextStyle(color: AppTheme.text, fontSize: 12),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ),
@@ -740,7 +777,7 @@ class FindBar extends StatelessWidget {
             onPressed: onClose,
             tooltip: 'Close (Escape)',
             iconSize: 20,
-            color: AppTheme.text,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ],
       ),

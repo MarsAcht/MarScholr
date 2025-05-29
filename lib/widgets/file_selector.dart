@@ -3,7 +3,7 @@ import '../models/project.dart';
 import '../models/document.dart';
 import '../repositories/file_system_repository.dart';
 import '../services/file_operations_service.dart';
-import '../theme/app_theme.dart';
+
 import 'file_tree/file_tree_widget.dart';
 import 'file_tree/file_tree_builder.dart';
 
@@ -25,7 +25,7 @@ class _FileSelectorState extends State<FileSelector> {
   late final FileSystemRepository _repository;
   late final FileOperationsService _fileService;
   late final FileTreeBuilder _treeBuilder;
-  
+
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   int _refreshTrigger = 0;
@@ -55,19 +55,19 @@ class _FileSelectorState extends State<FileSelector> {
       context: context,
       builder: (context) => _CreateFileDialog(),
     );
-    
+
     if (result != null && mounted) {
       final createResult = await _fileService.createDocument(
         widget.project.id,
         result['name']!,
         fileType: result['type']!,
       );
-      
+
       if (createResult.isSuccess) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('File "${result['name']}.${result['type']}" created'),
-            backgroundColor: Colors.green,
+            backgroundColor: Theme.of(context).colorScheme.primary,
           ),
         );
         _refreshTree();
@@ -75,7 +75,7 @@ class _FileSelectorState extends State<FileSelector> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(createResult.error!),
-            backgroundColor: Colors.red,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -87,17 +87,17 @@ class _FileSelectorState extends State<FileSelector> {
       context: context,
       builder: (context) => _CreateFolderDialog(),
     );
-    
+
     if (result != null && mounted) {
       final createResult = await _repository.createDirectory(
-        '${widget.project.id}/$result'
+        '${widget.project.id}/$result',
       );
-      
+
       if (createResult.isSuccess) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Folder "$result" created'),
-            backgroundColor: Colors.green,
+            backgroundColor: Theme.of(context).colorScheme.primary,
           ),
         );
         _refreshTree();
@@ -105,7 +105,7 @@ class _FileSelectorState extends State<FileSelector> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(createResult.error!),
-            backgroundColor: Colors.red,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -124,9 +124,12 @@ class _FileSelectorState extends State<FileSelector> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.0),
+        color: Colors.transparent,
         border: Border(
-          right: BorderSide(color: AppTheme.appBarLine, width: 0.5),
+          right: BorderSide(
+            color: Theme.of(context).colorScheme.outline,
+            width: 0.5,
+          ),
         ),
       ),
       child: Column(
@@ -134,9 +137,7 @@ class _FileSelectorState extends State<FileSelector> {
         children: [
           _buildSearchBox(),
           _buildActionButtons(),
-          Expanded(
-            child: _buildFileTree(),
-          ),
+          Expanded(child: _buildFileTree()),
         ],
       ),
     );
@@ -149,35 +150,65 @@ class _FileSelectorState extends State<FileSelector> {
       child: TextField(
         controller: _searchController,
         onChanged: _onSearchChanged,
-        style: TextStyle(color: AppTheme.text, fontSize: 12),
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurface,
+          fontSize: 12,
+        ),
         decoration: InputDecoration(
           hintText: 'Search files...',
-          hintStyle: TextStyle(color: AppTheme.textSecondary),
-          prefixIcon: const Icon(Icons.search, color: AppTheme.textSecondary),
-          suffixIcon: _searchQuery.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.clear, color: AppTheme.textSecondary),
-                  onPressed: () {
-                    _searchController.clear();
-                    _onSearchChanged('');
-                  },
-                )
-              : null,
+          hintStyle: TextStyle(
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.7),
+          ),
+          prefixIcon: Icon(
+            Icons.search,
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.7),
+          ),
+          suffixIcon:
+              _searchQuery.isNotEmpty
+                  ? IconButton(
+                    icon: Icon(
+                      Icons.clear,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+                    onPressed: () {
+                      _searchController.clear();
+                      _onSearchChanged('');
+                    },
+                  )
+                  : null,
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 8),
-          fillColor: Colors.white.withOpacity(0.1),
+          fillColor: Theme.of(
+            context,
+          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
           filled: true,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+            borderSide: BorderSide(
+              color: Theme.of(
+                context,
+              ).colorScheme.outline.withValues(alpha: 0.3),
+            ),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
+            borderSide: BorderSide(
+              color: Theme.of(
+                context,
+              ).colorScheme.outline.withValues(alpha: 0.3),
+            ),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: AppTheme.accent),
+            borderSide: BorderSide(
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
         ),
       ),
@@ -221,13 +252,21 @@ class _FileSelectorState extends State<FileSelector> {
     return OutlinedButton(
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 12),
-        side: BorderSide(color: Colors.white.withOpacity(0.3)),
-        foregroundColor: AppTheme.text,
-        backgroundColor: Colors.white.withOpacity(0.1),
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+        ),
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        backgroundColor: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       onPressed: onPressed,
-      child: Icon(icon, color: AppTheme.text, size: 18),
+      child: Icon(
+        icon,
+        color: Theme.of(context).colorScheme.onSurface,
+        size: 18,
+      ),
     );
   }
 
@@ -235,12 +274,16 @@ class _FileSelectorState extends State<FileSelector> {
     return Container(
       margin: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white.withOpacity(0.3)),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.2),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -302,7 +345,8 @@ class _CreateFileDialogState extends State<_CreateFileDialog> {
         ),
         TextButton(
           onPressed: () {
-            if (_nameController.text.isNotEmpty && _typeController.text.isNotEmpty) {
+            if (_nameController.text.isNotEmpty &&
+                _typeController.text.isNotEmpty) {
               Navigator.of(context).pop({
                 'name': _nameController.text,
                 'type': _typeController.text,

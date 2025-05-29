@@ -4,15 +4,11 @@ import 'pages/project_page.dart';
 import 'pages/setting_page.dart';
 import 'pages/chat_page.dart';
 import 'widgets/sidebar.dart';
-import 'theme/app_theme.dart';
 
 class MainScaffold extends StatefulWidget {
   final double sidebarWidth;
-  
-  const MainScaffold({
-    super.key, 
-    this.sidebarWidth = 250,
-  });
+
+  const MainScaffold({super.key, this.sidebarWidth = 250});
 
   // Static method to get the current state
   static MainScaffoldState? of(BuildContext context) {
@@ -23,20 +19,21 @@ class MainScaffold extends StatefulWidget {
   State<MainScaffold> createState() => MainScaffoldState();
 }
 
-class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderStateMixin {
+class MainScaffoldState extends State<MainScaffold>
+    with SingleTickerProviderStateMixin {
   int _selectedIndex = 0;
   bool _isSidebarVisible = true; // State variable to track sidebar visibility
-  
+
   // ValueNotifier to notify listeners when sidebar visibility changes
   final ValueNotifier<bool> sidebarVisibleNotifier = ValueNotifier<bool>(true);
-  
+
   late AnimationController _animationController;
   late Animation<double> _sidebarAnimation;
-  
+
   // Current chat data
   String? _currentChatId;
   String? _currentChatTitle;
-  
+
   // List of pages to display
   late List<Widget> _pages;
 
@@ -48,26 +45,22 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
       vsync: this,
       duration: const Duration(milliseconds: 250),
     );
-    
+
     // Initialize the animation with the full sidebar width
-    _sidebarAnimation = Tween<double>(
-      begin: 0,
-      end: 1,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    ));
-    
+    _sidebarAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
+
     // Set initial value of animation
     _animationController.value = 1.0;
-    
+
     // Initialize pages
     _initializePages();
-    
+
     // Ensure we always start with the home page
     resetToHomePage();
   }
-  
+
   // Initialize the pages list
   void _initializePages() {
     _pages = [
@@ -77,7 +70,7 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
       ChatPage(chatId: _currentChatId, chatTitle: _currentChatTitle),
     ];
   }
-  
+
   @override
   void dispose() {
     sidebarVisibleNotifier.dispose();
@@ -96,10 +89,10 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
   void toggleSidebar() {
     setState(() {
       _isSidebarVisible = !_isSidebarVisible;
-      
+
       // Update the notifier to notify listeners
       sidebarVisibleNotifier.value = _isSidebarVisible;
-      
+
       if (_isSidebarVisible) {
         _animationController.forward();
       } else {
@@ -115,7 +108,7 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
   void navigateTo(int index, {String? chatId, String? chatTitle}) {
     setState(() {
       _selectedIndex = index;
-      
+
       // If this is the chat page and we have chat data, update it
       if (index == 3 && (chatId != null || chatTitle != null)) {
         _currentChatId = chatId;
@@ -125,7 +118,7 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
       }
     });
   }
-  
+
   // Public method to navigate to a specific chat
   void navigateToChat(String chatId, String chatTitle) {
     setState(() {
@@ -137,7 +130,7 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
       _selectedIndex = 3; // This is a special index for the chat page
     });
   }
-  
+
   // Public method to update the chat title without navigating
   void updateChatTitle(String chatId, String newTitle) {
     if (_currentChatId == chatId) {
@@ -163,7 +156,7 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
                 axis: Axis.horizontal,
                 child: SizedBox(
                   width: widget.sidebarWidth,
-                  child: AppSidebar(
+                  child: Sidebar(
                     selectedIndex: _selectedIndex,
                     sidebarWidth: widget.sidebarWidth,
                   ),
@@ -178,8 +171,8 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
               return SizeTransition(
                 sizeFactor: _sidebarAnimation,
                 axis: Axis.horizontal,
-                child: const VerticalDivider(
-                  color: AppTheme.appBarLine,
+                child: VerticalDivider(
+                  color: Theme.of(context).dividerColor,
                   width: 0.5,
                 ),
               );
@@ -187,13 +180,10 @@ class MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSta
           ),
           // Main content area
           Expanded(
-            child: IndexedStack(
-              index: _selectedIndex,
-              children: _pages,
-            ),
+            child: IndexedStack(index: _selectedIndex, children: _pages),
           ),
         ],
       ),
     );
   }
-} 
+}

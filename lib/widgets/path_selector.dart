@@ -3,12 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as path;
 import '../services/file_system_service.dart';
-import '../theme/app_theme.dart';
 
 class PathSelector extends StatefulWidget {
   final Function(String) onPathSelected;
   final Function() onCancel;
-  
+
   const PathSelector({
     Key? key,
     required this.onPathSelected,
@@ -24,22 +23,22 @@ class _PathSelectorState extends State<PathSelector> {
   final FileSystemService _fileSystemService = FileSystemService();
   bool _isLoading = true;
   String? _errorMessage;
-  
+
   @override
   void initState() {
     super.initState();
     _loadSavedPath();
   }
-  
+
   Future<void> _loadSavedPath() async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
-    
+
     try {
       final savedPath = await _fileSystemService.getProjectsRootPath();
-      
+
       setState(() {
         _selectedPath = savedPath;
         _isLoading = false;
@@ -51,16 +50,16 @@ class _PathSelectorState extends State<PathSelector> {
       });
     }
   }
-  
+
   Future<void> _selectDirectory() async {
     try {
       String? directoryPath = await FilePicker.platform.getDirectoryPath();
-      
+
       if (directoryPath == null) {
         // 用户取消了选择
         return;
       }
-      
+
       // Verify we can actually access this directory
       try {
         final dir = Directory(directoryPath);
@@ -68,23 +67,24 @@ class _PathSelectorState extends State<PathSelector> {
       } catch (e) {
         // On macOS this could be a permission issue
         setState(() {
-          _errorMessage = "Permission denied to access this directory. Please select another directory or grant the app permission to access files.";
+          _errorMessage =
+              "Permission denied to access this directory. Please select another directory or grant the app permission to access files.";
         });
         return;
       }
-      
+
       setState(() {
         _selectedPath = directoryPath;
         _errorMessage = null;
       });
     } catch (e) {
       print('Error selecting directory: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error selecting directory: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error selecting directory: $e')));
     }
   }
-  
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -108,7 +108,9 @@ class _PathSelectorState extends State<PathSelector> {
               padding: const EdgeInsets.all(12),
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.error.withOpacity(0.1),
+                color: Theme.of(
+                  context,
+                ).colorScheme.error.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: Theme.of(context).colorScheme.error,
@@ -117,7 +119,8 @@ class _PathSelectorState extends State<PathSelector> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.error_outline, 
+                  Icon(
+                    Icons.error_outline,
                     color: Theme.of(context).colorScheme.error,
                   ),
                   const SizedBox(width: 12),
@@ -136,48 +139,54 @@ class _PathSelectorState extends State<PathSelector> {
           _isLoading
               ? const Center(child: CircularProgressIndicator())
               : Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: AppTheme.border,
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _selectedPath ?? 'No directory selected',
-                          style: TextStyle(
-                            color: _selectedPath == null
-                                ? AppTheme.textDisabled
-                                : AppTheme.text,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.folder_open),
-                        tooltip: 'Select Directory',
-                        onPressed: _selectDirectory,
-                      ),
-                    ],
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Theme.of(context).dividerColor,
+                    width: 1,
                   ),
                 ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _selectedPath ?? 'No directory selected',
+                        style: TextStyle(
+                          color:
+                              _selectedPath == null
+                                  ? Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface.withValues(alpha: 0.4)
+                                  : Theme.of(context).colorScheme.onSurface,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.folder_open),
+                      tooltip: 'Select Directory',
+                      onPressed: _selectDirectory,
+                    ),
+                  ],
+                ),
+              ),
           const SizedBox(height: 16),
           if (_selectedPath != null)
             Text(
               'Selected directory contains:',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
           if (_selectedPath != null)
             FutureBuilder<List<FileSystemEntity>>(
-              future: Directory(_selectedPath!).list().toList().catchError((error) {
+              future: Directory(_selectedPath!).list().toList().catchError((
+                error,
+              ) {
                 setState(() {
-                  _errorMessage = "Cannot access directory: Permission denied. Please select another directory.";
+                  _errorMessage =
+                      "Cannot access directory: Permission denied. Please select another directory.";
                 });
                 return <FileSystemEntity>[];
               }),
@@ -190,14 +199,16 @@ class _PathSelectorState extends State<PathSelector> {
                     ),
                   );
                 }
-                
+
                 if (snapshot.hasError) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Error: ${snapshot.error}',
-                        style: TextStyle(color: Theme.of(context).colorScheme.error),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
@@ -208,27 +219,31 @@ class _PathSelectorState extends State<PathSelector> {
                             // Force refresh
                           });
                         },
-                      )
+                      ),
                     ],
                   );
                 }
-                
+
                 final entities = snapshot.data ?? [];
                 final dirs = entities.whereType<Directory>().toList();
-                
+
                 if (dirs.isEmpty) {
                   return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 8.0),
-                    child: Text('No directories found. You can create new projects here.'),
+                    child: Text(
+                      'No directories found. You can create new projects here.',
+                    ),
                   );
                 }
-                
+
                 return Container(
                   height: 150,
                   margin: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
                     border: Border.all(
-                      color: AppTheme.border.withValues(alpha: 0.5),
+                      color: Theme.of(
+                        context,
+                      ).dividerColor.withValues(alpha: 0.5),
                     ),
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -237,20 +252,32 @@ class _PathSelectorState extends State<PathSelector> {
                     itemBuilder: (context, index) {
                       final dir = dirs[index];
                       final dirName = path.basename(dir.path);
-                      
+
                       return ListTile(
                         dense: true,
                         leading: const Icon(Icons.folder),
                         title: Text(dirName),
                         subtitle: FutureBuilder<List<FileSystemEntity>>(
-                          future: dir.list().where((e) => e is File && path.extension(e.path).toLowerCase() == '.tex').toList(),
+                          future:
+                              dir
+                                  .list()
+                                  .where(
+                                    (e) =>
+                                        e is File &&
+                                        path.extension(e.path).toLowerCase() ==
+                                            '.tex',
+                                  )
+                                  .toList(),
                           builder: (context, fileSnapshot) {
-                            if (fileSnapshot.connectionState == ConnectionState.waiting) {
+                            if (fileSnapshot.connectionState ==
+                                ConnectionState.waiting) {
                               return const Text('Scanning...');
                             }
-                            
+
                             final texFiles = fileSnapshot.data ?? [];
-                            return Text('${texFiles.length} .tex ${texFiles.length == 1 ? 'file' : 'files'}');
+                            return Text(
+                              '${texFiles.length} .tex ${texFiles.length == 1 ? 'file' : 'files'}',
+                            );
                           },
                         ),
                       );
@@ -269,14 +296,17 @@ class _PathSelectorState extends State<PathSelector> {
               ),
               const SizedBox(width: 16),
               ElevatedButton(
-                onPressed: _selectedPath == null
-                    ? null
-                    : () async {
-                        await _fileSystemService.setProjectsRootPath(_selectedPath!);
-                        if (context.mounted) {
-                          widget.onPathSelected(_selectedPath!);
-                        }
-                      },
+                onPressed:
+                    _selectedPath == null
+                        ? null
+                        : () async {
+                          await _fileSystemService.setProjectsRootPath(
+                            _selectedPath!,
+                          );
+                          if (context.mounted) {
+                            widget.onPathSelected(_selectedPath!);
+                          }
+                        },
                 child: const Text('Confirm Selection'),
               ),
             ],
@@ -285,4 +315,4 @@ class _PathSelectorState extends State<PathSelector> {
       ),
     );
   }
-} 
+}

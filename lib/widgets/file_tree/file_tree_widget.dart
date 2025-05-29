@@ -3,7 +3,7 @@ import 'package:flutter_fancy_tree_view/flutter_fancy_tree_view.dart';
 import 'package:path/path.dart' as path;
 import '../../models/project.dart';
 import '../../models/document.dart';
-import '../../theme/app_theme.dart';
+
 import '../../services/file_system_service.dart';
 import 'file_tree_node.dart';
 import 'file_tree_builder.dart';
@@ -220,7 +220,7 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(response.message ?? 'Moved successfully'),
-            backgroundColor: Colors.green,
+            backgroundColor: Theme.of(context).colorScheme.primary,
           ),
         );
 
@@ -230,7 +230,7 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(response.message ?? 'Move failed'),
-            backgroundColor: Colors.red,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -256,11 +256,15 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
 
     if (node.isDirectory) {
       menuItems.add(
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'newFile',
           child: Row(
             children: [
-              Icon(Icons.note_add, color: Colors.blue, size: 20),
+              Icon(
+                Icons.note_add,
+                color: Theme.of(context).colorScheme.primary,
+                size: 20,
+              ),
               SizedBox(width: 8),
               Text('New File'),
             ],
@@ -269,11 +273,15 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
       );
 
       menuItems.add(
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'newFolder',
           child: Row(
             children: [
-              Icon(Icons.create_new_folder, color: Colors.blue, size: 20),
+              Icon(
+                Icons.create_new_folder,
+                color: Theme.of(context).colorScheme.primary,
+                size: 20,
+              ),
               SizedBox(width: 8),
               Text('New Folder'),
             ],
@@ -285,11 +293,15 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
     }
 
     menuItems.add(
-      const PopupMenuItem(
+      PopupMenuItem(
         value: 'rename',
         child: Row(
           children: [
-            Icon(Icons.edit, color: Colors.blue, size: 20),
+            Icon(
+              Icons.edit,
+              color: Theme.of(context).colorScheme.primary,
+              size: 20,
+            ),
             SizedBox(width: 8),
             Text('Rename'),
           ],
@@ -302,7 +314,11 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
         value: 'delete',
         child: Row(
           children: [
-            const Icon(Icons.delete, color: Colors.red, size: 20),
+            Icon(
+              Icons.delete,
+              color: Theme.of(context).colorScheme.error,
+              size: 20,
+            ),
             const SizedBox(width: 8),
             Text('Delete ${node.isDirectory ? 'Folder' : 'File'}'),
           ],
@@ -356,7 +372,9 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
                 child: const Text('Cancel'),
               ),
               TextButton(
-                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
                 onPressed: () => Navigator.of(context).pop(true),
                 child: const Text('Delete'),
               ),
@@ -386,7 +404,7 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
             content: Text(
               '${node.isDirectory ? 'Folder' : 'File'} "${node.name}" deleted',
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: Theme.of(context).colorScheme.primary,
           ),
         );
 
@@ -405,7 +423,7 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
             content: Text(
               'Failed to delete ${node.isDirectory ? 'folder' : 'file'} "${node.name}"',
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -446,20 +464,36 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
               decoration: BoxDecoration(
                 color:
                     isSelected
-                        ? AppTheme.accent.withOpacity(0.3)
+                        ? Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: 0.3)
                         : isDropTarget && canAcceptDrop
-                        ? Colors.green.withOpacity(0.3)
+                        ? Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: 0.3)
                         : (entry.index % 2 == 0
-                            ? Colors.white.withOpacity(0.08)
-                            : Colors.white.withOpacity(0.03)),
+                            ? Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest
+                                .withValues(alpha: 0.08)
+                            : Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest
+                                .withValues(alpha: 0.03)),
                 border:
                     isSelected
-                        ? const Border(
-                          left: BorderSide(color: AppTheme.accent, width: 3),
+                        ? Border(
+                          left: BorderSide(
+                            color: Theme.of(context).colorScheme.primary,
+                            width: 3,
+                          ),
                         )
                         : isDropTarget && canAcceptDrop
-                        ? const Border(
-                          left: BorderSide(color: Colors.green, width: 3),
+                        ? Border(
+                          left: BorderSide(
+                            color: Theme.of(context).colorScheme.primary,
+                            width: 3,
+                          ),
                         )
                         : null,
               ),
@@ -482,20 +516,24 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
                             : Icons.description,
                         color:
                             node.isDirectory
-                                ? Colors.amber
-                                : Colors.blue.shade500,
+                                ? Theme.of(context).colorScheme.secondary
+                                : Theme.of(context).colorScheme.primary,
                         size: 20,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           node.name,
-                          style: const TextStyle(fontSize: 14),
+                          style: TextStyle(fontSize: 14),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       if (isDropTarget && canAcceptDrop)
-                        const Icon(Icons.add, color: Colors.green, size: 16),
+                        Icon(
+                          Icons.add,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 16,
+                        ),
                     ],
                   ),
                 ),
@@ -513,7 +551,9 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
                     vertical: 8.0,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.grey.withOpacity(0.2),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHigh.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(8.0),
                   ),
                   child: Row(
@@ -527,14 +567,18 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
                             : Icons.description,
                         color:
                             node.isDirectory
-                                ? Colors.amber
-                                : Colors.blue.shade500,
+                                ? Theme.of(context).colorScheme.secondary
+                                : Theme.of(context).colorScheme.primary,
                         size: 20,
                       ),
                       const SizedBox(width: 8),
                       Text(
                         node.name,
-                        style: const TextStyle(color: Colors.white70),
+                        style: TextStyle(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.7),
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],

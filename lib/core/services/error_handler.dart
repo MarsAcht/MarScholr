@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import '../errors/file_system_exceptions.dart';
 
 class ErrorHandler {
-  static void showError(BuildContext context, String error, {Exception? exception}) {
+  static void showError(
+    BuildContext context,
+    String error, [
+    Exception? exception,
+  ]) {
     if (!context.mounted) return;
-    
+
     String message = error;
-    Color backgroundColor = Colors.red;
-    
+    Color backgroundColor = Theme.of(context).colorScheme.error;
+
     // Customize message based on exception type
     if (exception is FileSystemException) {
       switch (exception.runtimeType) {
@@ -27,7 +31,7 @@ class ErrorHandler {
           message = exception.message;
       }
     }
-    
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
@@ -36,26 +40,26 @@ class ErrorHandler {
       ),
     );
   }
-  
+
   static void showSuccess(BuildContext context, String message) {
     if (!context.mounted) return;
-    
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.green,
+        backgroundColor: Theme.of(context).colorScheme.primary,
         duration: const Duration(seconds: 2),
       ),
     );
   }
-  
+
   static void showWarning(BuildContext context, String message) {
     if (!context.mounted) return;
-    
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.orange,
+        backgroundColor: Theme.of(context).colorScheme.errorContainer,
         duration: const Duration(seconds: 3),
       ),
     );

@@ -5,7 +5,6 @@ import '../models/project.dart';
 import '../models/document.dart';
 import '../widgets/editor.dart';
 import '../widgets/file_selector.dart';
-import '../theme/app_theme.dart';
 
 class EditorPage extends StatefulWidget {
   final Project project;
@@ -51,19 +50,22 @@ class _EditorPageState extends State<EditorPage> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: AppTheme.backgroundGradient,
+          colors: [
+            Theme.of(context).colorScheme.surface,
+            Theme.of(context).colorScheme.surface,
+          ],
         ),
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          backgroundColor: Colors.white.withOpacity(0.2),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
           elevation: 0,
           title: Text(
             widget.project.title,
             style: TextStyle(
               fontWeight: FontWeight.bold,
-              color: AppTheme.text,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 18,
             ),
           ),
@@ -84,7 +86,11 @@ class _EditorPageState extends State<EditorPage> {
                     child: Text(
                       _selectedFileName ?? '',
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppTheme.textSecondary),
+                      style: TextStyle(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.7),
+                      ),
                     ),
                   )
                 else
@@ -92,7 +98,7 @@ class _EditorPageState extends State<EditorPage> {
                     child: Text(
                       'No file selected',
                       style: TextStyle(
-                        color: AppTheme.text,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontStyle: FontStyle.italic,
                       ),
                     ),
@@ -108,26 +114,30 @@ class _EditorPageState extends State<EditorPage> {
                     style: TextStyle(
                       color:
                           appState.compilation.status == 'error'
-                              ? AppTheme.error
+                              ? Theme.of(context).colorScheme.error
                               : appState.compilation.status == 'compiling'
-                              ? AppTheme.warning
-                              : AppTheme.success,
+                              ? Theme.of(context).colorScheme.error
+                              : Theme.of(context).colorScheme.primary,
                       fontSize: 12,
                     ),
                   ),
                 ),
                 Text(
                   '${appState.preview.page}/${appState.preview.totalPages}',
-                  style: const TextStyle(
-                    color: AppTheme.textSecondary,
+                  style: TextStyle(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.7),
                     fontSize: 12,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   '${(appState.preview.zoom * 100).round()}%',
-                  style: const TextStyle(
-                    color: AppTheme.textSecondary,
+                  style: TextStyle(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.7),
                     fontSize: 12,
                   ),
                 ),
@@ -199,13 +209,15 @@ class _EditorPageState extends State<EditorPage> {
                 cursor: SystemMouseCursors.resizeLeftRight,
                 child: Container(
                   width: 8,
-                  color: AppTheme.editorDivider,
+                  color: Theme.of(context).dividerColor,
                   child: Center(
                     child: Container(
                       width: 2,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: AppTheme.text.withOpacity(0.8),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.8),
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
-import '../theme/app_theme.dart';
 
 class CustomPdfViewer extends StatefulWidget {
   final String pdfPath;
@@ -11,7 +10,8 @@ class CustomPdfViewer extends StatefulWidget {
   State<CustomPdfViewer> createState() => _CustomPdfViewerState();
 }
 
-class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingObserver {
+class _CustomPdfViewerState extends State<CustomPdfViewer>
+    with WidgetsBindingObserver {
   // Zoom threshold constants
 
   double _zoomFactor = 1.0;
@@ -27,10 +27,10 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
   @override
   void initState() {
     super.initState();
-    
+
     // Register this object as an observer to detect app lifecycle changes
     WidgetsBinding.instance.addObserver(this);
-    
+
     // Check if document is loaded after a reasonable delay
     Future.delayed(const Duration(seconds: 1), () {
       if (mounted) {
@@ -43,17 +43,17 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
   void didChangeMetrics() {
     // This is called when screen metrics change (including window resize)
     if (!mounted || !_isDocumentLoaded) return;
-    
+
     // Get current screen size
     final newSize = MediaQuery.of(context).size;
-    
+
     // Only handle if size actually changed
-    if (_lastScreenSize != null && 
-        (_lastScreenSize!.width != newSize.width || _lastScreenSize!.height != newSize.height)) {
-      
+    if (_lastScreenSize != null &&
+        (_lastScreenSize!.width != newSize.width ||
+            _lastScreenSize!.height != newSize.height)) {
       // Update stored size
       _lastScreenSize = newSize;
-      
+
       // If we're in fit-to-width mode, we need to refit
       if (_isFitToWidth) {
         // Wait a bit for the viewer to adjust
@@ -125,30 +125,31 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
 
   void _zoomIn() {
     if (!_isDocumentLoaded) return;
-    
+
     try {
       // Get current zoom factor
       final currentZoom = _controller.currentZoom;
-      
+
       // Check if we're already at or above the maximum zoom threshold
       if (currentZoom >= _maxZoomThreshold) {
         // We're already at maximum zoom, don't zoom in further
         return;
       }
-      
+
       // Calculate new zoom factor (increase by 25%)
       final newZoom = currentZoom * 1.25; // Increase by 25%
-      
+
       // Ensure we don't go above the maximum threshold
-      final finalZoom = newZoom > _maxZoomThreshold ? _maxZoomThreshold : newZoom;
-      
+      final finalZoom =
+          newZoom > _maxZoomThreshold ? _maxZoomThreshold : newZoom;
+
       // Create a scaled matrix for the new zoom level
       final matrix = Matrix4.identity().scaled(finalZoom / currentZoom);
-      
+
       // Apply the matrix to the current value
       final newValue = _controller.value.multiplied(matrix);
       _controller.value = newValue;
-      
+
       // Update the zoom factor display after a short delay to allow the zoom to complete
       Future.delayed(_zoomDelay, () {
         _updateZoomFactor();
@@ -163,7 +164,7 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
 
   void _zoomOut() {
     if (!_isDocumentLoaded) return;
-    
+
     try {
       // Get current zoom factor
       final currentZoom = _controller.currentZoom;
@@ -174,20 +175,21 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
         // We're already at minimum zoom, don't zoom out further
         return;
       }
-      
+
       // Calculate new zoom factor (decrease by 20% which is equivalent to dividing by 1.25)
       final newZoom = currentZoom / 1.25; // Decrease by 20%
-      
+
       // Ensure we don't go below the minimum threshold
-      final finalZoom = newZoom < _minZoomThreshold ? _minZoomThreshold : newZoom;
-      
+      final finalZoom =
+          newZoom < _minZoomThreshold ? _minZoomThreshold : newZoom;
+
       // Create a scaled matrix for the new zoom level
       final matrix = Matrix4.identity().scaled(finalZoom / currentZoom);
-      
+
       // Apply the matrix to the current value
       final newValue = _controller.value.multiplied(matrix);
       _controller.value = newValue;
-      
+
       // Update the zoom factor display after a short delay to allow the zoom to complete
       Future.delayed(_zoomDelay, () {
         _updateZoomFactor();
@@ -202,18 +204,20 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
 
   void _resetZoom() {
     if (!_isDocumentLoaded) return;
-    
+
     try {
       // Get the current page number (default to 1 if not available)
       final currentPage = _controller.pageNumber ?? 1;
-      
+
       // Calculate the matrix that fits the width of the current page to the view
-      final fitWidthMatrix = _controller.calcMatrixFitWidthForPage(pageNumber: currentPage);
-      
+      final fitWidthMatrix = _controller.calcMatrixFitWidthForPage(
+        pageNumber: currentPage,
+      );
+
       if (fitWidthMatrix != null) {
         // Apply the matrix to the controller
         _controller.value = fitWidthMatrix;
-        
+
         // Update the zoom factor display immediately to avoid flickering
         Future.delayed(_zoomDelay, () {
           _updateZoomFactor();
@@ -230,7 +234,7 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
   // Format zoom percentage with 1 decimal place
   String _formatZoomPercentage() {
     if (_zoomFactor <= 0) return '100%'; // Avoid division by zero
-    
+
     final percentage = (_zoomFactor * 100);
     // If it's close to a whole number, show without decimals
     if ((percentage - percentage.round()).abs() < 0.05) {
@@ -246,14 +250,14 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
     return LayoutBuilder(
       builder: (context, constraints) {
         final availableWidth = constraints.maxWidth;
-        
+
         // Check if availableWidth has changed significantly
-        if (_isDocumentLoaded && 
-            (_lastAvailableWidth == null || (_lastAvailableWidth! - availableWidth).abs() > 1.0)) {
-          
+        if (_isDocumentLoaded &&
+            (_lastAvailableWidth == null ||
+                (_lastAvailableWidth! - availableWidth).abs() > 1.0)) {
           // Update the stored width
           _lastAvailableWidth = availableWidth;
-          
+
           // // Don't do immediate updates on first build
           // if (_lastAvailableWidth != null) {
           //   // Schedule a zoom reset for the next frame
@@ -266,15 +270,13 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
           //   });
           // }
         }
-        
+
         return Stack(
           children: [
             PdfViewer.asset(
               widget.pdfPath,
               controller: _controller,
-              params: const PdfViewerParams(
-                enableTextSelection: true,
-              ),
+              params: const PdfViewerParams(enableTextSelection: true),
             ),
             // Zoom controls
             Positioned(
@@ -282,11 +284,15 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
               right: 16,
               child: Container(
                 decoration: BoxDecoration(
-                  color: AppTheme.surface.withValues(alpha: 0.8),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.surface.withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(8),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.surface.withValues(alpha: 0.1),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surface.withValues(alpha: 0.1),
                       blurRadius: 4,
                       offset: const Offset(0, 2),
                     ),
@@ -306,9 +312,13 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
                       tooltip: 'Zoom Out',
                     ),
                     IconButton(
-                      icon: _isFitToWidth 
-                        ? const Icon(Icons.fit_screen, color: Colors.blue)
-                        : const Icon(Icons.fit_screen),
+                      icon:
+                          _isFitToWidth
+                              ? Icon(
+                                Icons.fit_screen,
+                                color: Theme.of(context).colorScheme.primary,
+                              )
+                              : Icon(Icons.fit_screen),
                       onPressed: _isDocumentLoaded ? _resetZoom : null,
                       tooltip: 'Fit to Width',
                     ),
@@ -321,4 +331,4 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> with WidgetsBindingOb
       },
     );
   }
-} 
+}

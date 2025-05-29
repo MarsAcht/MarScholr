@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../main_scaffold.dart';
-import '../theme/app_theme.dart';
 import '../models/user_settings.dart';
 
 class SettingPage extends StatefulWidget {
@@ -26,19 +25,24 @@ class _SettingPageState extends State<SettingPage> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: AppTheme.backgroundGradient,
+          colors: [
+            Theme.of(context).colorScheme.surface,
+            Theme.of(context).colorScheme.surface,
+          ],
         ),
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          backgroundColor: Colors.white.withOpacity(0.2),
+          backgroundColor: Theme.of(
+            context,
+          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
           elevation: 0,
           title: Text(
             'Settings',
             style: TextStyle(
               fontWeight: FontWeight.bold,
-              color: AppTheme.text,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 18,
             ),
           ),
@@ -73,7 +77,7 @@ class _SettingPageState extends State<SettingPage> {
               return Center(
                 child: Text(
                   'Error loading settings: ${snapshot.error}',
-                  style: TextStyle(color: AppTheme.warning),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               );
             }
@@ -127,11 +131,15 @@ class _SettingPageState extends State<SettingPage> {
 
               Card(
                 elevation: 0,
-                color: Colors.white.withOpacity(0.1),
+                color: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                   side: BorderSide(
-                    color: Colors.white.withOpacity(0.3),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.outline.withValues(alpha: 0.3),
                     width: 1,
                   ),
                 ),
@@ -145,7 +153,7 @@ class _SettingPageState extends State<SettingPage> {
                         'Siliconflow API Key',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.text,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 16,
                         ),
                       ),
@@ -156,7 +164,10 @@ class _SettingPageState extends State<SettingPage> {
                         decoration: InputDecoration(
                           hintText: 'Enter your API key',
                           filled: true,
-                          fillColor: Colors.black.withOpacity(0.1),
+                          fillColor: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest
+                              .withValues(alpha: 0.1),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8.0),
                             borderSide: BorderSide.none,
@@ -169,7 +180,8 @@ class _SettingPageState extends State<SettingPage> {
                                   isApiKeyObscured
                                       ? Icons.visibility
                                       : Icons.visibility_off,
-                                  color: AppTheme.textSecondary,
+                                  color: Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.7),
                                 ),
                                 onPressed: () {
                                   setState(() {
@@ -182,7 +194,10 @@ class _SettingPageState extends State<SettingPage> {
                                 IconButton(
                                   icon: Icon(
                                     Icons.clear,
-                                    color: AppTheme.textSecondary,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.7),
                                   ),
                                   onPressed: () {
                                     setState(() {
@@ -208,7 +223,9 @@ class _SettingPageState extends State<SettingPage> {
                         'Your API key is stored locally on your device.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppTheme.textSecondary,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.7),
                           fontStyle: FontStyle.italic,
                         ),
                       ),
@@ -220,7 +237,7 @@ class _SettingPageState extends State<SettingPage> {
                         'Model Configuration',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.text,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 16,
                         ),
                       ),
@@ -239,10 +256,14 @@ class _SettingPageState extends State<SettingPage> {
                       ExpansionTile(
                         title: Text(
                           'Advanced Parameters',
-                          style: TextStyle(color: AppTheme.text),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
-                        iconColor: AppTheme.text,
-                        collapsedIconColor: AppTheme.textSecondary,
+                        iconColor: Theme.of(context).colorScheme.onSurface,
+                        collapsedIconColor: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.7),
                         backgroundColor: Colors.transparent,
                         collapsedBackgroundColor: Colors.transparent,
                         children: [
@@ -349,8 +370,8 @@ class _SettingPageState extends State<SettingPage> {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.accent,
-                    foregroundColor: Colors.white,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 32,
                       vertical: 16,
@@ -380,13 +401,15 @@ class _SettingPageState extends State<SettingPage> {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: AppTheme.text,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Divider(
-              color: AppTheme.textSecondary.withOpacity(0.3),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.3),
               thickness: 1,
             ),
           ),
@@ -406,7 +429,10 @@ class _SettingPageState extends State<SettingPage> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         SizedBox(
-          child: Text(label + '\ \ ', style: TextStyle(color: AppTheme.text)),
+          child: Text(
+            label + '\ \ ',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
         ),
         Expanded(
           child: TextField(
@@ -414,10 +440,14 @@ class _SettingPageState extends State<SettingPage> {
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: TextStyle(
-                color: AppTheme.textSecondary.withOpacity(0.5),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.5),
               ),
               filled: true,
-              fillColor: Colors.black.withOpacity(0.1),
+              fillColor: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8.0),
                 borderSide: BorderSide.none,
@@ -427,7 +457,7 @@ class _SettingPageState extends State<SettingPage> {
                 vertical: 8,
               ),
             ),
-            style: TextStyle(color: AppTheme.text),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             keyboardType: inputType,
           ),
         ),

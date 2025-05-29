@@ -32,7 +32,7 @@ class _EditorState extends State<Editor> {
   // Scroll controllers for the code editor
   final ScrollController _verticalScrollController = ScrollController();
   final ScrollController _horizontalScrollController = ScrollController();
-  
+
   // Find functionality variables
   bool _showFindBar = false;
   final TextEditingController _findController = TextEditingController();
@@ -53,7 +53,7 @@ class _EditorState extends State<Editor> {
       // Register a shortcut for Cmd+S (macOS) or Ctrl+S (others)
       ServicesBinding.instance.keyboard.addHandler(_handleKeyboardShortcut);
     });
-    
+
     // Add listener to find controller to update search results as user types
     _findController.addListener(() {
       _findText(_findController.text);
@@ -71,13 +71,13 @@ class _EditorState extends State<Editor> {
       Future.microtask(() {
         // Update text without triggering onChanged
         _textController.text = appState.editor.content;
-        
+
         // Update the last saved content to match the current content
         _lastSavedContent = appState.editor.content;
-        
+
         // Clear the undo history to prevent undo operations from affecting previous files
         _textController.clearHistory();
-        
+
         // Reset content changed flag
         setState(() {
           _contentChanged = false;
@@ -122,7 +122,7 @@ class _EditorState extends State<Editor> {
         _saveFile();
         return true; // Return true to indicate we've handled this key
       }
-      
+
       // Find shortcut (Cmd+F or Ctrl+F)
       if (event.logicalKey == LogicalKeyboardKey.keyF &&
           ((Platform.isMacOS && HardwareKeyboard.instance.isMetaPressed) ||
@@ -136,7 +136,7 @@ class _EditorState extends State<Editor> {
         });
         return true;
       }
-      
+
       // Find next (F3)
       if (event.logicalKey == LogicalKeyboardKey.f3) {
         if (_findResults.isNotEmpty) {
@@ -144,16 +144,16 @@ class _EditorState extends State<Editor> {
           return true;
         }
       }
-      
+
       // Find previous (Shift+F3)
-      if (event.logicalKey == LogicalKeyboardKey.f3 && 
+      if (event.logicalKey == LogicalKeyboardKey.f3 &&
           HardwareKeyboard.instance.isShiftPressed) {
         if (_findResults.isNotEmpty) {
           _findPrevious();
           return true;
         }
       }
-      
+
       // Close find bar (Escape)
       if (event.logicalKey == LogicalKeyboardKey.escape && _showFindBar) {
         setState(() {
@@ -210,10 +210,10 @@ class _EditorState extends State<Editor> {
       });
       return;
     }
-    
+
     final text = _textController.text;
     final List<CodeLineRange> results = [];
-    
+
     // Handle case sensitivity
     String searchText = text;
     String searchQuery = query;
@@ -221,7 +221,7 @@ class _EditorState extends State<Editor> {
       searchText = text.toLowerCase();
       searchQuery = query.toLowerCase();
     }
-    
+
     // Simple search implementation
     int startIndex = 0;
     while (true) {
@@ -238,26 +238,31 @@ class _EditorState extends State<Editor> {
         // Normal search
         foundIndex = searchText.indexOf(searchQuery, startIndex);
       }
-      
+
       if (foundIndex == -1) break;
-      
+
       // Calculate line and column for the matched text
       final beforeText = text.substring(0, foundIndex);
       final lineBreaks = '\n'.allMatches(beforeText).length;
       final lastNewlineIndex = beforeText.lastIndexOf('\n');
-      final column = lastNewlineIndex == -1 ? foundIndex : foundIndex - lastNewlineIndex - 1;
-      
+      final column =
+          lastNewlineIndex == -1
+              ? foundIndex
+              : foundIndex - lastNewlineIndex - 1;
+
       // In CodeLineRange, index is the line number, and start/end are character offsets
-      results.add(CodeLineRange(
-        index: lineBreaks,
-        start: column,
-        end: column + query.length,
-      ));
-      
+      results.add(
+        CodeLineRange(
+          index: lineBreaks,
+          start: column,
+          end: column + query.length,
+        ),
+      );
+
       // Move to next position
       startIndex = foundIndex + query.length;
     }
-    
+
     setState(() {
       _findResults = results;
       _currentFindIndex = results.isNotEmpty ? 0 : -1;
@@ -266,7 +271,7 @@ class _EditorState extends State<Editor> {
       }
     });
   }
-  
+
   // Clear search results
   void _clearFindResults() {
     setState(() {
@@ -274,33 +279,35 @@ class _EditorState extends State<Editor> {
       _currentFindIndex = -1;
     });
   }
-  
+
   // Find next occurrence
   void _findNext() {
     if (_findResults.isEmpty) return;
-    
+
     setState(() {
       _currentFindIndex = (_currentFindIndex + 1) % _findResults.length;
       _scrollToCurrentResult();
     });
   }
-  
+
   // Find previous occurrence
   void _findPrevious() {
     if (_findResults.isEmpty) return;
-    
+
     setState(() {
-      _currentFindIndex = (_currentFindIndex - 1 + _findResults.length) % _findResults.length;
+      _currentFindIndex =
+          (_currentFindIndex - 1 + _findResults.length) % _findResults.length;
       _scrollToCurrentResult();
     });
   }
-  
+
   // Scroll to the current search result
   void _scrollToCurrentResult() {
-    if (_currentFindIndex < 0 || _currentFindIndex >= _findResults.length) return;
-    
+    if (_currentFindIndex < 0 || _currentFindIndex >= _findResults.length)
+      return;
+
     final result = _findResults[_currentFindIndex];
-    
+
     // Use the text controller to set selection using CodeLineSelection
     _textController.selection = CodeLineSelection(
       baseIndex: result.index,
@@ -308,7 +315,7 @@ class _EditorState extends State<Editor> {
       extentIndex: result.index,
       extentOffset: result.end,
     );
-    
+
     // Make the selection visible using a CodeLinePosition
     final position = CodeLinePosition(
       index: result.index,
@@ -316,25 +323,22 @@ class _EditorState extends State<Editor> {
     );
     _textController.makePositionVisible(position);
   }
-  
+
   // Build the appropriate preview content based on file type
   Widget _buildPreviewContent(app_models.AppState appState) {
     if (appState.currentTexFile == null) {
       return Center(
         child: Text(
           'No file selected for preview.',
-          style: TextStyle(
-            color: AppTheme.textSecondary,
-            fontSize: 16,
-          ),
+          style: TextStyle(color: AppTheme.textSecondary, fontSize: 16),
           textAlign: TextAlign.center,
         ),
       );
     }
-    
+
     final fileName = appState.currentTexFile!;
     final fileExtension = path.extension(fileName).toLowerCase();
-    
+
     // If it's a markdown file, use the markdown viewer
     if (fileExtension == '.md') {
       return MarkdownViewer(
@@ -344,9 +348,7 @@ class _EditorState extends State<Editor> {
     } else {
       // For PDF files or any other file type, default to PDF viewer
       // TODO: Compile the PDF here for tex file that is tagged as main
-      return const CustomPdfViewer(
-        pdfPath: 'assets/pdfs/example.pdf',
-      );
+      return const CustomPdfViewer(pdfPath: 'assets/pdfs/example.pdf');
     }
   }
 
@@ -367,123 +369,132 @@ class _EditorState extends State<Editor> {
                 child: Container(
                   color: AppTheme.editorBackground,
                   padding: const EdgeInsets.all(0.0),
-                  child: appState.currentTexFile == null
-                      ? Center(
-                          child: Text(
-                            'No file selected.',
-                            style: TextStyle(
-                              color: AppTheme.textSecondary,
-                              fontSize: 16,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        )
-                      : Column(
-                          children: [
-                            // Find bar (shown conditionally within the code editor section)
-                            if (_showFindBar)
-                              FindBar(
-                                controller: _findController,
-                                focusNode: _findFocusNode,
-                                caseSensitive: _caseSensitiveSearch,
-                                wholeWord: _wholeWordSearch,
-                                onCaseSensitiveToggle: () {
-                                  setState(() {
-                                    _caseSensitiveSearch = !_caseSensitiveSearch;
-                                    _findText(_findController.text);
-                                  });
-                                },
-                                onWholeWordToggle: () {
-                                  setState(() {
-                                    _wholeWordSearch = !_wholeWordSearch;
-                                    _findText(_findController.text);
-                                  });
-                                },
-                                onClose: () {
-                                  setState(() {
-                                    _showFindBar = false;
-                                    _clearFindResults();
-                                  });
-                                },
-                                findResults: _findResults,
-                                currentFindIndex: _currentFindIndex,
-                                onFindPrevious: _findPrevious,
-                                onFindNext: _findNext,
+                  child:
+                      appState.currentTexFile == null
+                          ? Center(
+                            child: Text(
+                              'No file selected.',
+                              style: TextStyle(
+                                color: AppTheme.textSecondary,
+                                fontSize: 16,
                               ),
-                            // Expanded code editor
-                            Expanded(
-                              child: CodeEditor(
-                                // Use the standard line numbers and code folding indicators
-                                indicatorBuilder: (
-                                  context,
-                                  editingController,
-                                  chunkController,
-                                  notifier,
-                                ) {
-                                  return Row(
-                                    children: [
-                                      DefaultCodeLineNumber(
-                                        controller: editingController,
-                                        notifier: notifier,
-                                      ),
-                                      DefaultCodeChunkIndicator(
-                                        width: 20,
-                                        controller: chunkController,
-                                        notifier: notifier,
-                                      ),
-                                    ],
-                                  );
-                                },
-                                controller: _textController,
-                                focusNode: _textFieldFocusNode,
-                                // Enable word wrapping to improve readability
-                                wordWrap: true,
-                                // Apply optimized styling
-                                style: CodeEditorStyle(
-                                  fontSize: 12,
-                                  codeTheme: CodeHighlightTheme(
-                                    languages: {
-                                      'latex': CodeHighlightThemeMode(
-                                        mode: langLatex,
-                                      ),
-                                    },
-                                    theme: atomOneLightTheme,
-                                  ),
+                              textAlign: TextAlign.center,
+                            ),
+                          )
+                          : Column(
+                            children: [
+                              // Find bar (shown conditionally within the code editor section)
+                              if (_showFindBar)
+                                FindBar(
+                                  controller: _findController,
+                                  focusNode: _findFocusNode,
+                                  caseSensitive: _caseSensitiveSearch,
+                                  wholeWord: _wholeWordSearch,
+                                  onCaseSensitiveToggle: () {
+                                    setState(() {
+                                      _caseSensitiveSearch =
+                                          !_caseSensitiveSearch;
+                                      _findText(_findController.text);
+                                    });
+                                  },
+                                  onWholeWordToggle: () {
+                                    setState(() {
+                                      _wholeWordSearch = !_wholeWordSearch;
+                                      _findText(_findController.text);
+                                    });
+                                  },
+                                  onClose: () {
+                                    setState(() {
+                                      _showFindBar = false;
+                                      _clearFindResults();
+                                    });
+                                  },
+                                  findResults: _findResults,
+                                  currentFindIndex: _currentFindIndex,
+                                  onFindPrevious: _findPrevious,
+                                  onFindNext: _findNext,
                                 ),
-                                // Use class scoped scroll controllers for better state management
-                                scrollController: CodeScrollController(
-                                  verticalScroller: _verticalScrollController,
-                                  horizontalScroller: _horizontalScrollController,
-                                ),
-                                // Use the default chunk analyzer for auto-folding of braces
-                                chunkAnalyzer: DefaultCodeChunkAnalyzer(),
-                                onChanged: (value) {
-                                  // Use Future.microtask to avoid updating during build phase
-                                  Future.microtask(() {
-                                    final currentContent = _textController.text;
-                                    
-                                    // Only mark as changed if the content is actually different from the last saved content
-                                    final contentActuallyChanged = currentContent != _lastSavedContent;
-                                    
-                                    // Update the editor state when text changes
-                                    final newEditorState = appState.editor.copyWith(
-                                      content: currentContent,
-                                      timestamp: DateTime.now().millisecondsSinceEpoch,
+                              // Expanded code editor
+                              Expanded(
+                                child: CodeEditor(
+                                  // Use the standard line numbers and code folding indicators
+                                  indicatorBuilder: (
+                                    context,
+                                    editingController,
+                                    chunkController,
+                                    notifier,
+                                  ) {
+                                    return Row(
+                                      children: [
+                                        DefaultCodeLineNumber(
+                                          controller: editingController,
+                                          notifier: notifier,
+                                        ),
+                                        DefaultCodeChunkIndicator(
+                                          width: 20,
+                                          controller: chunkController,
+                                          notifier: notifier,
+                                        ),
+                                      ],
                                     );
-                                    appState.updateEditor(newEditorState);
-                                    
-                                    // Only set _contentChanged to true if the content actually differs from last saved
-                                    if (contentActuallyChanged && !_contentChanged) {
-                                      setState(() {
-                                        _contentChanged = true;
-                                      });
-                                    }
-                                  });
-                                },
+                                  },
+                                  controller: _textController,
+                                  focusNode: _textFieldFocusNode,
+                                  // Enable word wrapping to improve readability
+                                  wordWrap: true,
+                                  // Apply optimized styling
+                                  style: CodeEditorStyle(
+                                    fontSize: 12,
+                                    codeTheme: CodeHighlightTheme(
+                                      languages: {
+                                        'latex': CodeHighlightThemeMode(
+                                          mode: langLatex,
+                                        ),
+                                      },
+                                      theme: atomOneLightTheme,
+                                    ),
+                                  ),
+                                  // Use class scoped scroll controllers for better state management
+                                  scrollController: CodeScrollController(
+                                    verticalScroller: _verticalScrollController,
+                                    horizontalScroller:
+                                        _horizontalScrollController,
+                                  ),
+                                  // Use the default chunk analyzer for auto-folding of braces
+                                  chunkAnalyzer: DefaultCodeChunkAnalyzer(),
+                                  onChanged: (value) {
+                                    // Use Future.microtask to avoid updating during build phase
+                                    Future.microtask(() {
+                                      final currentContent =
+                                          _textController.text;
+
+                                      // Only mark as changed if the content is actually different from the last saved content
+                                      final contentActuallyChanged =
+                                          currentContent != _lastSavedContent;
+
+                                      // Update the editor state when text changes
+                                      final newEditorState = appState.editor
+                                          .copyWith(
+                                            content: currentContent,
+                                            timestamp:
+                                                DateTime.now()
+                                                    .millisecondsSinceEpoch,
+                                          );
+                                      appState.updateEditor(newEditorState);
+
+                                      // Only set _contentChanged to true if the content actually differs from last saved
+                                      if (contentActuallyChanged &&
+                                          !_contentChanged) {
+                                        setState(() {
+                                          _contentChanged = true;
+                                        });
+                                      }
+                                    });
+                                  },
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
                 ),
               ),
 
@@ -630,14 +641,21 @@ class FindBar extends StatelessWidget {
               focusNode: focusNode,
               decoration: InputDecoration(
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(4),
                   borderSide: BorderSide(color: AppTheme.border),
                 ),
                 hintText: 'Find in file...',
                 hintStyle: TextStyle(color: AppTheme.textSecondary),
-                prefixIcon: Icon(Icons.search, size: 18, color: AppTheme.textSecondary),
+                prefixIcon: Icon(
+                  Icons.search,
+                  size: 18,
+                  color: AppTheme.textSecondary,
+                ),
               ),
               onChanged: (value) {
                 // Search is handled by the listener in initState
@@ -683,11 +701,15 @@ class FindBar extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: caseSensitive ? AppTheme.highlight : Colors.transparent,
+                  color:
+                      caseSensitive ? AppTheme.highlight : Colors.transparent,
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(color: AppTheme.border),
                 ),
-                child: Text('Aa', style: TextStyle(color: AppTheme.text, fontSize: 12)),
+                child: Text(
+                  'Aa',
+                  style: TextStyle(color: AppTheme.text, fontSize: 12),
+                ),
               ),
             ),
           ),
@@ -704,7 +726,10 @@ class FindBar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(color: AppTheme.border),
                 ),
-                child: Text('W', style: TextStyle(color: AppTheme.text, fontSize: 12)),
+                child: Text(
+                  'W',
+                  style: TextStyle(color: AppTheme.text, fontSize: 12),
+                ),
               ),
             ),
           ),

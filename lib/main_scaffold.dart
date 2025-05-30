@@ -173,7 +173,7 @@ class MainScaffoldState extends State<MainScaffold>
                 axis: Axis.horizontal,
                 child: VerticalDivider(
                   color: Theme.of(context).dividerColor,
-                  width: 0.5,
+                  width: 0.0,
                 ),
               );
             },

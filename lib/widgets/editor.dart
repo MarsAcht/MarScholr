@@ -9,6 +9,7 @@ import 'md_viewer.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:re_highlight/languages/latex.dart';
 import 'package:re_highlight/styles/atom-one-light.dart';
+import '../services/pdf_compilation_service.dart';
 
 class Editor extends StatefulWidget {
   const Editor({super.key});
@@ -31,6 +32,14 @@ class _EditorState extends State<Editor> {
   // Scroll controllers for the code editor
   final ScrollController _verticalScrollController = ScrollController();
   final ScrollController _horizontalScrollController = ScrollController();
+  // Value notifier to trigger PDF refresh
+  final ValueNotifier<int> _pdfRefreshTrigger = ValueNotifier<int>(0);
+  // PDF compilation service
+  final PdfCompilationService _compilationService = PdfCompilationService();
+  // Path to the currently displayed PDF
+  String _currentPdfPath = 'assets/pdfs/example.pdf';
+  // Compilation status
+  bool _isCompiling = false;
 
   // Find functionality variables
   bool _showFindBar = false;
@@ -92,6 +101,8 @@ class _EditorState extends State<Editor> {
     _keyboardListenerFocusNode.dispose();
     _verticalScrollController.dispose();
     _horizontalScrollController.dispose();
+    // Dispose of the PDF refresh trigger
+    _pdfRefreshTrigger.dispose();
     // Remove listener before disposing the controller
     _findController.removeListener(() {
       _findText(_findController.text);
@@ -165,7 +176,7 @@ class _EditorState extends State<Editor> {
     return false; // Let other handlers process this key
   }
 
-  // 处理保存文件操作
+  // SAVE FILE FUNCTION
   Future<void> _saveFile() async {
     debugPrint('Save file function called');
     final appState = Provider.of<app_models.AppState>(context, listen: false);
@@ -174,24 +185,83 @@ class _EditorState extends State<Editor> {
       final fileName =
           appState.currentTexFile ??
           path.basename(appState.currentDocument!.id);
+      final filePath = appState.currentDocument!.id;
+      final projectPath = path.dirname(filePath);
+      
       debugPrint('Saving file: $fileName');
       final success = await appState.updateCurrentFileContent(
         _textController.text,
       );
-      // print(_textController.text);
+      
       if (success && mounted) {
         // Update the last saved content
         _lastSavedContent = _textController.text;
         setState(() {
           _contentChanged = false;
+          _isCompiling = true; // Set compiling state to show loading indicator
         });
+        
+        // Show saving notification
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('File saved'),
+            content: Text('File saved - Compiling PDF...'),
             duration: Duration(seconds: 1),
           ),
         );
-        debugPrint('File saved successfully');
+        
+        // Compile the PDF
+        try {
+          final result = await _compilationService.compile(
+            projectPath: projectPath,
+            texFilePath: filePath,
+            content: _textController.text,
+          );
+          
+          if (mounted) {
+            setState(() {
+              _isCompiling = false;
+            });
+            
+            if (result.success && result.pdfPath != null) {
+              // Update the current PDF path
+              _currentPdfPath = result.pdfPath!;
+              
+              // Force PDF viewer to refresh
+              _pdfRefreshTrigger.value += 1;
+              debugPrint('PDF compiled and refreshed: ${_pdfRefreshTrigger.value}');
+              
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('PDF compiled successfully'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            } else {
+              // Show error message
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Compilation failed: ${result.errorMessage}'),
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  duration: const Duration(seconds: 3),
+                ),
+              );
+            }
+          }
+        } catch (e) {
+          if (mounted) {
+            setState(() {
+              _isCompiling = false;
+            });
+            
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Error during compilation: $e'),
+                backgroundColor: Theme.of(context).colorScheme.error,
+                duration: const Duration(seconds: 3),
+              ),
+            );
+          }
+        }
       } else {
         debugPrint('Failed to save file');
       }
@@ -351,8 +421,35 @@ class _EditorState extends State<Editor> {
       );
     } else {
       // For PDF files or any other file type, default to PDF viewer
-      // TODO: Compile the PDF here for tex file that is tagged as main
-      return const CustomPdfViewer(pdfPath: 'assets/pdfs/example.pdf');
+      return ValueListenableBuilder<int>(
+        valueListenable: _pdfRefreshTrigger,
+        builder: (context, refreshCount, child) {
+          // Show loading indicator if compiling
+          if (_isCompiling) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Compiling PDF...',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+          
+          // Use a key based on the refresh count to force rebuild
+          return CustomPdfViewer(
+            key: ValueKey('pdf_viewer_$refreshCount'),
+            pdfPath: _currentPdfPath,
+          );
+        },
+      );
     }
   }
 

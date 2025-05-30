@@ -115,7 +115,7 @@ class _SidebarState extends State<Sidebar> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          Icon(Icons.description, color: theme.colorScheme.primary, size: 28),
+          Icon(Icons.school, color: theme.colorScheme.primary, size: 28),
           const SizedBox(width: 12),
           Text(
             'MarScholar',
@@ -135,8 +135,9 @@ class _SidebarState extends State<Sidebar> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // const SizedBox(height: 8),
           _buildNavigationButtons(theme),
-          const SizedBox(height: 16),
+          const SizedBox(height: 4),
           _buildChatHistorySection(theme),
         ],
       ),
@@ -145,7 +146,7 @@ class _SidebarState extends State<Sidebar> {
 
   Widget _buildNavigationButtons(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Row(
         children: [
           Expanded(child: _buildNavButton(Icons.home, 'Home', 0)),
@@ -171,7 +172,7 @@ class _SidebarState extends State<Sidebar> {
 
   Widget _buildChatHistoryHeader(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
       child: Row(
         children: [
           Icon(Icons.chat, color: theme.colorScheme.primary, size: 20),

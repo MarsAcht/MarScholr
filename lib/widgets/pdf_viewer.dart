@@ -81,7 +81,7 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
   void _checkIfDocumentLoaded() {
     // Consider document loaded if we can access pageCount
     try {
-      if (_controller.pageCount != null && _controller.pageCount! > 0) {
+      if (_controller.pageCount != null && _controller.pageCount > 0) {
         setState(() {
           _isDocumentLoaded = true;
           // Store initial screen size
@@ -168,10 +168,10 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
     try {
       // Get current zoom factor
       final currentZoom = _controller.currentZoom;
-      final _minZoomThreshold = _controller.minScale;
+      final minZoomThreshold = _controller.minScale;
 
       // Check if we're already at or below the minimum zoom threshold
-      if (currentZoom <= _minZoomThreshold) {
+      if (currentZoom <= minZoomThreshold) {
         // We're already at minimum zoom, don't zoom out further
         return;
       }
@@ -181,7 +181,7 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
 
       // Ensure we don't go below the minimum threshold
       final finalZoom =
-          newZoom < _minZoomThreshold ? _minZoomThreshold : newZoom;
+          newZoom < minZoomThreshold ? minZoomThreshold : newZoom;
 
       // Create a scaled matrix for the new zoom level
       final matrix = Matrix4.identity().scaled(finalZoom / currentZoom);
@@ -231,7 +231,7 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
     }
   }
 
-  // Format zoom percentage with 1 decimal place
+  // Format zoom percentage with 1 decimal place - used in UI
   String _formatZoomPercentage() {
     if (_zoomFactor <= 0) return '100%'; // Avoid division by zero
 
@@ -273,11 +273,15 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
 
         return Stack(
           children: [
-            PdfViewer.asset(
-              widget.pdfPath,
-              controller: _controller,
-              params: const PdfViewerParams(enableTextSelection: true),
-            ),
+            Builder(builder: (context) {
+              // Extract the base path without query parameters
+              final pdfPath = widget.pdfPath.split('?').first;
+              return PdfViewer.asset(
+                pdfPath,
+                controller: _controller,
+                params: const PdfViewerParams(enableTextSelection: true),
+              );
+            }),
             // Zoom controls
             Positioned(
               bottom: 16,
@@ -318,9 +322,14 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
                                 Icons.fit_screen,
                                 color: Theme.of(context).colorScheme.primary,
                               )
-                              : Icon(Icons.fit_screen),
+                              : const Icon(Icons.fit_screen),
                       onPressed: _isDocumentLoaded ? _resetZoom : null,
                       tooltip: 'Fit to Width',
+                    ),
+                    // Display zoom percentage
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                      child: Text(_formatZoomPercentage()),
                     ),
                   ],
                 ),

@@ -106,11 +106,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 builder: (context, snapshot) {
                   // Debug print to see what's in the snapshot
                   if (snapshot.hasData) {
-                    print('Home Page - Project Stats: ${snapshot.data}');
+                    // print('Home Page - Project Stats: ${snapshot.data}');
                   } else if (snapshot.hasError) {
-                    print(
-                      'Home Page - Error getting project stats: ${snapshot.error}',
-                    );
+                    // print(
+                    //   'Home Page - Error getting project stats: ${snapshot.error}',
+                    // );
                   }
                   final count =
                       snapshot.hasData && snapshot.data!.containsKey('total')

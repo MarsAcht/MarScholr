@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_js/flutter_js.dart';
+import 'package:path/path.dart' as path;
 
 
 /// Result of a PDF compilation
@@ -97,21 +98,25 @@ class PdfCompilationService {
     // TODO error handling logic:
     // 1. make log and error buffer, direct stdout and stderr there
     // 2. display them somewhere in the GUI.
+    final mainTex = path.basenameWithoutExtension(texFilePath);
     final _texEngine = WasmPDFTeX();
-    debugPrint(content);
+    // debugPrint(content);
     await _texEngine.init();
-    await _texEngine.writeFileString("main.tex",content);
+    await _texEngine.copyDirectoryToJs(projectPath,"/");
+    // await _texEngine.writeFileString(texFilePath,content);
     final files = await _texEngine.eval("g.readdir('/')");
     debugPrint(files.stringResult);
-    final files1 = await _texEngine.eval("g.readFile('/main.tex')");
+    final files1 = await _texEngine.eval("g.readFile('/$mainTex.tex')");
     debugPrint(files1.stringResult);
-    await _texEngine.compile("/main.tex");
-    final files2 = await _texEngine.eval("g.readFile('/main.log')");
-    debugPrint(files2.stringResult);
-    final pdf_base64_fut = await _texEngine.readFileBase64Async("/main.pdf");
+    await _texEngine.compile("/$mainTex.tex");
+    // final files2 = await _texEngine.eval("g.readFile('/main.log')");
+    // debugPrint(files2.stringResult);
+    //
+    // acquire PDF and save it to the project directory
+    final pdf_base64_fut = await _texEngine.readFileBase64Async("/$mainTex.pdf");
     final pdf_base64_str = pdf_base64_fut.stringResult;
     final pdf_base64_bytes = base64Decode(pdf_base64_str);
-    final pdfPath = "$projectPath/main.pdf";
+    final pdfPath = "$projectPath/$mainTex.pdf";
     final file = File(pdfPath);
     await file.writeAsBytes(pdf_base64_bytes);
     final result = CompilationResult(
@@ -238,6 +243,58 @@ class WasmPDFTeX {
               catch(e){console.log(e);}
       """);
   }
+Future<void> copyFileToJs(String filePath, String jsPath) async {
+  try {
+    final file = File(filePath);
+    final bytes = await file.readAsBytes();
+    final base64Data = base64Encode(bytes);
+    final escaped = jsonEncode(base64Data); // Ensures it's safe for JS string
+
+    await jsRT.evaluateAsync("""
+      try {
+        g.writeFile('$jsPath', new Uint8Array(Base64.decode($escaped)), {encoding: 'binary'});
+      } catch (e) {
+        console.log("Write error for $jsPath: " + e);
+      }
+    """);
+
+    print("✅ Copied $filePath → $jsPath");
+  } catch (e) {
+    print("❌ Failed to copy $filePath → $jsPath: $e");
+  }
+}
+
+/// Recursively copy a Dart directory (and all subdirs) into JS VM
+Future<void> copyDirectoryToJs(String dartDirPath, String jsDirPath) async {
+  final dir = Directory(dartDirPath);
+  if (!await dir.exists()) {
+    print("❌ Dart directory does not exist: $dartDirPath");
+    return;
+  }
+
+  await for (final entity in dir.list(recursive: true, followLinks: false)) {
+    final relativePath = path.relative(entity.path, from: dartDirPath);
+    final targetJsPath = path.join(jsDirPath, relativePath).replaceAll(r'\', '/');
+    debugPrint(entity.path);
+    if (entity is File) {
+      await copyFileToJs(entity.path, targetJsPath);
+    } else if (entity is Directory) {
+      await jsRT.evaluateAsync("""
+        try {
+
+        e.FS_createPath('/','$relativePath',true,true);
+        } catch (e) {
+          console.log("mkdir error: " + e);
+        }
+      """);
+    print("✅ Copied $dartDirPath → $targetJsPath");
+    }
+  }
+
+  print("✅ Finished copying directory: $dartDirPath → $jsDirPath");
+}
+
+
 
   Future<void> deleteFile(String path) async {
     jsRT.evaluateAsync("""

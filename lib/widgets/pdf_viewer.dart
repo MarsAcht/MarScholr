@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'dart:io';
 
 class CustomPdfViewer extends StatefulWidget {
   final String pdfPath;
@@ -274,13 +275,20 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
         return Stack(
           children: [
             Builder(builder: (context) {
-              // Extract the base path without query parameters
-              final pdfPath = widget.pdfPath.split('?').first;
-              return PdfViewer.asset(
-                pdfPath,
-                controller: _controller,
-                params: const PdfViewerParams(enableTextSelection: true),
-              );
+                // Extract the base path without query parameters
+                final pdfPath = widget.pdfPath.split('?').first;
+                final isAsset = pdfPath.startsWith('assets');
+                return isAsset
+                ? PdfViewer.asset(
+                  pdfPath,
+                  controller: _controller,
+                  params: const PdfViewerParams(enableTextSelection: true),
+                )
+                : PdfViewer.file(
+                 pdfPath,
+                  controller: _controller,
+                  params: const PdfViewerParams(enableTextSelection: true),
+                );
             }),
             // Zoom controls
             Positioned(

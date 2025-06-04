@@ -36,8 +36,15 @@ class _ProjectPageState extends State<ProjectPage> {
         floatingActionButton: FloatingActionButton(
           heroTag: 'project_fab',
           onPressed: () => _handleCreateProject(context, appState),
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
-          child: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)),
+          backgroundColor: Theme.of(
+            context,
+          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+          child: Icon(
+            Icons.add,
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.7),
+          ),
         ),
       ),
     );
@@ -47,7 +54,9 @@ class _ProjectPageState extends State<ProjectPage> {
     final appState = Provider.of<AppState>(context);
 
     return AppBar(
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+      backgroundColor: Theme.of(
+        context,
+      ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
       elevation: 0,
       title: Text(
         'Projects',
@@ -87,13 +96,13 @@ class _ProjectPageState extends State<ProjectPage> {
           future: appState.getAllProjects(),
           builder: (context, snapshot) {
             // Debug print to see what's in the snapshot
-            if (snapshot.hasData) {
-              print(
-                'Project Page - Projects List: ${snapshot.data!.length} projects',
-              );
-            } else if (snapshot.hasError) {
-              print('Project Page - Error getting projects: ${snapshot.error}');
-            }
+            // if (snapshot.hasData) {
+            //   print(
+            //     'Project Page - Projects List: ${snapshot.data!.length} projects',
+            //   );
+            // } else if (snapshot.hasError) {
+            //   print('Project Page - Error getting projects: ${snapshot.error}');
+            // }
             final count = snapshot.hasData ? snapshot.data!.length : 0;
             return RichText(
               text: TextSpan(
@@ -146,11 +155,15 @@ class _ProjectPageState extends State<ProjectPage> {
       barrierDismissible: false,
       builder: (context) {
         return Dialog(
-          backgroundColor: Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),
+          backgroundColor: Theme.of(
+            context,
+          ).colorScheme.surface.withValues(alpha: 0.9),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+              color: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
               width: 1,
             ),
           ),
@@ -202,11 +215,15 @@ class _ProjectPageState extends State<ProjectPage> {
     return Center(
       child: Card(
         elevation: 0,
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+            color: Theme.of(
+              context,
+            ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
             width: 1,
           ),
         ),
@@ -257,10 +274,17 @@ class _ProjectPageState extends State<ProjectPage> {
       margin: const EdgeInsets.all(4),
       clipBehavior: Clip.antiAlias,
       elevation: 0,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+      color: Theme.of(
+        context,
+      ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1), width: 1),
+        side: BorderSide(
+          color: Theme.of(
+            context,
+          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+          width: 1,
+        ),
       ),
       child: InkWell(
         onTap: () => _openProject(context, project, appState),
@@ -269,10 +293,14 @@ class _ProjectPageState extends State<ProjectPage> {
           child: Row(
             children: [
               CircleAvatar(
-                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
                 child: Icon(
                   Icons.folder,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.7),
                 ),
               ),
               const SizedBox(width: 16),

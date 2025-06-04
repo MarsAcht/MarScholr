@@ -37,7 +37,7 @@ class _EditorState extends State<Editor> {
   // PDF compilation service
   final PdfCompilationService _compilationService = PdfCompilationService();
   // Path to the currently displayed PDF
-  String _currentPdfPath = 'assets/pdfs/example.pdf';
+  String? _currentPdfPath;
   // Compilation status
   bool _isCompiling = false;
 

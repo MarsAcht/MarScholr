@@ -50,6 +50,8 @@ class ChatWidget extends StatefulWidget {
 class ChatWidgetState extends State<ChatWidget> {
   // Controller for the chat input field
   final TextEditingController _messageController = TextEditingController();
+  // Scroll controller for auto-scrolling
+  final ScrollController _scrollController = ScrollController();
   late List<ChatMessage> _messages = [];
   bool _isTyping = false;
 
@@ -174,7 +176,21 @@ class ChatWidgetState extends State<ChatWidget> {
       _forceSaveChatHistory();
     }
     _messageController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  /// Scroll to the bottom of the chat
+  void _scrollToBottom() {
+    if (_scrollController.hasClients) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      });
+    }
   }
 
   /// Add a user message to the chat
@@ -186,6 +202,8 @@ class ChatWidgetState extends State<ChatWidget> {
     });
 
     debugPrint('Added user message, now have ${_messages.length} messages');
+    // Scroll to bottom after adding message
+    _scrollToBottom();
     // Save chat history if we have a chat ID
     _saveChatHistory();
   }
@@ -207,6 +225,9 @@ class ChatWidgetState extends State<ChatWidget> {
         _messages.add(ChatMessage(text: content, isUser: false));
       }
     });
+
+    // Auto-scroll during streaming updates for better UX
+    _scrollToBottom();
 
     if (!isStreaming) {
       debugPrint('Added assistant message, now have ${_messages.length} messages');
@@ -280,6 +301,11 @@ class ChatWidgetState extends State<ChatWidget> {
         setState(() {
           _messages = chatHistory.messages;
         });
+
+        // Auto-scroll to bottom when chat history is loaded
+        if (_messages.isNotEmpty) {
+          _scrollToBottom();
+        }
 
         // If using API service, update the chat service with the loaded messages
         if (_chatService != null) {
@@ -506,6 +532,7 @@ class ChatWidgetState extends State<ChatWidget> {
                           ),
                         )
                         : ListView.builder(
+                          controller: _scrollController,
                           itemCount: _messages.length,
                           reverse: false,
                           itemBuilder: (context, index) {
@@ -582,14 +609,14 @@ class ChatWidgetState extends State<ChatWidget> {
                 ),
               ),
 
-            // Input field and send button
+            // Input field, model selector, and send button
             Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _messageController,
                     decoration: InputDecoration(
-                      hintText: 'Type your message...',
+                      hintText: 'Message ${_getCurrentModelDisplayName()}...',
                       hintStyle: TextStyle(
                         color: Theme.of(
                           context,
@@ -614,6 +641,28 @@ class ChatWidgetState extends State<ChatWidget> {
                   ),
                 ),
                 const SizedBox(width: 8),
+                // Model selection button
+                Container(
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: IconButton(
+                    icon: Icon(
+                      Icons.model_training,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+                    onPressed: _showModelSelector,
+                    tooltip: 'Select model',
+                    iconSize: 20,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // Send button
                 Container(
                   height: 48,
                   width: 48,
@@ -784,6 +833,121 @@ class ChatWidgetState extends State<ChatWidget> {
     // If using API service, update it with the modified message history
     if (_chatService != null) {
       _updateChatServiceWithMessages();
+    }
+  }
+
+  // Get display name for current model
+  String _getCurrentModelDisplayName() {
+    if (_currentModelName == null || _currentModelName!.isEmpty || _currentModelName == 'No Model') {
+      return 'AI';
+    }
+    
+    // Simplify model names for display
+    final modelName = _currentModelName!;
+    if (modelName.contains('deepseek')) {
+      return 'DeepSeek';
+    } else if (modelName.contains('claude')) {
+      return 'Claude';
+    } else if (modelName.contains('gpt')) {
+      return 'GPT';
+    } else if (modelName.contains('llama')) {
+      return 'Llama';
+    }
+    
+    // Return first word of model name as fallback
+    return modelName.split('-').first.split('/').last;
+  }
+
+  // Show model selection dropdown
+  void _showModelSelector() async {
+    try {
+      final settings = await UserSettingsService.loadSettings();
+      final availableModels = _getAvailableModels();
+      
+      if (!mounted) return;
+      
+      showModalBottomSheet(
+        context: context,
+        builder: (context) => Container(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Select Model',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 16),
+              ...availableModels.map((model) => ListTile(
+                leading: Icon(
+                  Icons.model_training,
+                  color: model == settings.siliconflowModel 
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+                title: Text(model),
+                trailing: model == settings.siliconflowModel 
+                    ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
+                    : null,
+                onTap: () {
+                  Navigator.pop(context);
+                  _changeModel(model);
+                },
+              )),
+            ],
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Error showing model selector: $e');
+    }
+  }
+
+  // Get list of available models
+  List<String> _getAvailableModels() {
+    return [
+      'deepseek-ai/DeepSeek-V2.5',
+      'Qwen/Qwen2.5-72B-Instruct',
+      'meta-llama/Meta-Llama-3.1-405B-Instruct',
+      'meta-llama/Meta-Llama-3.1-70B-Instruct',
+      'meta-llama/Meta-Llama-3.1-8B-Instruct',
+      'Tongyi-Zhiwen/QwenLong-L1-32B',
+    ];
+  }
+
+  // Change the current model
+  void _changeModel(String newModel) async {
+    try {
+      final settings = await UserSettingsService.loadSettings();
+      final updatedSettings = settings.copyWith(siliconflowModel: newModel);
+      await UserSettingsService.saveSettings(updatedSettings);
+      
+      setState(() {
+        _currentModelName = newModel;
+      });
+      
+      // Update chat service with new model
+      if (_chatService != null) {
+        _chatService!.updateFromSettings(updatedSettings);
+        _updateChatServiceWithMessages();
+      }
+      
+      // Notify settings change
+      EventBus().fireSettingsEvent(
+        SettingsUpdatedEvent(modelName: newModel),
+      );
+      
+      debugPrint('Model changed to: $newModel');
+    } catch (e) {
+      debugPrint('Error changing model: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to change model: $e')),
+        );
+      }
     }
   }
 

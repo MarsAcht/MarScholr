@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../widgets/chat_widget.dart';
-import '../main_scaffold.dart';
 import '../models/user_settings.dart';
 import '../services/event_bus.dart';
 
@@ -71,82 +70,12 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Theme.of(context).colorScheme.surface,
-            Theme.of(context).colorScheme.surface,
-          ],
-        ),
-      ),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: _buildAppBar(context),
-        body: _buildBody(),
-      ),
+    return Scaffold(
+      body: _buildChatWidget(),
     );
   }
 
-  AppBar _buildAppBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
-      elevation: 0,
-      title: Text(
-        widget.chatTitle ?? 'Chat',
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          color: Theme.of(context).colorScheme.onSurface,
-          fontSize: 18,
-        ),
-      ),
-      automaticallyImplyLeading: false,
-      leading: _buildSidebarToggle(context),
-      actions: [
-        // Model indicator
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          margin: const EdgeInsets.only(right: 8),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHigh.withValues(alpha: 0.2),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
-              width: 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.model_training,
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.7),
-                size: 14,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                _currentModel,
-                style: TextStyle(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.7),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-
-  Widget _buildBody() {
+  Widget _buildChatWidget() {
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: ChatWidget(
@@ -158,20 +87,4 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
-  // Build the sidebar toggle button
-  Widget? _buildSidebarToggle(BuildContext context) {
-    final scaffoldState = MainScaffold.of(context);
-    if (scaffoldState == null) return null;
-
-    return ValueListenableBuilder<bool>(
-      valueListenable: scaffoldState.sidebarVisibleNotifier,
-      builder: (context, isVisible, _) {
-        return IconButton(
-          icon: Icon(isVisible ? Icons.menu_open : Icons.menu),
-          onPressed: scaffoldState.toggleSidebar,
-          tooltip: isVisible ? 'Hide sidebar' : 'Show sidebar',
-        );
-      },
-    );
-  }
 }

@@ -1,30 +1,41 @@
 import '../models/project.dart';
 import '../models/document.dart';
+import 'file_operations_service.dart';
+import '../repositories/file_system_repository.dart';
 
 class ProjectService {
-  // Get all projects - returns an empty list
-  Future<List<Project>> getProjects() async {
-    // No sample projects
-    return [];
+  late final FileOperationsService _fileOpsService;
+  
+  ProjectService() {
+    _fileOpsService = FileOperationsService(LocalFileSystemRepository());
   }
 
-  // Get project by ID - returns null since there are no sample projects
+  // Get all projects from app directories
+  Future<List<Project>> getProjects() async {
+    final result = await _fileOpsService.getProjects();
+    return result.data ?? [];
+  }
+
+  // Get project by ID
   Future<Project?> getProjectById(String id) async {
+    final projects = await getProjects();
+    for (final project in projects) {
+      if (project.id == id) {
+        return project;
+      }
+    }
     return null;
   }
 
-  // Create a new project (implementation kept for future use)
-  Future<Project> createProject(String title) async {
-    final newProject = Project(
-      id: 'project_${DateTime.now().millisecondsSinceEpoch}',
-      title: title,
-      createdAt: DateTime.now(),
-      lastModified: DateTime.now(),
-      documents: [],
-      mainDocument: null,
-    );
+  // Create a new project in app directories
+  Future<Project?> createProject(String title) async {
+    final rootPathResult = await _fileOpsService.getProjectsRootPath();
+    if (rootPathResult.isFailure || rootPathResult.data == null) {
+      return null;
+    }
 
-    return newProject;
+    final result = await _fileOpsService.createProject(title, rootPathResult.data!);
+    return result.data;
   }
 
   // Add a document to a project (implementation kept for future use)
@@ -42,7 +53,7 @@ class ProjectService {
       // is handled by FileSystemService in the app_state.dart
       return true;
     } catch (e) {
-      print('Error deleting project: $e');
+      // Handle error properly - could log with flutter's debugPrint
       return false;
     }
   }

@@ -172,6 +172,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> setCurrentDocumentById(String documentId, {String? texFile}) async {
+    debugPrint('AppState: setCurrentDocumentById called with documentId: $documentId, texFile: $texFile');
     if (_usingFileSystem) {
       // Check if documentId is a direct file path or a directory
       final bool isFilePath = path.extension(documentId).isNotEmpty;
@@ -188,6 +189,8 @@ class AppState extends ChangeNotifier {
         fileName = texFile ?? 'document.tex';
         filePath = path.join(documentId, fileName);
       }
+      
+      debugPrint('AppState: Reading file: $filePath');
       
       // Set currentTexFile to the actual filename regardless of file type
       _currentTexFile = fileName;
@@ -206,6 +209,7 @@ class AppState extends ChangeNotifier {
         ),
         filename: fileName
       );
+      debugPrint('AppState: Setting current document');
       setCurrentDocument(document);
     }
     notifyListeners();

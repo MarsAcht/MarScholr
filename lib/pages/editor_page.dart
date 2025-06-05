@@ -32,6 +32,7 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Future<void> _selectDocument(Document document, String fileName) async {
+    debugPrint('Editor: Selecting document: ${document.id}, fileName: $fileName');
     final appState = Provider.of<AppState>(context, listen: false);
     await appState.setCurrentDocumentById(document.id, texFile: fileName);
 
@@ -39,6 +40,7 @@ class _EditorPageState extends State<EditorPage> {
       _selectedDocument = document;
       _selectedFileName = fileName;
     });
+    debugPrint('Editor: Document selection completed');
   }
 
   @override

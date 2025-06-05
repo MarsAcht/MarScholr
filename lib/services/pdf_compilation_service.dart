@@ -43,12 +43,17 @@ class PdfCompilationService {
   void clearPdfTimestamp(String projectPath) => _pdfTimestamps.remove(projectPath);
 
   /// Compile LaTeX to PDF
+  /// Always compiles main.tex from project root, regardless of which file was saved
+  /// 
+  /// [projectPath] - The path to the project directory
+  /// [texFilePath] - The path to the file that was saved (for logging only)
+  /// [content] - The content of the saved file (ignored, main.tex is read from disk)
   Future<CompilationResult> compile({
     required String projectPath,
     required String texFilePath,
     required String content,
   }) async {
-    debugPrint('🔄 Compiling: $texFilePath (${content.length} chars)');
+    debugPrint('🔄 File saved: $texFilePath, compiling main.tex from project root');
 
     // Validate project path
     if (!await _appDirs.isPathAllowed(projectPath)) {
@@ -56,8 +61,25 @@ class PdfCompilationService {
     }
 
     try {
-      final mainTex = path.basenameWithoutExtension(texFilePath);
-      final expectedPdfPath = "$projectPath/$mainTex.pdf";
+      // Use projectPath as root and look for main.tex there
+      final mainTexPath = path.join(projectPath, 'main.tex');
+      final mainTexFile = File(mainTexPath);
+      
+      debugPrint('📁 Looking for main.tex at: $mainTexPath');
+      debugPrint('📁 Project path: $projectPath');
+      
+      if (!await mainTexFile.exists()) {
+        debugPrint('❌ main.tex not found at: $mainTexPath');
+        return _createErrorResult(projectPath, "main.tex not found in project root: $mainTexPath");
+      }
+      
+      debugPrint('✅ Found main.tex at: $mainTexPath');
+      
+      const mainTexName = "main";
+      final expectedPdfPath = "$projectPath/main.pdf";
+      
+      // Read the actual content of main.tex (not the saved file content)
+      final mainTexContent = await mainTexFile.readAsString();
       
       // Get previous PDF info for comparison
       final previousPdfInfo = await _getPreviousPdfInfo(expectedPdfPath);
@@ -65,18 +87,18 @@ class PdfCompilationService {
       // Initialize and prepare compilation environment
       final texEngine = WasmPDFTeX();
       await texEngine.init();
-      await _prepareFreshEnvironment(texEngine, projectPath, mainTex, content);
+      await _prepareFreshEnvironment(texEngine, projectPath, mainTexName, mainTexContent);
 
       // Compile
       const jsWorkDir = "/project";
-      final jsTexPath = "$jsWorkDir/$mainTex.tex";
+      final jsTexPath = "$jsWorkDir/main.tex";
       await texEngine.compile(jsTexPath);
       
       // Wait for compilation to complete
       await Future.delayed(Duration(milliseconds: 2000));
 
       // Find and retrieve PDF
-      final actualPdfPath = await _findCompiledPdf(texEngine, jsWorkDir, mainTex);
+      final actualPdfPath = await _findCompiledPdf(texEngine, jsWorkDir, mainTexName);
       if (actualPdfPath == null) {
         throw Exception("Compilation did not produce a PDF file");
       }
@@ -96,7 +118,7 @@ class PdfCompilationService {
       _compilationResults[projectPath] = result;
       _pdfTimestamps[projectPath] = DateTime.now();
       
-      debugPrint('✅ Compilation successful: $expectedPdfPath');
+      debugPrint('✅ Compilation successful: main.pdf (triggered by ${path.basename(texFilePath)})');
       return result;
       
     } catch (e) {
@@ -123,20 +145,22 @@ class PdfCompilationService {
   Future<void> _prepareFreshEnvironment(
     WasmPDFTeX texEngine, 
     String projectPath, 
-    String mainTex, 
-    String content
+    String mainTexName, 
+    String mainTexContent
   ) async {
     const jsWorkDir = "/project";
     
     // Clear all caches
     await texEngine.clearJsWorkDirectory(jsWorkDir);
-    await _clearProjectCacheFiles(projectPath, mainTex);
+    await _clearProjectCacheFiles(projectPath, mainTexName);
     _compilationResults.remove(projectPath);
     _pdfTimestamps.remove(projectPath);
 
-    // Setup fresh environment
+    // Setup fresh environment - copy all project files
     await texEngine.copyDirectoryToJs(projectPath, jsWorkDir);
-    await texEngine.writeFileString("$jsWorkDir/$mainTex.tex", content);
+    
+    // Ensure main.tex has the latest content from disk
+    await texEngine.writeFileString("$jsWorkDir/$mainTexName.tex", mainTexContent);
   }
 
   /// Find the compiled PDF in various possible locations
@@ -214,6 +238,7 @@ class PdfCompilationService {
       }
     }
   }
+
 
   /// Create error result
   CompilationResult _createErrorResult(String projectPath, String errorMessage) {

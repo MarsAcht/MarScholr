@@ -190,17 +190,28 @@ class ChatWidgetState extends State<ChatWidget> {
     _saveChatHistory();
   }
 
-  /// Add an assistant message to the chat
-  void addAssistantMessage(String message) {
+  /// Add or update the last assistant message (handles both new messages and streaming updates)
+  void addOrUpdateAssistantMessage(String content, {bool isStreaming = false}) {
     setState(() {
-      _messages.add(ChatMessage(text: message, isUser: false));
+      if (isStreaming && _messages.isNotEmpty && !_messages.last.isUser) {
+        // Update existing assistant message for streaming
+        final lastMessage = _messages.last;
+        _messages[_messages.length - 1] = ChatMessage(
+          text: content,
+          isUser: false,
+          timestamp: lastMessage.timestamp,
+          id: lastMessage.id,
+        );
+      } else {
+        // Add new assistant message
+        _messages.add(ChatMessage(text: content, isUser: false));
+      }
     });
 
-    debugPrint(
-      'Added assistant message, now have ${_messages.length} messages',
-    );
-    // Save chat history if we have a chat ID
-    _saveChatHistory();
+    if (!isStreaming) {
+      debugPrint('Added assistant message, now have ${_messages.length} messages');
+      _saveChatHistory();
+    }
   }
 
   /// Set the typing indicator visibility
@@ -392,6 +403,19 @@ class ChatWidgetState extends State<ChatWidget> {
     }
   }
 
+  /// Handle streaming response from the API
+  Future<void> _handleStreamingResponse(String userMessage) async {
+    String accumulatedContent = '';
+    
+    await for (final chunk in _chatService!.sendMessageStream(userMessage)) {
+      accumulatedContent += chunk;
+      addOrUpdateAssistantMessage(accumulatedContent, isStreaming: true);
+    }
+    
+    // Save chat history after streaming is complete
+    _saveChatHistory();
+  }
+
   /// Handle sending a message
   void _handleSendMessage() async {
     final userMessage = _messageController.text.trim();
@@ -416,22 +440,14 @@ class ChatWidgetState extends State<ChatWidget> {
           throw Exception('API key is required');
         }
 
-        // Send the message using API service
+        // Send the message using API service with streaming
         if (_chatService != null) {
-          final response = await _chatService!.sendMessage(userMessage);
-          addAssistantMessage(response);
+          await _handleStreamingResponse(userMessage);
         }
       }
       // Handle external message handler if provided
       else if (widget.onSendMessage != null) {
         widget.onSendMessage!(userMessage);
-      }
-      // Fall back to simulation if no other options
-      else {
-        await Future.delayed(const Duration(seconds: 1));
-        addAssistantMessage(
-          'I received your message: "$userMessage". This is a simulated response from the AI assistant.',
-        );
       }
 
       // Always save chat history after a response
@@ -444,7 +460,7 @@ class ChatWidgetState extends State<ChatWidget> {
 
       // Show API key dialog if API key is missing
       if (e.toString().contains('API key is required') &&
-          widget.useApiService) {
+          widget.useApiService && mounted) {
         _showApiKeyDialog(context);
       }
     } finally {

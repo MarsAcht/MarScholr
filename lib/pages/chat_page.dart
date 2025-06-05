@@ -43,38 +43,27 @@ class _ChatPageState extends State<ChatPage> {
     super.dispose();
   }
 
-  // Handle settings events
   void _handleSettingsEvent(SettingsEvent event) {
     if (event is SettingsUpdatedEvent && event.modelName != null) {
-      debugPrint(
-        'ChatPage received settings update with model: ${event.modelName}',
-      );
-      // Just reload model info to update UI and chat widget
       _loadModelInfo();
     }
   }
 
-  // Load model information from settings
   Future<void> _loadModelInfo() async {
     try {
       final settings = await UserSettingsService.loadSettings();
-      String modelName =
-          settings.siliconflowModel.isNotEmpty
-              ? settings.siliconflowModel
-              : 'No Model';
+      final modelName = settings.siliconflowModel.isEmpty 
+          ? 'No Model' 
+          : settings.siliconflowModel;
 
       setState(() {
         _currentModel = modelName;
       });
 
-      // If chat widget is already initialized, update its model
-      if (_chatKey.currentState != null &&
-          settings.siliconflowModel.isNotEmpty) {
-        // Force the ChatWidget to reinitialize its chat service with the new model
+      // Update chat widget model if available
+      if (_chatKey.currentState != null && settings.siliconflowModel.isNotEmpty) {
         _chatKey.currentState?.updateModelName(settings.siliconflowModel);
       }
-
-      debugPrint('Model information updated: $_currentModel');
     } catch (e) {
       debugPrint('Error loading model info: $e');
     }
@@ -156,41 +145,15 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
-  // Handle chat message from the ChatWidget
-  // This is only used as a fallback when API service is disabled
-  void _handleChatMessage(String message) {
-    // When API service is enabled in ChatWidget, this callback won't be used
-    // as the widget will handle the API communication directly
-    _chatKey.currentState?.setTyping(true);
-
-    // Simulate AI response after a delay
-    Future.delayed(const Duration(seconds: 1), () {
-      _chatKey.currentState?.addAssistantMessage(
-        'I received your message: "$message". This is a simulated response from the AI assistant.',
-      );
-      _chatKey.currentState?.setTyping(false);
-    });
-  }
 
   Widget _buildBody() {
-    return Container(
+    return Padding(
       padding: const EdgeInsets.all(8.0),
-      // Use LayoutBuilder to get the available size
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return Container(
-            height: constraints.maxHeight, // Take full available height
-            child: ChatWidget(
-              key: _chatKey,
-              useApiService: true,
-              onSendMessage: _handleChatMessage,
-              chatId:
-                  widget.chatId, // Pass the chat ID for history loading/saving
-              modelName:
-                  _currentModel, // Pass the current model name to the ChatWidget
-            ),
-          );
-        },
+      child: ChatWidget(
+        key: _chatKey,
+        useApiService: true,
+        chatId: widget.chatId,
+        modelName: _currentModel,
       ),
     );
   }

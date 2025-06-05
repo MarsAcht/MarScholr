@@ -186,7 +186,7 @@ class _EditorState extends State<Editor> {
           appState.currentTexFile ??
           path.basename(appState.currentDocument!.id);
       final filePath = appState.currentDocument!.id;
-      final projectPath = path.dirname(filePath);
+      final projectPath = appState.currentProject?.id ?? path.dirname(filePath);
       
       debugPrint('Saving file: $fileName');
       final success = await appState.updateCurrentFileContent(

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../main_scaffold.dart';
 import '../models/user_settings.dart';
 
 class SettingPage extends StatefulWidget {
@@ -20,53 +19,7 @@ class _SettingPageState extends State<SettingPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Theme.of(context).colorScheme.surface,
-            Theme.of(context).colorScheme.surface,
-          ],
-        ),
-      ),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Theme.of(
-            context,
-          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
-          elevation: 0,
-          title: Text(
-            'Settings',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface,
-              fontSize: 18,
-            ),
-          ),
-          automaticallyImplyLeading: false,
-          leading:
-              (() {
-                final scaffoldState = MainScaffold.of(context);
-                return scaffoldState != null
-                    ? ValueListenableBuilder<bool>(
-                      valueListenable: scaffoldState.sidebarVisibleNotifier,
-                      builder: (context, isVisible, child) {
-                        return IconButton(
-                          icon: Icon(isVisible ? Icons.menu_open : Icons.menu),
-                          onPressed: () {
-                            scaffoldState.toggleSidebar();
-                          },
-                          tooltip: isVisible ? 'Hide sidebar' : 'Show sidebar',
-                        );
-                      },
-                    )
-                    : null;
-              })(),
-        ),
-        body: FutureBuilder<UserSettings>(
+    return FutureBuilder<UserSettings>(
           future: UserSettingsService.loadSettings(),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -85,9 +38,7 @@ class _SettingPageState extends State<SettingPage> {
             final settings = snapshot.data ?? UserSettings();
             return _buildSettingsContent(context, settings);
           },
-        ),
-      ),
-    );
+        );
   }
 
   // Build the settings content

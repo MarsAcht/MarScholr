@@ -1,14 +1,16 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../repositories/file_system_repository.dart';
 import '../core/result/result.dart';
 import '../core/errors/file_system_exceptions.dart';
 import '../models/project.dart';
 import '../models/document.dart';
+import 'app_directories_service.dart';
 
 class FileOperationsService {
   final FileSystemRepository _repository;
+  final AppDirectoriesService _appDirs = AppDirectoriesService();
   
   static const List<String> supportedFileExtensions = [
     '.tex', '.txt', '.md', '.json', '.yaml', '.css', '.html', '.js'
@@ -17,26 +19,22 @@ class FileOperationsService {
   FileOperationsService(this._repository);
   
   Future<Result<String?>> getProjectsRootPath() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final path = prefs.getString('projects_root_path');
-      return Success(path);
-    } catch (e) {
-      return Failure('Failed to get projects root path: $e');
+    final result = await _appDirs.getProjectsDirectory();
+    if (result.isFailure) {
+      return Failure(result.error!);
     }
+    return Success(result.data);
   }
   
   Future<Result<void>> setProjectsRootPath(String projectPath) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('projects_root_path', projectPath);
-      return const Success(null);
-    } catch (e) {
-      return Failure('Failed to set projects root path: $e');
-    }
+    // For app directories, we don't allow setting custom paths
+    // The projects directory is managed by the app directories service
+    return const Success(null);
   }
   
   Future<Result<bool>> validatePath(String dirPath) async {
+    // For backwards compatibility during migration, be more permissive
+    // Only reject paths that clearly don't exist or can't be accessed
     final existsResult = await _repository.exists(dirPath);
     if (existsResult.isFailure) {
       return Failure(existsResult.error!);
@@ -197,7 +195,13 @@ class FileOperationsService {
   }
   
   Future<Result<Project>> createProject(String projectName, String rootPath) async {
-    final projectPath = path.join(rootPath, projectName);
+    // Get the project path within app directories
+    final projectPathResult = await _appDirs.getProjectPath(projectName);
+    if (projectPathResult.isFailure) {
+      return Failure(projectPathResult.error!);
+    }
+    
+    final projectPath = projectPathResult.data!;
     
     final existsResult = await _repository.exists(projectPath);
     if (existsResult.data == true) {
@@ -273,6 +277,14 @@ class FileOperationsService {
   }
   
   Future<Result<void>> moveFile(String sourcePath, String targetDirPath) async {
+    // During migration period, allow moves but warn about non-app directories
+    if (!await _appDirs.isPathAllowed(sourcePath)) {
+      debugPrint('Warning: Moving file from outside app directories: $sourcePath');
+    }
+    if (!await _appDirs.isPathAllowed(targetDirPath)) {
+      debugPrint('Warning: Moving file to outside app directories: $targetDirPath');
+    }
+    
     final fileName = path.basename(sourcePath);
     final targetPath = path.join(targetDirPath, fileName);
     
@@ -290,6 +302,11 @@ class FileOperationsService {
   }
   
   Future<Result<void>> renameFile(String oldPath, String newName) async {
+    // During migration period, allow renames but warn about non-app directories
+    if (!await _appDirs.isPathAllowed(oldPath)) {
+      debugPrint('Warning: Renaming file outside app directories: $oldPath');
+    }
+    
     final parentDir = path.dirname(oldPath);
     final newPath = path.join(parentDir, newName);
     

@@ -10,7 +10,6 @@ class ChatService {
   
   /// Model configuration parameters
   String _model;
-  bool _stream;
   int _maxTokens;
   double _temperature;
   double _topP;
@@ -23,7 +22,6 @@ class ChatService {
 
   ChatService({
     String model = 'No Model',
-    bool stream = false,
     int maxTokens = 512,
     double temperature = 0.7,
     double topP = 0.7,
@@ -32,7 +30,6 @@ class ChatService {
     int n = 1,
     UserSettings? settings,
   }) : _model = model,
-       _stream = stream,
        _maxTokens = maxTokens,
        _temperature = temperature,
        _topP = topP,
@@ -96,7 +93,7 @@ class ChatService {
     debugPrint('ChatService updated with model: $_model from settings');
   }
 
-  /// Send a message to the chat API and get a response
+  /// Send a message to the chat API and get a response (non-streaming)
   Future<String> sendMessage(String userMessage) async {
     try {
       // Log current model before refreshing settings
@@ -127,7 +124,7 @@ class ChatService {
       final Map<String, dynamic> requestBody = {
         'model': _model,
         'messages': _messages,
-        'stream': _stream,
+        'stream': false, // Non-streaming
         'max_tokens': _maxTokens,
         'temperature': _temperature,
         'top_p': _topP,
@@ -169,6 +166,118 @@ class ChatService {
       }
     } catch (e) {
       debugPrint('Error sending message: $e');
+      throw Exception('Failed to communicate with chat API: $e');
+    }
+  }
+
+  /// Send a message with streaming response
+  Stream<String> sendMessageStream(String userMessage) async* {
+    try {
+      // Log current model before refreshing settings
+      debugPrint('Current model before refreshing settings: $_model');
+      
+      // ALWAYS reload settings from storage to get the latest API key
+      _settings = await UserSettingsService.loadSettings();
+      _updateFromSettings();
+      
+      // Check if API key is available
+      final String? apiKey = _settings?.siliconflowApiKey;
+      if (apiKey == null || apiKey.isEmpty) {
+        throw Exception('API key is not set. Please provide an API key in settings.');
+      }
+      
+      // Add user message to history
+      addUserMessage(userMessage);
+
+      // Validate model name before request
+      if (_model.isEmpty || _model == 'No Model' || _model == 'None') {
+        throw Exception('No valid model is selected. Please select a model in settings.');
+      }
+
+      debugPrint('Sending streaming request with model: $_model');
+      
+      // Prepare request body with streaming enabled
+      final Map<String, dynamic> requestBody = {
+        'model': _model,
+        'messages': _messages,
+        'stream': true, // Enable streaming
+        'max_tokens': _maxTokens,
+        'temperature': _temperature,
+        'top_p': _topP,
+        'top_k': _topK,
+        'frequency_penalty': _frequencyPenalty,
+        'n': _n,
+      };
+
+      // Make streaming API request
+      final request = http.Request('POST', Uri.parse(_baseUrl));
+      request.headers.addAll({
+        'Authorization': 'Bearer $apiKey',
+        'Content-Type': 'application/json',
+      });
+      request.body = jsonEncode(requestBody);
+
+      final streamedResponse = await request.send();
+
+      if (streamedResponse.statusCode == 200) {
+        String fullContent = '';
+        
+        await for (final chunk in streamedResponse.stream.transform(utf8.decoder)) {
+          // Split by lines to handle multiple data chunks in one response
+          final lines = chunk.split('\n');
+          
+          for (final line in lines) {
+            if (line.trim().isEmpty) continue;
+            
+            // Remove "data: " prefix
+            String cleanLine = line.trim();
+            if (cleanLine.startsWith('data: ')) {
+              cleanLine = cleanLine.substring(6);
+            }
+            
+            // Check for end of stream
+            if (cleanLine == '[DONE]') {
+              // Add the complete assistant message to history
+              if (fullContent.isNotEmpty) {
+                addAssistantMessage(fullContent);
+              }
+              return;
+            }
+            
+            try {
+              final Map<String, dynamic> data = jsonDecode(cleanLine);
+              
+              if (data.containsKey('choices') && 
+                  data['choices'] is List && 
+                  data['choices'].isNotEmpty) {
+                
+                final delta = data['choices'][0]['delta'];
+                if (delta != null && delta.containsKey('content')) {
+                  final String content = delta['content'] ?? '';
+                  if (content.isNotEmpty) {
+                    fullContent += content;
+                    yield content;
+                  }
+                }
+              }
+            } catch (e) {
+              // Skip malformed JSON chunks
+              debugPrint('Skipping malformed chunk: $cleanLine');
+              continue;
+            }
+          }
+        }
+        
+        // Ensure we add the message to history even if [DONE] wasn't received
+        if (fullContent.isNotEmpty) {
+          addAssistantMessage(fullContent);
+        }
+      } else {
+        final errorBody = await streamedResponse.stream.bytesToString();
+        throw Exception('API request failed with status: ${streamedResponse.statusCode}, body: $errorBody');
+      }
+    } catch (e) {
+      debugPrint('Error in streaming message: $e');
       throw Exception('Failed to communicate with chat API: $e');
     }
   }

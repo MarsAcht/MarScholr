@@ -3,8 +3,7 @@ import 'package:provider/provider.dart';
 import '../app_state.dart';
 import '../models/project.dart';
 import '../widgets/path_selector.dart';
-import 'editor_page.dart';
-import '../main_scaffold.dart';
+import 'tab_container.dart';
 
 class ProjectPage extends StatefulWidget {
   const ProjectPage({super.key});
@@ -18,127 +17,124 @@ class _ProjectPageState extends State<ProjectPage> {
   Widget build(BuildContext context) {
     final appState = Provider.of<AppState>(context);
 
+    return Scaffold(
+      body: _buildProjectContent(appState),
+      floatingActionButton: _buildFloatingActionButton(appState),
+    );
+  }
+
+  Widget _buildProjectContent(AppState appState) {
+    return Column(
+      children: [
+        // Header with project info
+        _buildHeader(appState),
+        // Projects list content
+        Expanded(
+          child: _buildProjectsList(appState),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHeader(AppState appState) {
     return Container(
+      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Theme.of(context).colorScheme.surface,
-            Theme.of(context).colorScheme.surface,
-          ],
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        border: Border(
+          bottom: BorderSide(
+            color: Theme.of(context).dividerColor,
+            width: 0.3,
+          ),
+          top: BorderSide(
+            color: Theme.of(context).dividerColor,
+            width: 0.3,
+          ),
         ),
       ),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: _buildAppBar(context),
-        body: _buildProjectsList(appState),
-        floatingActionButton: FloatingActionButton(
-          heroTag: 'project_fab',
-          onPressed: () => _handleCreateProject(context, appState),
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
-          child: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)),
-        ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.folder,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Projects',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          _buildProjectCounter(appState),
+          const SizedBox(width: 8),
+          _buildHeaderActions(),
+        ],
       ),
     );
   }
 
-  AppBar _buildAppBar(BuildContext context) {
-    final appState = Provider.of<AppState>(context);
-
-    return AppBar(
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
-      elevation: 0,
-      title: Text(
-        'Projects',
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          color: Theme.of(context).colorScheme.onSurface,
-          fontSize: 18,
-        ),
-      ),
-      automaticallyImplyLeading: false,
-      leading: _buildSidebarToggle(context),
-      actions: [_buildProjectCounter(appState), _buildAppBarActions()],
-    );
-  }
-
-  Widget? _buildSidebarToggle(BuildContext context) {
-    final scaffoldState = MainScaffold.of(context);
-    if (scaffoldState == null) return null;
-
-    return ValueListenableBuilder<bool>(
-      valueListenable: scaffoldState.sidebarVisibleNotifier,
-      builder: (context, isVisible, _) {
-        return IconButton(
-          icon: Icon(isVisible ? Icons.menu_open : Icons.menu),
-          onPressed: scaffoldState.toggleSidebar,
-          tooltip: isVisible ? 'Hide sidebar' : 'Show sidebar',
+  Widget _buildProjectCounter(AppState appState) {
+    return FutureBuilder<List<Project>>(
+      future: appState.getAllProjects(),
+      builder: (context, snapshot) {
+        final count = snapshot.hasData ? snapshot.data!.length : 0;
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHigh.withValues(alpha: 0.3),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+              width: 1,
+            ),
+          ),
+          child: Text(
+            '$count Projects',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         );
       },
     );
   }
 
-  Widget _buildProjectCounter(AppState appState) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-      child: Center(
-        child: FutureBuilder<List<Project>>(
-          future: appState.getAllProjects(),
-          builder: (context, snapshot) {
-            // Debug print to see what's in the snapshot
-            if (snapshot.hasData) {
-              print(
-                'Project Page - Projects List: ${snapshot.data!.length} projects',
-              );
-            } else if (snapshot.hasError) {
-              print('Project Page - Error getting projects: ${snapshot.error}');
-            }
-            final count = snapshot.hasData ? snapshot.data!.length : 0;
-            return RichText(
-              text: TextSpan(
-                style: TextStyle(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.7),
-                ),
-                children: [
-                  const TextSpan(
-                    text: 'Project Count: ',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  TextSpan(text: '$count'),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAppBarActions() {
+  Widget _buildHeaderActions() {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
           icon: const Icon(Icons.refresh),
-          tooltip: 'Refresh Projects',
           onPressed: () => setState(() {}),
+          tooltip: 'Refresh Projects',
+          iconSize: 20,
         ),
         IconButton(
           icon: const Icon(Icons.folder_open),
+          onPressed: _showPathSelectorDialog,
           tooltip: 'Set Projects Directory',
-          onPressed: () => _showPathSelectorDialog(),
-        ),
-        IconButton(
-          icon: const Icon(Icons.settings),
-          tooltip: 'Project Settings',
-          onPressed: () => _showNotImplementedSnackBar('Settings'),
+          iconSize: 20,
         ),
       ],
     );
   }
+
+  Widget _buildFloatingActionButton(AppState appState) {
+    return FloatingActionButton(
+      heroTag: 'project_fab',
+      onPressed: () => _handleCreateProject(context, appState),
+      backgroundColor: Theme.of(context).colorScheme.primary,
+      tooltip: 'Create New Project',
+      child: const Icon(Icons.add),
+    );
+  }
+
+
+
 
   void _showPathSelectorDialog() {
     showDialog(
@@ -146,11 +142,15 @@ class _ProjectPageState extends State<ProjectPage> {
       barrierDismissible: false,
       builder: (context) {
         return Dialog(
-          backgroundColor: Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),
+          backgroundColor: Theme.of(
+            context,
+          ).colorScheme.surface.withValues(alpha: 0.9),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+              color: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
               width: 1,
             ),
           ),
@@ -202,11 +202,15 @@ class _ProjectPageState extends State<ProjectPage> {
     return Center(
       child: Card(
         elevation: 0,
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+            color: Theme.of(
+              context,
+            ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
             width: 1,
           ),
         ),
@@ -257,10 +261,17 @@ class _ProjectPageState extends State<ProjectPage> {
       margin: const EdgeInsets.all(4),
       clipBehavior: Clip.antiAlias,
       elevation: 0,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+      color: Theme.of(
+        context,
+      ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1), width: 1),
+        side: BorderSide(
+          color: Theme.of(
+            context,
+          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+          width: 1,
+        ),
       ),
       child: InkWell(
         onTap: () => _openProject(context, project, appState),
@@ -269,10 +280,14 @@ class _ProjectPageState extends State<ProjectPage> {
           child: Row(
             children: [
               CircleAvatar(
-                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
                 child: Icon(
                   Icons.folder,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.7),
                 ),
               ),
               const SizedBox(width: 16),
@@ -344,9 +359,9 @@ class _ProjectPageState extends State<ProjectPage> {
     await appState.setCurrentProject(project);
 
     if (context.mounted) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (context) => EditorPage(project: project)),
-      );
+      // Use TabContainer to open project in a new tab instead of Navigator.push
+      final scaffoldState = TabContainer.of(context);
+      scaffoldState?.openProjectTab(project);
     }
   }
 

@@ -37,7 +37,7 @@ class _EditorState extends State<Editor> {
   // PDF compilation service
   final PdfCompilationService _compilationService = PdfCompilationService();
   // Path to the currently displayed PDF
-  String _currentPdfPath = 'assets/pdfs/example.pdf';
+  String? _currentPdfPath;
   // Compilation status
   bool _isCompiling = false;
 
@@ -186,7 +186,7 @@ class _EditorState extends State<Editor> {
           appState.currentTexFile ??
           path.basename(appState.currentDocument!.id);
       final filePath = appState.currentDocument!.id;
-      final projectPath = path.dirname(filePath);
+      final projectPath = appState.currentProject?.id ?? path.dirname(filePath);
       
       debugPrint('Saving file: $fileName');
       final success = await appState.updateCurrentFileContent(

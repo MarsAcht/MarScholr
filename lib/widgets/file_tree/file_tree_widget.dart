@@ -141,6 +141,7 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
   }
 
   Future<void> _selectFile(FileTreeNode node) async {
+    debugPrint('Selecting file: ${node.path}');
     setState(() {
       _selectedFilePath = node.path;
     });
@@ -148,7 +149,10 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
     // Find or create document
     final document = await _findOrCreateDocument(node);
     if (document != null) {
+      debugPrint('Document created successfully, calling onFileSelected');
       widget.onFileSelected(document, node.name);
+    } else {
+      debugPrint('Failed to create document for file: ${node.path}');
     }
   }
 
@@ -162,8 +166,12 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
 
     // Create temporary document
     try {
+      debugPrint('Attempting to read file: ${node.path}');
       final content = await widget.treeBuilder.repository.readFile(node.path);
-      if (content.isFailure) return null;
+      if (content.isFailure) {
+        debugPrint('Failed to read file: ${content.error}');
+        return null;
+      }
 
       final stat = await widget.treeBuilder.repository.getFileStat(node.path);
       final now = DateTime.now();

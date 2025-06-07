@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
-import 'dart:io';
 
 class CustomPdfViewer extends StatefulWidget {
-  final String pdfPath;
+  final String? pdfPath;
 
   const CustomPdfViewer({super.key, required this.pdfPath});
 
@@ -181,8 +180,7 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
       final newZoom = currentZoom / 1.25; // Decrease by 20%
 
       // Ensure we don't go below the minimum threshold
-      final finalZoom =
-          newZoom < minZoomThreshold ? minZoomThreshold : newZoom;
+      final finalZoom = newZoom < minZoomThreshold ? minZoomThreshold : newZoom;
 
       // Create a scaled matrix for the new zoom level
       final matrix = Matrix4.identity().scaled(finalZoom / currentZoom);
@@ -236,9 +234,9 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
   String _formatZoomPercentage() {
     if (_zoomFactor <= 0) return '100%'; // Avoid division by zero
 
-    final percentage = (_zoomFactor * 100);
-    // If it's close to a whole number, show without decimals
-    if ((percentage - percentage.round()).abs() < 0.05) {
+    double percentage = (_zoomFactor * 100);
+    // If it's a whole number, don't show decimal places
+    if (percentage % 1 == 0) {
       return '${percentage.round()}%';
     }
     // Otherwise show with 1 decimal place
@@ -247,6 +245,32 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
 
   @override
   Widget build(BuildContext context) {
+    // Display placeholder if no PDF path is available
+    if (widget.pdfPath == null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.picture_as_pdf_outlined, size: 64, color: Colors.grey),
+            SizedBox(height: 16),
+            Text(
+              'No PDF Available',
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(color: Colors.grey),
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Save and compile your document',
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(color: Colors.grey),
+            ),
+          ],
+        ),
+      );
+    }
+
     // Use LayoutBuilder to detect available width changes
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -259,37 +283,35 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
           // Update the stored width
           _lastAvailableWidth = availableWidth;
 
-          // // Don't do immediate updates on first build
-          // if (_lastAvailableWidth != null) {
-          //   // Schedule a zoom reset for the next frame
-          //   WidgetsBinding.instance.addPostFrameCallback((_) {
-          //     if (_isFitToWidth) {
-          //       _resetZoom();
-          //     } else {
-          //       _updateZoomFactor();
-          //     }
-          //   });
-          // }
+          // Wait a bit for the viewer to adjust after resize
+          Future.delayed(_zoomDelay, () {
+            // If in fit to width mode, adjust the zoom
+            if (_isFitToWidth) {
+              _resetZoom();
+            }
+          });
         }
 
         return Stack(
           children: [
-            Builder(builder: (context) {
+            Builder(
+              builder: (context) {
                 // Extract the base path without query parameters
-                final pdfPath = widget.pdfPath.split('?').first;
+                final pdfPath = widget.pdfPath!.split('?').first;
                 final isAsset = pdfPath.startsWith('assets');
                 return isAsset
-                ? PdfViewer.asset(
-                  pdfPath,
-                  controller: _controller,
-                  params: const PdfViewerParams(enableTextSelection: true),
-                )
-                : PdfViewer.file(
-                 pdfPath,
-                  controller: _controller,
-                  params: const PdfViewerParams(enableTextSelection: true),
-                );
-            }),
+                    ? PdfViewer.asset(
+                      pdfPath,
+                      controller: _controller,
+                      params: const PdfViewerParams(enableTextSelection: true),
+                    )
+                    : PdfViewer.file(
+                      pdfPath,
+                      controller: _controller,
+                      params: const PdfViewerParams(enableTextSelection: true),
+                    );
+              },
+            ),
             // Zoom controls
             Positioned(
               bottom: 16,

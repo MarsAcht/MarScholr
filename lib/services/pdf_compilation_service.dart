@@ -1,13 +1,10 @@
-import 'dart:math';
-import 'package:flutter/foundation.dart';
-// for usage of texlive.js
 import 'dart:io';
 import 'dart:convert';
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_js/flutter_js.dart';
 import 'package:path/path.dart' as path;
-
+import 'app_directories_service.dart';
 
 /// Result of a PDF compilation
 class CompilationResult {
@@ -15,305 +12,513 @@ class CompilationResult {
   final String? pdfPath;
   final String? errorMessage;
   final DateTime timestamp;
+  final bool pdfWasUpdated;
 
   CompilationResult({
     required this.success,
     this.pdfPath,
     this.errorMessage,
     DateTime? timestamp,
+    this.pdfWasUpdated = true,
   }) : timestamp = timestamp ?? DateTime.now();
 }
 
-/// A service that handles LaTeX to PDF compilation
-/// This is a fake implementation for demonstration purposes
+/// Service that handles LaTeX to PDF compilation using WebAssembly PDFTeX
 class PdfCompilationService {
-  // Singleton pattern
   static final PdfCompilationService _instance = PdfCompilationService._internal();
   factory PdfCompilationService() => _instance;
   PdfCompilationService._internal();
 
-  // Keep track of the last compilation result
+  final AppDirectoriesService _appDirs = AppDirectoriesService();
+  final Map<String, CompilationResult> _compilationResults = {};
+  final Map<String, DateTime> _pdfTimestamps = {};
+
   CompilationResult? _lastCompilationResult;
   CompilationResult? get lastCompilationResult => _lastCompilationResult;
 
-  // Base PDF path - we only have one example PDF
-  final String _basePdfPath = 'assets/pdfs/example.pdf';
+  CompilationResult? getResultForProject(String projectPath) => _compilationResults[projectPath];
+  DateTime? getPdfTimestamp(String projectPath) => _pdfTimestamps[projectPath];
 
-  // Simulate a random compilation time between 500ms and 2000ms
-  Future<void> _simulateCompilationDelay() async {
-    final delay = 500 + Random().nextInt(1500);
-    await Future.delayed(Duration(milliseconds: delay));
-  }
+  void clearLastResult() => _lastCompilationResult = null;
+  void clearPdfTimestamp(String projectPath) => _pdfTimestamps.remove(projectPath);
 
   /// Compile LaTeX to PDF
+  /// Always compiles main.tex from project root, regardless of which file was saved
   /// 
-  /// [projectPath] The path to the project directory
-  /// [texFilePath] The path to the main .tex file
-  /// [content] The content of the .tex file
-  /// 
-  /// Returns a [CompilationResult] with the compilation status and PDF path
+  /// [projectPath] - The path to the project directory
+  /// [texFilePath] - The path to the file that was saved (for logging only)
+  /// [content] - The content of the saved file (ignored, main.tex is read from disk)
   Future<CompilationResult> compile({
     required String projectPath,
     required String texFilePath,
     required String content,
   }) async {
-    debugPrint('Compiling LaTeX file: $texFilePath');
-    // simulation logic
-    // // Simulate compilation delay
-    // await _simulateCompilationDelay();
+    debugPrint('🔄 File saved: $texFilePath, compiling main.tex from project root');
 
-    // // Simulate a 90% success rate
-    // final bool success = Random().nextDouble() < 0.9;
-
-    // if (success) {
-    //   // Use the existing PDF but add a timestamp parameter to force refresh
-    //   // This simulates a new PDF being generated without needing multiple files
-    //   final timestamp = DateTime.now().millisecondsSinceEpoch;
-    //   final pdfPath = '$_basePdfPath?t=$timestamp';
-
-    //   final result = CompilationResult(
-    //     success: true,
-    //     pdfPath: pdfPath,
-    //     timestamp: DateTime.now(),
-    //   );
-
-    //   _lastCompilationResult = result;
-    //   debugPrint('Compilation successful: ${result.pdfPath}');
-    //   return result;
-    // } else {
-    //   // Simulate a compilation error
-    //   final errorMessage = 'Fake compilation error: ${_generateRandomError()}';
-
-    //   final result = CompilationResult(
-    //     success: false,
-    //     errorMessage: errorMessage,
-    //     timestamp: DateTime.now(),
-    //   );
-
-    //   _lastCompilationResult = result;
-    //   debugPrint('Compilation failed: ${result.errorMessage}');
-    //   return result;
-    // }
-    // simulation logic ends
-    // TODO error handling logic:
-    // 1. make log and error buffer, direct stdout and stderr there
-    // 2. display them somewhere in the GUI.
-    final mainTex = path.basenameWithoutExtension(texFilePath);
-    final _texEngine = WasmPDFTeX();
-    // debugPrint(content);
-    await _texEngine.init();
-    await _texEngine.copyDirectoryToJs(projectPath,"/");
-    // await _texEngine.writeFileString(texFilePath,content);
-    final files = await _texEngine.eval("g.readdir('/')");
-    debugPrint(files.stringResult);
-    final files1 = await _texEngine.eval("g.readFile('/$mainTex.tex')");
-    debugPrint(files1.stringResult);
-    await _texEngine.compile("/$mainTex.tex");
-    // final files2 = await _texEngine.eval("g.readFile('/main.log')");
-    // debugPrint(files2.stringResult);
-    //
-    // acquire PDF and save it to the project directory
-    final pdf_base64_fut = await _texEngine.readFileBase64Async("/$mainTex.pdf");
-    final pdf_base64_str = pdf_base64_fut.stringResult;
-    final pdf_base64_bytes = base64Decode(pdf_base64_str);
-    final pdfPath = "$projectPath/$mainTex.pdf";
-    final file = File(pdfPath);
-    await file.writeAsBytes(pdf_base64_bytes);
-    final result = CompilationResult(
-      success: true,
-      pdfPath: pdfPath,
-      timestamp: DateTime.now(),
-    );
-    _lastCompilationResult = result;
-    debugPrint('Compilation successful: ${result.pdfPath}');
-    return result;
-  }
-  
-  /// Generate a random LaTeX error message for simulation
-  String _generateRandomError() {
-    final errors = [
-      'Undefined control sequence \\somecommand',
-      'Missing } inserted',
-      'File not found: bibliography.bib',
-      'Missing \\begin{document}',
-      'Misplaced alignment tab character &',
-      'Math formula expected: \\end{equation}',
-    ];
-    
-    return errors[Random().nextInt(errors.length)];
-  }
-  
-  /// Clear the last compilation result
-  void clearLastResult() {
-    _lastCompilationResult = null;
-  }
-}
-
-
-/// the PDFTeX compiler that does the comiling work
-class WasmPDFTeX {
-  final JavascriptRuntime jsRT = getJavascriptRuntime();
-  // final StringBuffer consoleBuffer = StringBuffer();
-
-  Future<void> init() async {
-    List<String> initScripts = [
-      'assets/js/base64.js',
-      'assets/js/pre-pdftex.js',
-      'assets/js/pdftex-worker.js',
-    ];
-
-    for (final path in initScripts) {
-      final code = await rootBundle.loadString(path);
-      jsRT.evaluate(code);
+    // Validate project path
+    if (!await _appDirs.isPathAllowed(projectPath)) {
+      return _createErrorResult(projectPath, "Project path is outside allowed app directories");
     }
 
-    await preLoadFiles();
-    print("all file loaded");
+    try {
+      // Use projectPath as root and look for main.tex there
+      final mainTexPath = path.join(projectPath, 'main.tex');
+      final mainTexFile = File(mainTexPath);
+      
+      debugPrint('📁 Looking for main.tex at: $mainTexPath');
+      debugPrint('📁 Project path: $projectPath');
+      
+      if (!await mainTexFile.exists()) {
+        debugPrint('❌ main.tex not found at: $mainTexPath');
+        return _createErrorResult(projectPath, "main.tex not found in project root: $mainTexPath");
+      }
+      
+      debugPrint('✅ Found main.tex at: $mainTexPath');
+      
+      const mainTexName = "main";
+      final expectedPdfPath = "$projectPath/main.pdf";
+      
+      // Read the actual content of main.tex (not the saved file content)
+      final mainTexContent = await mainTexFile.readAsString();
+      
+      // Get previous PDF info for comparison
+      final previousPdfInfo = await _getPreviousPdfInfo(expectedPdfPath);
+      
+      // Initialize and prepare compilation environment
+      final texEngine = WasmPDFTeX();
+      await texEngine.init();
+      await _prepareFreshEnvironment(texEngine, projectPath, mainTexName, mainTexContent);
+
+      // Compile
+      const jsWorkDir = "/project";
+      final jsTexPath = "$jsWorkDir/main.tex";
+      await texEngine.compile(jsTexPath);
+      
+      // Wait for compilation to complete
+      await Future.delayed(Duration(milliseconds: 2000));
+
+      // Find and retrieve PDF
+      final actualPdfPath = await _findCompiledPdf(texEngine, jsWorkDir, mainTexName);
+      if (actualPdfPath == null) {
+        throw Exception("Compilation did not produce a PDF file");
+      }
+
+      // Save PDF and verify it was updated
+      final pdfWasUpdated = await _savePdfAndVerifyUpdate(
+        texEngine, actualPdfPath, expectedPdfPath, previousPdfInfo
+      );
+
+      final result = CompilationResult(
+        success: true,
+        pdfPath: expectedPdfPath,
+        pdfWasUpdated: pdfWasUpdated,
+      );
+      
+      _lastCompilationResult = result;
+      _compilationResults[projectPath] = result;
+      _pdfTimestamps[projectPath] = DateTime.now();
+      
+      debugPrint('✅ Compilation successful: main.pdf (triggered by ${path.basename(texFilePath)})');
+      return result;
+      
+    } catch (e) {
+      debugPrint('❌ Compilation failed: $e');
+      return _createErrorResult(projectPath, "Compilation error: $e");
+    }
   }
 
-  Future<void> preLoadFiles() async {
-    String fileListString = await rootBundle.loadString("assets/texlive/texlive.lst");
-    final lines = fileListString.split("\n");
+  /// Get previous PDF information for comparison
+  Future<({DateTime? time, int? size})?> _getPreviousPdfInfo(String pdfPath) async {
+    try {
+      final file = File(pdfPath);
+      if (await file.exists()) {
+        final stat = await file.stat();
+        return (time: stat.modified, size: stat.size);
+      }
+    } catch (e) {
+      debugPrint('⚠️ Could not check previous PDF: $e');
+    }
+    return null;
+  }
 
-    for (var line in lines) {
-      line = line.trim();
-      if (line.isEmpty) continue;
+  /// Prepare fresh compilation environment
+  Future<void> _prepareFreshEnvironment(
+    WasmPDFTeX texEngine, 
+    String projectPath, 
+    String mainTexName, 
+    String mainTexContent
+  ) async {
+    const jsWorkDir = "/project";
+    
+    // Clear all caches
+    await texEngine.clearJsWorkDirectory(jsWorkDir);
+    await _clearProjectCacheFiles(projectPath, mainTexName);
+    _compilationResults.remove(projectPath);
+    _pdfTimestamps.remove(projectPath);
 
-      int lastSlash = line.lastIndexOf('/');
-      if (lastSlash < 0) continue;
+    // Setup fresh environment - copy all project files
+    await texEngine.copyDirectoryToJs(projectPath, jsWorkDir);
+    
+    // Ensure main.tex has the latest content from disk
+    await texEngine.writeFileString("$jsWorkDir/$mainTexName.tex", mainTexContent);
+  }
 
-      String filename = line.substring(lastSlash + 1);
-      String path = line.substring(0, lastSlash);
+  /// Find the compiled PDF in various possible locations
+  Future<String?> _findCompiledPdf(WasmPDFTeX texEngine, String jsWorkDir, String mainTex) async {
+    final possiblePaths = [
+      "$jsWorkDir/$mainTex.pdf",
+      "./$mainTex.pdf", 
+      "$mainTex.pdf"
+    ];
+    
+    for (final testPath in possiblePaths) {
+      final exists = texEngine.eval("""
+        (function() {
+          try {
+            return g.stat('$testPath') !== null;
+          } catch(e) {
+            return false;
+          }
+        })();
+      """);
+      
+      if (exists.stringResult.trim().toLowerCase() == "true") {
+        return testPath;
+      }
+    }
+    return null;
+  }
 
-      if (filename == '.') {
-        await jsRT.evaluate("""
-          e.FS_createPath('/','$path',true,true);
-        """);
-      } else {
-        String assetPath = 'assets/texlive$path/$filename';
-        try {
-          ByteData data = await rootBundle.load(assetPath);
-          Uint8List bytes = data.buffer.asUint8List();
-          String base64String = base64Encode(bytes);
-          String escapedBase64 = jsonEncode(
-            base64String,
-          ); // auto-quotes & escapes
-          // added \"\" at both end
+  /// Save PDF and verify it was actually updated
+  Future<bool> _savePdfAndVerifyUpdate(
+    WasmPDFTeX texEngine,
+    String jsPdfPath,
+    String localPdfPath,
+    ({DateTime? time, int? size})? previousInfo,
+  ) async {
+    // Read PDF from JS environment
+    final pdfBase64 = await texEngine.readFileBase64Async(jsPdfPath);
+    if (pdfBase64 == null || pdfBase64.stringResult.isEmpty) {
+      throw Exception("Failed to read compiled PDF data");
+    }
 
-          // print(base64String);
-          // print(escapedBase64);
-          await jsRT.evaluate("""
-            try {
-              e.FS_createPath('/','$path',true,true);
-            } catch (e) {
-              console.error('createPath on $path failed:', e);
-            }
-            try{
-            g.writeFile('$path/$filename', new Uint8Array(Base64.decode($escapedBase64)), {encoding: 'binary'});
-            }
-              catch(e){console.log(e);}
-          """);
-          // return;
-        } catch (e) {
-          print("Failed to load/write $assetPath: $e");
-        }
+    // Save to local file
+    final pdfBytes = base64Decode(pdfBase64.stringResult);
+    final file = File(localPdfPath);
+    await file.writeAsBytes(pdfBytes);
+
+    // Verify update
+    final newStat = await file.stat();
+    final newInfo = (time: newStat.modified, size: newStat.size);
+    
+    if (previousInfo != null) {
+      final timeIsNewer = newInfo.time.isAfter(previousInfo.time!);
+      final sizeChanged = newInfo.size != previousInfo.size;
+      final wasUpdated = timeIsNewer || sizeChanged;
+      
+      if (!wasUpdated) {
+        debugPrint('⚠️ PDF appears unchanged - may not reflect latest changes');
+      }
+      return wasUpdated;
+    }
+    return true;
+  }
+
+  /// Clear cached compilation files from project directory
+  Future<void> _clearProjectCacheFiles(String projectPath, String mainTexName) async {
+    final cacheExtensions = [
+      'aux', 'log', 'fls', 'fdb_latexmk', 'synctex.gz', 'out', 'toc', 
+      'bbl', 'blg', 'idx', 'ind', 'ilg', 'nav', 'snm', 'vrb', 'pdf'
+    ];
+    
+    for (final ext in cacheExtensions) {
+      final file = File('$projectPath/$mainTexName.$ext');
+      if (await file.exists()) {
+        await file.delete();
       }
     }
   }
 
-  Future<JsEvalResult> eval(String jsCode) async {
-    return jsRT.evaluate(jsCode);
+
+  /// Create error result
+  CompilationResult _createErrorResult(String projectPath, String errorMessage) {
+    final result = CompilationResult(
+      success: false,
+      errorMessage: errorMessage,
+      pdfWasUpdated: false,
+    );
+    _lastCompilationResult = result;
+    _compilationResults[projectPath] = result;
+    return result;
+  }
+}
+
+/// WebAssembly PDFTeX compiler
+class WasmPDFTeX {
+  JavascriptRuntime? _jsRT;
+  JavascriptRuntime get jsRT {
+    if (_jsRT == null) throw StateError('WasmPDFTeX not initialized. Call init() first.');
+    return _jsRT!;
   }
 
-  // return the base64 encoding of a file at PATH inside the
-  // emcripten VM
-  Future<JsEvalResult> readFileBase64Async (String path) async {
-    return await jsRT.evaluateAsync("""
-      Base64.encode(g.readFile('$path'));
+  Future<void> init() async {
+    if (!_isFlutterJsSupported()) {
+      throw Exception('PDF compilation not supported on this platform');
+    }
+
+    // Initialize JavaScript runtime with retries
+    for (int attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await Future.delayed(Duration(milliseconds: 500 * attempt));
+        final runtime = getJavascriptRuntime();
+        
+        // Test runtime
+        if (runtime.evaluate('1 + 1').stringResult != '2') {
+          throw Exception('JavaScript runtime test failed');
+        }
+        
+        _jsRT = runtime;
+        break;
+      } catch (e) {
+        if (attempt == 3) {
+          throw Exception('Failed to initialize PDF compilation engine: $e');
+        }
+      }
+    }
+
+    // Load JavaScript libraries
+    final libraries = ['assets/js/base64.js', 'assets/js/pre-pdftex.js', 'assets/js/pdftex-worker.js'];
+    for (final lib in libraries) {
+      final code = await rootBundle.loadString(lib);
+      jsRT.evaluate(code);
+    }
+
+    await _preLoadTexLiveFiles();
+  }
+
+  bool _isFlutterJsSupported() {
+    if (kIsWeb) return true;
+    try {
+      return Platform.isMacOS || Platform.isIOS || Platform.isAndroid || Platform.isWindows || Platform.isLinux;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  Future<void> _preLoadTexLiveFiles() async {
+    final fileListString = await rootBundle.loadString("assets/texlive/texlive.lst");
+    final lines = fileListString.split("\n").where((line) => line.trim().isNotEmpty);
+
+    for (var line in lines) {
+      line = line.trim();
+      final lastSlash = line.lastIndexOf('/');
+      if (lastSlash < 0) continue;
+
+      final filename = line.substring(lastSlash + 1);
+      final dirPath = line.substring(0, lastSlash);
+
+      if (filename == '.') {
+        jsRT.evaluate("try { e.FS_createPath('/','$dirPath',true,true); } catch(e) {}");
+      } else {
+        await _loadTexLiveFile(dirPath, filename);
+      }
+    }
+  }
+
+  Future<void> _loadTexLiveFile(String dirPath, String filename) async {
+    try {
+      final assetPath = 'assets/texlive$dirPath/$filename';
+      final data = await rootBundle.load(assetPath);
+      final bytes = data.buffer.asUint8List();
+      final base64String = base64Encode(bytes);
+      final escapedBase64 = jsonEncode(base64String);
+
+      jsRT.evaluate("""
+        try {
+          e.FS_createPath('/','$dirPath',true,true);
+          g.writeFile('$dirPath/$filename', new Uint8Array(Base64.decode($escapedBase64)), {encoding: 'binary'});
+        } catch(e) {}
       """);
+    } catch (e) {
+      // Skip failed files
+    }
+  }
+
+  JsEvalResult eval(String jsCode) => jsRT.evaluate(jsCode);
+
+  Future<JsEvalResult?> readFileBase64Async(String path) async {
+    try {
+      final fileExists = await jsRT.evaluateAsync("""
+        (function() {
+          try {
+            return g.stat('$path') !== null;
+          } catch(e) {
+            return false;
+          }
+        })();
+      """);
+
+      if (fileExists.stringResult.trim().toLowerCase() != "true") return null;
+
+      return await jsRT.evaluateAsync("""
+        (function() {
+          try {
+            const data = g.readFile('$path');
+            return data ? Base64.encode(data) : null;
+          } catch(e) {
+            return null;
+          }
+        })();
+      """);
+    } catch (e) {
+      return null;
+    }
   }
 
   Future<void> writeFileString(String path, String data) async {
     final encoded = base64Encode(utf8.encode(data));
     final escaped = jsonEncode(encoded);
-    jsRT.evaluateAsync("""
-      try{
-      g.writeFile('$path',new Uint8Array(Base64.decode($escaped)), {encoding: 'binary'});
-    }
-              catch(e){console.log(e);}
+    final dir = path.substring(0, path.lastIndexOf('/'));
+
+    if (dir.isNotEmpty) {
+      await jsRT.evaluateAsync("""
+        try {
+          e.FS_createPath('/', '${dir.replaceFirst('/', '')}', true, true);
+        } catch(e) {}
       """);
-  }
-Future<void> copyFileToJs(String filePath, String jsPath) async {
-  try {
-    final file = File(filePath);
-    final bytes = await file.readAsBytes();
-    final base64Data = base64Encode(bytes);
-    final escaped = jsonEncode(base64Data); // Ensures it's safe for JS string
+    }
 
     await jsRT.evaluateAsync("""
       try {
-        g.writeFile('$jsPath', new Uint8Array(Base64.decode($escaped)), {encoding: 'binary'});
-      } catch (e) {
-        console.log("Write error for $jsPath: " + e);
-      }
+        g.writeFile('$path', new Uint8Array(Base64.decode($escaped)), {encoding: 'binary'});
+      } catch(e) {}
     """);
-
-    print("✅ Copied $filePath → $jsPath");
-  } catch (e) {
-    print("❌ Failed to copy $filePath → $jsPath: $e");
-  }
-}
-
-/// Recursively copy a Dart directory (and all subdirs) into JS VM
-Future<void> copyDirectoryToJs(String dartDirPath, String jsDirPath) async {
-  final dir = Directory(dartDirPath);
-  if (!await dir.exists()) {
-    print("❌ Dart directory does not exist: $dartDirPath");
-    return;
   }
 
-  await for (final entity in dir.list(recursive: true, followLinks: false)) {
-    final relativePath = path.relative(entity.path, from: dartDirPath);
-    final targetJsPath = path.join(jsDirPath, relativePath).replaceAll(r'\', '/');
-    debugPrint(entity.path);
-    if (entity is File) {
-      await copyFileToJs(entity.path, targetJsPath);
-    } else if (entity is Directory) {
+  Future<void> copyFileToJs(String filePath, String jsPath) async {
+    final file = File(filePath);
+    if (!await file.exists()) throw Exception("Source file does not exist: $filePath");
+
+    final bytes = await file.readAsBytes();
+    if (bytes.isEmpty) throw Exception("File is empty: $filePath");
+
+    final base64Data = base64Encode(bytes);
+    final escaped = jsonEncode(base64Data);
+    final jsDir = jsPath.substring(0, jsPath.lastIndexOf('/'));
+
+    if (jsDir.isNotEmpty) {
       await jsRT.evaluateAsync("""
         try {
-
-        e.FS_createPath('/','$relativePath',true,true);
-        } catch (e) {
-          console.log("mkdir error: " + e);
-        }
+          e.FS_createPath('/', '${jsDir.replaceFirst('/', '')}', true, true);
+        } catch(e) {}
       """);
-    print("✅ Copied $dartDirPath → $targetJsPath");
+    }
+
+    final result = await jsRT.evaluateAsync("""
+      (function() {
+        try {
+          const decodedData = Base64.decode($escaped);
+          g.writeFile('$jsPath', new Uint8Array(decodedData), {encoding: 'binary'});
+          const stats = g.stat('$jsPath');
+          return 'SUCCESS: File written, size: ' + stats.size;
+        } catch (e) {
+          return 'ERROR: ' + e.message;
+        }
+      })();
+    """);
+
+    if (result.stringResult.startsWith('ERROR:')) {
+      throw Exception("JavaScript runtime error: ${result.stringResult}");
     }
   }
 
-  print("✅ Finished copying directory: $dartDirPath → $jsDirPath");
-}
+  Future<void> copyDirectoryToJs(String dartDirPath, String jsDirPath) async {
+    final dir = Directory(dartDirPath);
+    if (!await dir.exists()) return;
 
+    await jsRT.evaluateAsync("""
+      try {
+        e.FS_createPath('/', '${jsDirPath.replaceFirst('/', '')}', true, true);
+      } catch(e) {}
+    """);
 
+    await for (final entity in dir.list(recursive: true, followLinks: false)) {
+      final relativePath = path.relative(entity.path, from: dartDirPath);
+      final targetJsPath = path.join(jsDirPath, relativePath).replaceAll(r'\', '/');
 
-  Future<void> deleteFile(String path) async {
-    jsRT.evaluateAsync("""
-      g.unlink('$path')
-      """);
+      if (entity is File) {
+        await copyFileToJs(entity.path, targetJsPath);
+      } else if (entity is Directory) {
+        final dirRelativePath = path.relative(targetJsPath, from: '/');
+        await jsRT.evaluateAsync("""
+          try {
+            e.FS_createPath('/', '$dirRelativePath', true, true);
+          } catch(e) {}
+        """);
+      }
+    }
   }
 
-  Future<void> compile(String inputPath) async {
-    /// inputPath is the entry tex file. e.g. input.tex if it is the only one, or all references goes back to it.
-    /// what you would put in the pdftex command line argument as input file
-    /// do note that:
-    /// 1. you should have already written that file to virtual FS in jsRT
-    /// with writeFileString
-    /// 2. inputPath is the path in emcc virtual FS, not in dart FS/etc.
-    jsRT.evaluateAsync("""
-     sendMessageToPdfTeX({
-     'command': 'run',
-     'arguments': ['-interaction=nonstopmode','-output-format', 'pdf', '$inputPath']
- })
+  Future<void> clearJsWorkDirectory(String workDir) async {
+    final dirExists = eval("""
+      (function() {
+        try {
+          return g.stat('$workDir') !== null;
+        } catch(e) {
+          return false;
+        }
+      })();
+    """);
+
+    if (dirExists.stringResult.trim().toLowerCase() == "true") {
+      await jsRT.evaluateAsync("""
+        (function() {
+          try {
+            function removeRecursive(path) {
+              const entries = g.readdir(path);
+              for (const entry of entries) {
+                if (entry === '.' || entry === '..') continue;
+                const fullPath = path + '/' + entry;
+                try {
+                  const stats = g.stat(fullPath);
+                  if (stats.isDirectory && stats.isDirectory()) {
+                    removeRecursive(fullPath);
+                    g.rmdir(fullPath);
+                  } else {
+                    g.unlink(fullPath);
+                  }
+                } catch(e) {}
+              }
+            }
+            removeRecursive('$workDir');
+            g.rmdir('$workDir');
+          } catch(e) {}
+        })();
       """);
+    }
+  }
+
+  Future<bool> compile(String inputPath) async {
+    try {
+      await jsRT.evaluateAsync("""
+        (function() {
+          try {
+            sendMessageToPdfTeX({
+             'command': 'run',
+             'arguments': ['-interaction=nonstopmode','-output-format', 'pdf', '$inputPath']
+            });
+            return true;
+          } catch (e) {
+            return false;
+          }
+        })();
+      """);
+
+      await Future.delayed(Duration(milliseconds: 3000));
+      return true;
+    } catch (e) {
+      debugPrint('❌ PDFTeX compilation failed: $e');
+      return false;
+    }
   }
 }

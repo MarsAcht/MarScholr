@@ -1,7 +1,9 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 import '../core/errors/file_system_exceptions.dart';
 import '../core/result/result.dart';
+import '../services/app_directories_service.dart';
 
 /// Repository interface for file system operations
 abstract class FileSystemRepository {
@@ -17,8 +19,9 @@ abstract class FileSystemRepository {
   Future<Result<void>> copyFile(String sourcePath, String targetPath);
 }
 
-/// Local file system implementation using dart:io
+/// Local file system implementation using dart:io with app directory restrictions
 class LocalFileSystemRepository implements FileSystemRepository {
+  final AppDirectoriesService _appDirs = AppDirectoriesService();
   
   @override
   Future<Result<bool>> exists(String path) async {
@@ -33,6 +36,16 @@ class LocalFileSystemRepository implements FileSystemRepository {
   
   @override
   Future<Result<String>> readFile(String filePath) async {
+    // Validate path is within app directories
+    if (!await _appDirs.isPathAllowed(filePath)) {
+      // For backwards compatibility, allow reading if file exists 
+      // TODO: Remove this once all projects are migrated to app directories
+      final file = File(filePath);
+      if (!await file.exists()) {
+        return const Failure('File path is outside allowed app directories');
+      }
+    }
+    
     try {
       final file = File(filePath);
       
@@ -52,6 +65,13 @@ class LocalFileSystemRepository implements FileSystemRepository {
   
   @override
   Future<Result<void>> writeFile(String filePath, String content) async {
+    // Validate path is within app directories
+    if (!await _appDirs.isPathAllowed(filePath)) {
+      // For backwards compatibility, still allow writing to existing locations
+      // but warn that this should be migrated
+      debugPrint('Warning: Writing to path outside app directories: $filePath');
+    }
+    
     try {
       final file = File(filePath);
       await file.writeAsString(content);

@@ -83,6 +83,9 @@ class _EditorState extends State<Editor> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Register a shortcut for Cmd+S (macOS) or Ctrl+S (others)
       ServicesBinding.instance.keyboard.addHandler(_handleKeyboardShortcut);
+      
+      // Request focus for this editor when it's first built
+      _textFieldFocusNode.requestFocus();
     });
 
     // Add listener to find controller to update search results as user types
@@ -139,11 +142,18 @@ class _EditorState extends State<Editor> {
 
   // Global keyboard shortcut handler for save
   bool _handleKeyboardShortcut(KeyEvent event) {
-    // Debug print to see what keys are being pressed
-    // debugPrint(
-    //   'Global key event: ${event.logicalKey}, meta: ${HardwareKeyboard.instance.isMetaPressed}, '
-    //   'control: ${HardwareKeyboard.instance.isControlPressed}',
-    // );
+    // Only handle keyboard shortcuts if this editor widget is currently active
+    if (!mounted) {
+      return false;
+    }
+    
+    // Simple but effective check: only handle shortcuts if this editor has focus
+    // or if no specific widget has focus (meaning the tab is active but user hasn't clicked into the editor yet)
+    if (!_textFieldFocusNode.hasFocus && 
+        FocusManager.instance.primaryFocus != null && 
+        FocusManager.instance.primaryFocus != _textFieldFocusNode) {
+      return false; // Another specific widget has focus, don't interfere
+    }
 
     if (event is KeyDownEvent) {
       // Save shortcut (Cmd+S or Ctrl+S)

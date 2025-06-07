@@ -24,10 +24,10 @@ class CompilationResult {
 }
 
 /// Service that handles LaTeX to PDF compilation using WebAssembly PDFTeX
+/// Each instance provides isolated compilation environment for individual projects
 class PdfCompilationService {
-  static final PdfCompilationService _instance = PdfCompilationService._internal();
-  factory PdfCompilationService() => _instance;
-  PdfCompilationService._internal();
+  // Each editor gets its own service instance for project isolation
+  PdfCompilationService();
 
   final AppDirectoriesService _appDirs = AppDirectoriesService();
   final Map<String, CompilationResult> _compilationResults = {};
@@ -84,7 +84,7 @@ class PdfCompilationService {
       // Get previous PDF info for comparison
       final previousPdfInfo = await _getPreviousPdfInfo(expectedPdfPath);
       
-      // Initialize and prepare compilation environment
+      // Initialize and prepare compilation environment with isolated JS runtime
       final texEngine = WasmPDFTeX();
       await texEngine.init();
       await _prepareFreshEnvironment(texEngine, projectPath, mainTexName, mainTexContent);

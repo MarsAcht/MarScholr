@@ -27,7 +27,7 @@ class UserSettings {
   UserSettings({
     this.siliconflowApiKey,
     this.siliconflowModel = defaultModel,
-    this.maxTokens = 512,
+    this.maxTokens = 4096,
     this.temperature = 0.7,
     this.topP = 0.7,
     this.topK = 50,

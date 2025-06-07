@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:provider/provider.dart';
 import 'package:path/path.dart' as path;
 import '../app_state.dart' as app_models;
+import 'editor_state_adapter.dart';
 import 'pdf_viewer.dart';
 import 'md_viewer.dart';
 import 'package:re_editor/re_editor.dart';
@@ -50,6 +51,28 @@ class _EditorState extends State<Editor> {
   bool _caseSensitiveSearch = false;
   bool _wholeWordSearch = false;
 
+  /// Get the appropriate state (EditorStateAdapter for isolated projects, AppState for global)
+  dynamic _getState(BuildContext context) {
+    try {
+      // Try to get EditorStateAdapter first (for isolated project editors)
+      return Provider.of<EditorStateAdapter>(context, listen: false);
+    } catch (e) {
+      // Fall back to global AppState
+      return Provider.of<app_models.AppState>(context, listen: false);
+    }
+  }
+
+  /// Get the appropriate state for listening to changes
+  dynamic _getListenableState(BuildContext context) {
+    try {
+      // Try to get EditorStateAdapter first (for isolated project editors)
+      return Provider.of<EditorStateAdapter>(context);
+    } catch (e) {
+      // Fall back to global AppState
+      return Provider.of<app_models.AppState>(context);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -60,6 +83,9 @@ class _EditorState extends State<Editor> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Register a shortcut for Cmd+S (macOS) or Ctrl+S (others)
       ServicesBinding.instance.keyboard.addHandler(_handleKeyboardShortcut);
+      
+      // Request focus for this editor when it's first built
+      _textFieldFocusNode.requestFocus();
     });
 
     // Add listener to find controller to update search results as user types
@@ -71,7 +97,7 @@ class _EditorState extends State<Editor> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final appState = Provider.of<app_models.AppState>(context);
+    final appState = _getListenableState(context);
 
     // Make sure we have valid content before updating the controller
     if (_textController.text != appState.editor.content) {
@@ -116,11 +142,18 @@ class _EditorState extends State<Editor> {
 
   // Global keyboard shortcut handler for save
   bool _handleKeyboardShortcut(KeyEvent event) {
-    // Debug print to see what keys are being pressed
-    // debugPrint(
-    //   'Global key event: ${event.logicalKey}, meta: ${HardwareKeyboard.instance.isMetaPressed}, '
-    //   'control: ${HardwareKeyboard.instance.isControlPressed}',
-    // );
+    // Only handle keyboard shortcuts if this editor widget is currently active
+    if (!mounted) {
+      return false;
+    }
+    
+    // Simple but effective check: only handle shortcuts if this editor has focus
+    // or if no specific widget has focus (meaning the tab is active but user hasn't clicked into the editor yet)
+    if (!_textFieldFocusNode.hasFocus && 
+        FocusManager.instance.primaryFocus != null && 
+        FocusManager.instance.primaryFocus != _textFieldFocusNode) {
+      return false; // Another specific widget has focus, don't interfere
+    }
 
     if (event is KeyDownEvent) {
       // Save shortcut (Cmd+S or Ctrl+S)
@@ -179,7 +212,7 @@ class _EditorState extends State<Editor> {
   // SAVE FILE FUNCTION
   Future<void> _saveFile() async {
     debugPrint('Save file function called');
-    final appState = Provider.of<app_models.AppState>(context, listen: false);
+    final appState = _getState(context);
     // Check if we have a current document to save
     if (appState.currentDocument != null) {
       final fileName =
@@ -394,7 +427,7 @@ class _EditorState extends State<Editor> {
   }
 
   // Build the appropriate preview content based on file type
-  Widget _buildPreviewContent(app_models.AppState appState) {
+  Widget _buildPreviewContent(dynamic appState) {
     if (appState.currentTexFile == null) {
       return Center(
         child: Text(
@@ -455,7 +488,7 @@ class _EditorState extends State<Editor> {
 
   @override
   Widget build(BuildContext context) {
-    final appState = Provider.of<app_models.AppState>(context);
+    final appState = _getListenableState(context);
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Column(
@@ -566,6 +599,8 @@ class _EditorState extends State<Editor> {
                                   // Use the default chunk analyzer for auto-folding of braces
                                   chunkAnalyzer: DefaultCodeChunkAnalyzer(),
                                   onChanged: (value) {
+                                    // Get the app state before async operation
+                                    final currentAppState = _getState(context);
                                     // Use Future.microtask to avoid updating during build phase
                                     Future.microtask(() {
                                       final currentContent =
@@ -576,14 +611,14 @@ class _EditorState extends State<Editor> {
                                           currentContent != _lastSavedContent;
 
                                       // Update the editor state when text changes
-                                      final newEditorState = appState.editor
+                                      final newEditorState = currentAppState.editor
                                           .copyWith(
                                             content: currentContent,
                                             timestamp:
                                                 DateTime.now()
                                                     .millisecondsSinceEpoch,
                                           );
-                                      appState.updateEditor(newEditorState);
+                                      currentAppState.updateEditor(newEditorState);
 
                                       // Only set _contentChanged to true if the content actually differs from last saved
                                       if (contentActuallyChanged &&

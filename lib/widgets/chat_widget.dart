@@ -21,9 +21,9 @@ class ChatMessage {
   }) : timestamp = timestamp ?? DateTime.now(),
        id =
            id ??
-           DateTime.now().millisecondsSinceEpoch.toString() +
+           DateTime.now().microsecondsSinceEpoch.toString() +
                '_' +
-               (text.hashCode).toString();
+               DateTime.now().hashCode.toString();
 }
 
 /// A widget for displaying and interacting with a chat interface
@@ -54,9 +54,14 @@ class ChatWidgetState extends State<ChatWidget> {
   final ScrollController _scrollController = ScrollController();
   late List<ChatMessage> _messages = [];
   bool _isTyping = false;
+  bool _isStreaming = false;
 
   // Last save timestamp to avoid too frequent saves
   DateTime? _lastSave;
+
+  // Stream subscription for cancelling ongoing requests
+  Stream<String>? _currentStream;
+  bool _shouldCancelStream = false;
 
   // Chat service for API communication
   ChatService? _chatService;
@@ -432,20 +437,60 @@ class ChatWidgetState extends State<ChatWidget> {
   /// Handle streaming response from the API
   Future<void> _handleStreamingResponse(String userMessage) async {
     String accumulatedContent = '';
+    _shouldCancelStream = false;
     
-    await for (final chunk in _chatService!.sendMessageStream(userMessage)) {
-      accumulatedContent += chunk;
-      // Trim leading whitespace and newlines from accumulated content
-      final trimmedContent = accumulatedContent.trimLeft();
-      addOrUpdateAssistantMessage(trimmedContent, isStreaming: true);
+    setState(() {
+      _isStreaming = true;
+    });
+    
+    try {
+      _currentStream = _chatService!.sendMessageStream(userMessage);
+      await for (final chunk in _currentStream!) {
+        if (_shouldCancelStream) {
+          break;
+        }
+        accumulatedContent += chunk;
+        // Trim leading whitespace and newlines from accumulated content
+        final trimmedContent = accumulatedContent.trimLeft();
+        addOrUpdateAssistantMessage(trimmedContent, isStreaming: true);
+      }
+    } catch (e) {
+      if (!_shouldCancelStream) {
+        setState(() {
+          _errorMessage = 'Streaming error: ${e.toString()}';
+        });
+      }
+    } finally {
+      setState(() {
+        _isStreaming = false;
+      });
+      _currentStream = null;
+      
+      // Save chat history after streaming is complete (only if not cancelled)
+      if (!_shouldCancelStream) {
+        _saveChatHistory();
+      }
     }
-    
-    // Save chat history after streaming is complete
-    _saveChatHistory();
   }
 
-  /// Handle sending a message
+  /// Cancel the current streaming response
+  void _cancelStreaming() {
+    _shouldCancelStream = true;
+    setState(() {
+      _isStreaming = false;
+      _isTyping = false;
+    });
+    _currentStream = null;
+  }
+
+  /// Handle sending a message or stopping current stream
   void _handleSendMessage() async {
+    // If currently streaming, cancel it
+    if (_isStreaming) {
+      _cancelStreaming();
+      return;
+    }
+    
     final userMessage = _messageController.text.trim();
     if (userMessage.isEmpty) return;
 
@@ -617,8 +662,11 @@ class ChatWidgetState extends State<ChatWidget> {
                 Expanded(
                   child: TextField(
                     controller: _messageController,
+                    enabled: !_isStreaming,
                     decoration: InputDecoration(
-                      hintText: 'Message ${_getCurrentModelDisplayName()}...',
+                      hintText: _isStreaming 
+                          ? 'Receiving response...' 
+                          : 'Message ${_getCurrentModelDisplayName()}...',
                       hintStyle: TextStyle(
                         color: Theme.of(
                           context,
@@ -664,18 +712,20 @@ class ChatWidgetState extends State<ChatWidget> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                // Send button
+                // Send/Stop button
                 Container(
                   height: 48,
                   width: 48,
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: _isStreaming 
+                        ? Theme.of(context).colorScheme.error
+                        : Theme.of(context).colorScheme.primary,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.3),
+                        color: (_isStreaming 
+                            ? Theme.of(context).colorScheme.error
+                            : Theme.of(context).colorScheme.primary).withValues(alpha: 0.3),
                         blurRadius: 8,
                         offset: Offset(0, 2),
                       ),
@@ -683,11 +733,13 @@ class ChatWidgetState extends State<ChatWidget> {
                   ),
                   child: IconButton(
                     icon: Icon(
-                      Icons.send_rounded,
-                      color: Theme.of(context).colorScheme.onPrimary,
+                      _isStreaming ? Icons.stop_rounded : Icons.send_rounded,
+                      color: _isStreaming 
+                          ? Theme.of(context).colorScheme.onError
+                          : Theme.of(context).colorScheme.onPrimary,
                     ),
                     onPressed: _handleSendMessage,
-                    tooltip: 'Send message',
+                    tooltip: _isStreaming ? 'Stop response' : 'Send message',
                     padding: EdgeInsets.zero,
                     constraints: BoxConstraints(),
                     iconSize: 22,

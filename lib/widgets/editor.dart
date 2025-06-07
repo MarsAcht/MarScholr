@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:provider/provider.dart';
 import 'package:path/path.dart' as path;
 import '../app_state.dart' as app_models;
+import 'editor_state_adapter.dart';
 import 'pdf_viewer.dart';
 import 'md_viewer.dart';
 import 'package:re_editor/re_editor.dart';
@@ -50,6 +51,28 @@ class _EditorState extends State<Editor> {
   bool _caseSensitiveSearch = false;
   bool _wholeWordSearch = false;
 
+  /// Get the appropriate state (EditorStateAdapter for isolated projects, AppState for global)
+  dynamic _getState(BuildContext context) {
+    try {
+      // Try to get EditorStateAdapter first (for isolated project editors)
+      return Provider.of<EditorStateAdapter>(context, listen: false);
+    } catch (e) {
+      // Fall back to global AppState
+      return Provider.of<app_models.AppState>(context, listen: false);
+    }
+  }
+
+  /// Get the appropriate state for listening to changes
+  dynamic _getListenableState(BuildContext context) {
+    try {
+      // Try to get EditorStateAdapter first (for isolated project editors)
+      return Provider.of<EditorStateAdapter>(context);
+    } catch (e) {
+      // Fall back to global AppState
+      return Provider.of<app_models.AppState>(context);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -71,7 +94,7 @@ class _EditorState extends State<Editor> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final appState = Provider.of<app_models.AppState>(context);
+    final appState = _getListenableState(context);
 
     // Make sure we have valid content before updating the controller
     if (_textController.text != appState.editor.content) {
@@ -179,7 +202,7 @@ class _EditorState extends State<Editor> {
   // SAVE FILE FUNCTION
   Future<void> _saveFile() async {
     debugPrint('Save file function called');
-    final appState = Provider.of<app_models.AppState>(context, listen: false);
+    final appState = _getState(context);
     // Check if we have a current document to save
     if (appState.currentDocument != null) {
       final fileName =
@@ -394,7 +417,7 @@ class _EditorState extends State<Editor> {
   }
 
   // Build the appropriate preview content based on file type
-  Widget _buildPreviewContent(app_models.AppState appState) {
+  Widget _buildPreviewContent(dynamic appState) {
     if (appState.currentTexFile == null) {
       return Center(
         child: Text(
@@ -455,7 +478,7 @@ class _EditorState extends State<Editor> {
 
   @override
   Widget build(BuildContext context) {
-    final appState = Provider.of<app_models.AppState>(context);
+    final appState = _getListenableState(context);
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Column(
@@ -566,6 +589,8 @@ class _EditorState extends State<Editor> {
                                   // Use the default chunk analyzer for auto-folding of braces
                                   chunkAnalyzer: DefaultCodeChunkAnalyzer(),
                                   onChanged: (value) {
+                                    // Get the app state before async operation
+                                    final currentAppState = _getState(context);
                                     // Use Future.microtask to avoid updating during build phase
                                     Future.microtask(() {
                                       final currentContent =
@@ -576,14 +601,14 @@ class _EditorState extends State<Editor> {
                                           currentContent != _lastSavedContent;
 
                                       // Update the editor state when text changes
-                                      final newEditorState = appState.editor
+                                      final newEditorState = currentAppState.editor
                                           .copyWith(
                                             content: currentContent,
                                             timestamp:
                                                 DateTime.now()
                                                     .millisecondsSinceEpoch,
                                           );
-                                      appState.updateEditor(newEditorState);
+                                      currentAppState.updateEditor(newEditorState);
 
                                       // Only set _contentChanged to true if the content actually differs from last saved
                                       if (contentActuallyChanged &&

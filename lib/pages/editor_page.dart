@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../app_state.dart';
 import '../models/project.dart';
 import '../models/document.dart';
+import '../models/project_editor_state.dart';
 import '../widgets/editor.dart';
+import '../widgets/editor_state_adapter.dart';
 import '../widgets/file_selector.dart';
 
 class EditorPage extends StatefulWidget {
@@ -16,41 +17,45 @@ class EditorPage extends StatefulWidget {
 }
 
 class _EditorPageState extends State<EditorPage> {
-  Document? _selectedDocument;
-  String? _selectedFileName;
+  late ProjectEditorState _editorState;
+  late EditorStateAdapter _stateAdapter;
   // Default width for the file selector
   double _fileSelectorWidth = 250;
 
   @override
   void initState() {
     super.initState();
-    // Set the current project without selecting a document
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final appState = Provider.of<AppState>(context, listen: false);
-      appState.setCurrentProject(widget.project);
-    });
+    // Create isolated state for this editor instance
+    _editorState = ProjectEditorState(
+      project: widget.project,
+      projectId: widget.project.id,
+    );
+    // Create adapter to make ProjectEditorState compatible with Editor widget
+    _stateAdapter = EditorStateAdapter(_editorState);
+    debugPrint('EditorPage: Created isolated state for project ${widget.project.id}');
+  }
+
+  @override
+  void dispose() {
+    _stateAdapter.dispose();
+    _editorState.dispose();
+    super.dispose();
   }
 
   Future<void> _selectDocument(Document document, String fileName) async {
     debugPrint('Editor: Selecting document: ${document.id}, fileName: $fileName');
-    final appState = Provider.of<AppState>(context, listen: false);
-    await appState.setCurrentDocumentById(document.id, texFile: fileName);
-
-    setState(() {
-      _selectedDocument = document;
-      _selectedFileName = fileName;
-    });
-    debugPrint('Editor: Document selection completed');
+    await _editorState.setCurrentDocument(document, fileName);
+    debugPrint('Editor: Document selection completed for project ${widget.project.id}');
   }
 
   @override
   Widget build(BuildContext context) {
-    final appState = Provider.of<AppState>(context);
-
-    return Scaffold(
-      body: Row(
+    return ChangeNotifierProvider<EditorStateAdapter>.value(
+      value: _stateAdapter,
+      child: Scaffold(
+        body: Row(
           children: [
-            // 左侧文件选择器
+            // Left side file selector
             SizedBox(
               width: _fileSelectorWidth,
               child: FileSelector(
@@ -90,10 +95,11 @@ class _EditorPageState extends State<EditorPage> {
               ),
             ),
 
-            // 右侧编辑器和预览
+            // Right side editor and preview
             Expanded(child: const Editor()),
           ],
         ),
+      ),
     );
   }
 }

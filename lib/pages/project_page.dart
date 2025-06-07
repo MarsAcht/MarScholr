@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import '../app_state.dart';
 import '../models/project.dart';
 import '../widgets/path_selector.dart';
-import 'editor_page.dart';
+import 'tab_container.dart';
 
 class ProjectPage extends StatefulWidget {
   const ProjectPage({super.key});
@@ -38,13 +38,17 @@ class _ProjectPageState extends State<ProjectPage> {
 
   Widget _buildHeader(AppState appState) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
         border: Border(
           bottom: BorderSide(
             color: Theme.of(context).dividerColor,
-            width: 0.5,
+            width: 0.3,
+          ),
+          top: BorderSide(
+            color: Theme.of(context).dividerColor,
+            width: 0.3,
           ),
         ),
       ),
@@ -58,7 +62,7 @@ class _ProjectPageState extends State<ProjectPage> {
           Expanded(
             child: Text(
               'Projects',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -355,9 +359,9 @@ class _ProjectPageState extends State<ProjectPage> {
     await appState.setCurrentProject(project);
 
     if (context.mounted) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (context) => EditorPage(project: project)),
-      );
+      // Use TabContainer to open project in a new tab instead of Navigator.push
+      final scaffoldState = TabContainer.of(context);
+      scaffoldState?.openProjectTab(project);
     }
   }
 

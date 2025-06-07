@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'app_state.dart';
 
-import 'main_scaffold.dart';
+import 'pages/tab_container.dart';
 import 'package:flutter/services.dart';
 
 // Ensure plugins are initialized before app starts
@@ -96,7 +96,7 @@ class MyApp extends StatelessWidget {
         builder: (context, child) {
           return MinimumSizeApp(minWidth: 1000, child: child!);
         },
-        home: const MainScaffold(),
+        home: const TabContainer(),
         routes: {},
       ),
     );

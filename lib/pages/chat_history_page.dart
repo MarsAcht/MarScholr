@@ -1,211 +1,16 @@
 import 'package:flutter/material.dart';
-import 'pages/project_page.dart';
-import 'pages/setting_page.dart';
-import 'pages/chat_page.dart';
-import 'widgets/vscode_tab_bar.dart';
-import 'services/chat_history_service.dart';
+import '../services/chat_history_service.dart';
+import 'tab_container.dart';
 
-// Tab types
-enum TabType { projects, chatMenu, settings, chat }
-
-class AppTab {
-  final String id;
-  final String title;
-  final IconData icon;
-  final TabType type;
-  final bool removable;
-  final Widget content;
-  final String? chatId;
-
-  AppTab({
-    required this.id,
-    required this.title,
-    required this.icon,
-    required this.type,
-    required this.removable,
-    required this.content,
-    this.chatId,
-  });
-}
-
-class MainScaffold extends StatefulWidget {
-  const MainScaffold({super.key});
-
-  static MainScaffoldState? of(BuildContext context) {
-    return context.findAncestorStateOfType<MainScaffoldState>();
-  }
+/// Chat History Page - shows list of chat histories
+class ChatHistoryPage extends StatefulWidget {
+  const ChatHistoryPage({super.key});
 
   @override
-  State<MainScaffold> createState() => MainScaffoldState();
+  State<ChatHistoryPage> createState() => _ChatHistoryPageState();
 }
 
-class MainScaffoldState extends State<MainScaffold> {
-  List<AppTab> _tabs = [];
-  int _activeTabIndex = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _initializeTabs();
-  }
-
-  void _initializeTabs() {
-    _tabs = [
-      AppTab(
-        id: 'projects',
-        title: 'Projects',
-        icon: Icons.folder,
-        type: TabType.projects,
-        removable: false,
-        content: const ProjectPage(key: ValueKey('projects-page')),
-      ),
-      AppTab(
-        id: 'chat-menu',
-        title: 'Chat',
-        icon: Icons.chat,
-        type: TabType.chatMenu,
-        removable: false,
-        content: const ChatMenuPage(key: ValueKey('chat-menu-page')),
-      ),
-      AppTab(
-        id: 'settings',
-        title: 'Settings',
-        icon: Icons.settings,
-        type: TabType.settings,
-        removable: false,
-        content: const SettingPage(key: ValueKey('settings-page')),
-      ),
-    ];
-  }
-
-  // Open a new chat tab
-  void openChatTab(String chatId, String chatTitle) {
-    // Check if chat tab already exists
-    final existingIndex = _tabs.indexWhere((tab) => tab.chatId == chatId);
-    if (existingIndex != -1) {
-      setState(() {
-        _activeTabIndex = existingIndex;
-      });
-      return;
-    }
-
-    // Create new chat tab with unique key to maintain state
-    final newTab = AppTab(
-      id: 'chat-$chatId',
-      title: chatTitle.length > 20 ? '${chatTitle.substring(0, 20)}...' : chatTitle,
-      icon: Icons.chat_bubble,
-      type: TabType.chat,
-      removable: true,
-      content: ChatPage(
-        key: ValueKey('chat-$chatId'), // Unique key to maintain state
-        chatId: chatId, 
-        chatTitle: chatTitle,
-      ),
-      chatId: chatId,
-    );
-
-    setState(() {
-      _tabs.add(newTab);
-      _activeTabIndex = _tabs.length - 1;
-    });
-  }
-
-  // Close a tab
-  void closeTab(int index) {
-    if (index < 0 || index >= _tabs.length || !_tabs[index].removable) {
-      return;
-    }
-
-    setState(() {
-      _tabs.removeAt(index);
-      if (_activeTabIndex >= _tabs.length) {
-        _activeTabIndex = _tabs.length - 1;
-      } else if (_activeTabIndex >= index && _activeTabIndex > 0) {
-        _activeTabIndex--;
-      }
-    });
-  }
-
-  // Navigate to specific tab
-  void navigateTo(int index) {
-    if (index >= 0 && index < _tabs.length) {
-      setState(() {
-        _activeTabIndex = index;
-      });
-    }
-  }
-
-  // Update chat title
-  void updateChatTitle(String chatId, String newTitle) {
-    final index = _tabs.indexWhere((tab) => tab.chatId == chatId);
-    if (index != -1) {
-      setState(() {
-        final shortTitle = newTitle.length > 20 ? '${newTitle.substring(0, 20)}...' : newTitle;
-        _tabs[index] = AppTab(
-          id: _tabs[index].id,
-          title: shortTitle,
-          icon: _tabs[index].icon,
-          type: _tabs[index].type,
-          removable: _tabs[index].removable,
-          content: ChatPage(
-            key: ValueKey('chat-$chatId'), // Preserve state with same key
-            chatId: chatId, 
-            chatTitle: newTitle,
-          ),
-          chatId: chatId,
-        );
-      });
-    }
-  }
-
-  // Close chat tab by chatId
-  void closeChatTab(String chatId) {
-    final index = _tabs.indexWhere((tab) => tab.chatId == chatId);
-    if (index != -1) {
-      closeTab(index);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Column(
-        children: [
-          // VSCode-like tab bar
-          VSCodeTabBar(
-            tabs: _tabs,
-            activeIndex: _activeTabIndex,
-            onTabSelected: (index) {
-              setState(() {
-                _activeTabIndex = index;
-              });
-            },
-            onTabClosed: closeTab,
-          ),
-          // Content area
-          Expanded(
-            child: IndexedStack(
-              index: _activeTabIndex < _tabs.length ? _activeTabIndex : 0,
-              children: _tabs.isNotEmpty 
-                  ? _tabs.map((tab) => tab.content).toList()
-                  : [const Center(child: Text('No tabs available'))],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// Chat Menu Page - shows list of chat histories
-class ChatMenuPage extends StatefulWidget {
-  const ChatMenuPage({super.key});
-
-  @override
-  State<ChatMenuPage> createState() => _ChatMenuPageState();
-}
-
-class _ChatMenuPageState extends State<ChatMenuPage> {
+class _ChatHistoryPageState extends State<ChatHistoryPage> {
   final ValueNotifier<int> _refreshTrigger = ValueNotifier<int>(0);
 
   @override
@@ -225,13 +30,17 @@ class _ChatMenuPageState extends State<ChatMenuPage> {
         children: [
           // Header
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               border: Border(
                 bottom: BorderSide(
                   color: Theme.of(context).dividerColor,
-                  width: 0.5,
+                  width: 0.3,
+                ),
+                top: BorderSide(
+                  color: Theme.of(context).dividerColor,
+                  width: 0.3,
                 ),
               ),
             ),
@@ -245,7 +54,7 @@ class _ChatMenuPageState extends State<ChatMenuPage> {
                 Expanded(
                   child: Text(
                     'Chat Histories',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -317,6 +126,7 @@ class _ChatMenuPageState extends State<ChatMenuPage> {
         }
 
         return ListView.builder(
+          padding: const EdgeInsets.all(4),
           itemCount: chatHistories.length,
           itemBuilder: (context, index) {
             final chat = chatHistories[index];
@@ -491,7 +301,7 @@ class _ChatMenuPageState extends State<ChatMenuPage> {
         
         // Update the tab title if this chat is open
         if (mounted) {
-          final scaffoldState = MainScaffold.of(context);
+          final scaffoldState = TabContainer.of(context);
           scaffoldState?.updateChatTitle(chatId, newTitle);
         }
       }
@@ -512,7 +322,7 @@ class _ChatMenuPageState extends State<ChatMenuPage> {
       
       // Close the tab if this chat is open
       if (mounted) {
-        final scaffoldState = MainScaffold.of(context);
+        final scaffoldState = TabContainer.of(context);
         scaffoldState?.closeChatTab(chatId);
       }
     } catch (e) {
@@ -526,7 +336,7 @@ class _ChatMenuPageState extends State<ChatMenuPage> {
   }
 
   void _openChat(String chatId, String chatTitle) {
-    final scaffoldState = MainScaffold.of(context);
+    final scaffoldState = TabContainer.of(context);
     scaffoldState?.openChatTab(chatId, chatTitle);
   }
 

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../main_scaffold.dart';
+import '../pages/tab_container.dart';
 
 class VSCodeTabBar extends StatelessWidget {
   final List<AppTab> tabs;
@@ -30,33 +30,45 @@ class VSCodeTabBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // App title
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              'LaTeX Editor',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.9),
-              ),
-            ),
-          ),
-          // Divider
-          Container(
-            width: 1,
-            height: 20,
-            color: Theme.of(context).dividerColor,
-            margin: const EdgeInsets.symmetric(horizontal: 8),
-          ),
-          // Left tabs (Projects, Chat Menu)
+          // Left side: permanent tabs and removable tabs with divider
           Expanded(
             child: Row(
               children: [
+                // Permanent tabs (home, projects, chatMenu)
                 for (int i = 0; i < tabs.length; i++) ...[
-                  if (tabs[i].type != TabType.settings) ...[
+                  if (tabs[i].type == TabType.home || 
+                      tabs[i].type == TabType.projects || 
+                      tabs[i].type == TabType.chatMenu) ...[
                     _buildTab(context, tabs[i], i),
-                    if (i < tabs.length - 1 && (i + 1 < tabs.length && tabs[i + 1].type != TabType.settings))
+                    // Add thin dividers between permanent tabs
+                    if (i < tabs.length - 1 && 
+                        (tabs[i + 1].type == TabType.projects || 
+                         tabs[i + 1].type == TabType.chatMenu))
+                      Container(
+                        width: 0.5,
+                        height: 35,
+                        color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
+                      ),
+                  ],
+                ],
+                
+                // Divider between permanent and removable tabs
+                if (tabs.any((tab) => tab.type == TabType.chat || tab.type == TabType.project))
+                  Container(
+                    width: 1,
+                    height: 20,
+                    color: Theme.of(context).dividerColor,
+                    margin: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                
+                // Removable tabs (chat, project)
+                for (int i = 0; i < tabs.length; i++) ...[
+                  if (tabs[i].type == TabType.chat || tabs[i].type == TabType.project) ...[
+                    _buildTab(context, tabs[i], i),
+                    // Add thin dividers between removable tabs
+                    if (i < tabs.length - 1 && 
+                        (tabs[i + 1].type == TabType.chat || 
+                         tabs[i + 1].type == TabType.project))
                       Container(
                         width: 0.5,
                         height: 35,
@@ -67,13 +79,15 @@ class VSCodeTabBar extends StatelessWidget {
               ],
             ),
           ),
-          // Right side divider
+          
+          // Right side divider before settings
           Container(
             width: 1,
             height: 20,
             color: Theme.of(context).dividerColor,
             margin: const EdgeInsets.symmetric(horizontal: 8),
           ),
+          
           // Settings tab (always on the right)
           for (int i = 0; i < tabs.length; i++) ...[
             if (tabs[i].type == TabType.settings)
@@ -90,7 +104,7 @@ class VSCodeTabBar extends StatelessWidget {
     return InkWell(
       onTap: () => onTabSelected(index),
       hoverColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-      borderRadius: BorderRadius.circular(8), // Rounded all corners
+      borderRadius: BorderRadius.circular(12), // Rounded all corners
       child: Container(
         constraints: const BoxConstraints(
           minWidth: 80,
@@ -101,7 +115,7 @@ class VSCodeTabBar extends StatelessWidget {
           color: isActive 
               ? Theme.of(context).colorScheme.surface
               : Colors.transparent,
-          borderRadius: BorderRadius.circular(8), // Rounded all corners
+          borderRadius: BorderRadius.circular(12), // Rounded all corners
           border: isActive
               ? Border.all(
                   color: Theme.of(context).colorScheme.primary,

@@ -186,7 +186,7 @@ class ChatWidgetState extends State<ChatWidget> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
+          duration: const Duration(milliseconds: 10),
           curve: Curves.easeOut,
         );
       });
@@ -435,7 +435,9 @@ class ChatWidgetState extends State<ChatWidget> {
     
     await for (final chunk in _chatService!.sendMessageStream(userMessage)) {
       accumulatedContent += chunk;
-      addOrUpdateAssistantMessage(accumulatedContent, isStreaming: true);
+      // Trim leading whitespace and newlines from accumulated content
+      final trimmedContent = accumulatedContent.trimLeft();
+      addOrUpdateAssistantMessage(trimmedContent, isStreaming: true);
     }
     
     // Save chat history after streaming is complete

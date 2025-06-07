@@ -27,7 +27,7 @@ class UserSettings {
   UserSettings({
     this.siliconflowApiKey,
     this.siliconflowModel = defaultModel,
-    this.maxTokens = 512,
+    this.maxTokens = 4096,
     this.temperature = 0.7,
     this.topP = 0.7,
     this.topK = 50,
@@ -42,7 +42,7 @@ class UserSettings {
     return UserSettings(
       siliconflowApiKey: json['siliconflowApiKey'],
       siliconflowModel: json['siliconflowModel'] ?? defaultModel,
-      maxTokens: json['maxTokens'] ?? 512,
+      maxTokens: json['maxTokens'] ?? 4096,
       temperature: (json['temperature'] ?? 0.7).toDouble(),
       topP: (json['topP'] ?? 0.7).toDouble(),
       topK: json['topK'] ?? 50,

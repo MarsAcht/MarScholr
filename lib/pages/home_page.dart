@@ -42,7 +42,7 @@ class HomePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'Welcome to LaTeX Editor',
+                  'Welcome to MarScholr',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: Theme.of(context).colorScheme.onSurface,
@@ -50,7 +50,7 @@ class HomePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Create, edit, and manage your LaTeX documents with ease',
+                  'Manage your research documents with ease',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                   ),

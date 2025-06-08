@@ -159,10 +159,17 @@ class LocalFileSystemRepository implements FileSystemRepository {
   @override
   Future<Result<void>> moveFile(String sourcePath, String targetPath) async {
     try {
-      final sourceFile = File(sourcePath);
+      // Check if source exists and determine if it's a file or directory
+      final sourceType = await FileSystemEntity.type(sourcePath);
       
-      if (!await sourceFile.exists()) {
+      if (sourceType == FileSystemEntityType.notFound) {
         return Failure('Source file not found', exception: PathNotFoundException(sourcePath));
+      }
+      
+      // Check if target already exists
+      final targetType = await FileSystemEntity.type(targetPath);
+      if (targetType != FileSystemEntityType.notFound) {
+        return Failure('Target file already exists');
       }
       
       // Ensure target directory exists
@@ -172,7 +179,15 @@ class LocalFileSystemRepository implements FileSystemRepository {
         await targetDirectory.create(recursive: true);
       }
       
-      await sourceFile.rename(targetPath);
+      // Handle both files and directories
+      if (sourceType == FileSystemEntityType.directory) {
+        final sourceDirectory = Directory(sourcePath);
+        await sourceDirectory.rename(targetPath);
+      } else {
+        final sourceFile = File(sourcePath);
+        await sourceFile.rename(targetPath);
+      }
+      
       return const Success(null);
     } catch (e) {
       return Failure('Failed to move file: $e', exception: e as Exception?);

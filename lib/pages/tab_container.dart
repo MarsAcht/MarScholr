@@ -214,6 +214,37 @@ class TabContainerState extends State<TabContainer> {
     }
   }
 
+  // Update project title and ID
+  void updateProjectTitle(String oldProjectId, String newProjectId, String newTitle) {
+    final index = _tabs.indexWhere((tab) => tab.projectId == oldProjectId);
+    if (index != -1) {
+      setState(() {
+        final shortTitle = newTitle.length > 20 ? '${newTitle.substring(0, 20)}...' : newTitle;
+        // Create a new project object with updated id and title
+        final updatedProject = Project(
+          id: newProjectId,
+          title: newTitle,
+          createdAt: DateTime.now(), // These will be updated when the project is reloaded
+          lastModified: DateTime.now(),
+          documents: [], // Will be reloaded
+        );
+        
+        _tabs[index] = AppTab(
+          id: 'project-$newProjectId',
+          title: shortTitle,
+          icon: _tabs[index].icon,
+          type: _tabs[index].type,
+          removable: _tabs[index].removable,
+          content: EditorPage(
+            key: ValueKey('project-$newProjectId'), // New key with updated ID
+            project: updatedProject,
+          ),
+          projectId: newProjectId,
+        );
+      });
+    }
+  }
+
   // Close project tab by projectId
   void closeProjectTab(String projectId) {
     final index = _tabs.indexWhere((tab) => tab.projectId == projectId);

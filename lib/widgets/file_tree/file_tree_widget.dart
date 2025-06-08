@@ -3,8 +3,10 @@ import 'package:flutter_fancy_tree_view/flutter_fancy_tree_view.dart';
 import 'package:path/path.dart' as path;
 import '../../models/project.dart';
 import '../../models/document.dart';
-
 import '../../services/file_system_service.dart';
+import '../../utils/dialog_utils.dart';
+import '../../utils/snackbar_utils.dart';
+import '../../utils/file_operations_utils.dart';
 import 'file_tree_node.dart';
 import 'file_tree_builder.dart';
 
@@ -225,22 +227,12 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
           _expandedPaths.add(targetNode.path);
         }
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(response.message ?? 'Moved successfully'),
-            backgroundColor: Theme.of(context).colorScheme.primary,
-          ),
-        );
+        SnackBarUtils.showSuccess(context, response.message ?? 'Moved successfully');
 
         // Refresh the tree while preserving expansion states
         _loadTree(preserveExpansion: true);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(response.message ?? 'Move failed'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        SnackBarUtils.showError(context, response.message ?? 'Move failed');
       }
     }
   }
@@ -349,13 +341,13 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
   ) async {
     switch (action) {
       case 'newFile':
-        // TODO: Implement new file creation in context menu
+        await _showNewFileDialog(node);
         break;
       case 'newFolder':
-        // TODO: Implement new folder creation in context menu
+        await _showNewFolderDialog(node);
         break;
       case 'rename':
-        // TODO: Implement rename in context menu
+        await _showRenameDialog(node);
         break;
       case 'delete':
         await _confirmAndDeleteItem(node);
@@ -363,31 +355,118 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
     }
   }
 
+  Future<void> _showNewFileDialog(FileTreeNode parentNode) async {
+    final result = await DialogUtils.showCreateFileDialog(
+      context: context,
+      title: 'New File',
+      defaultExtension: 'tex',
+    );
+
+    if (result != null && mounted) {
+      final fileName = '${result['name']}.${result['type']}';
+      await _createNewFile(parentNode, fileName);
+    }
+  }
+
+  Future<void> _showNewFolderDialog(FileTreeNode parentNode) async {
+    final result = await DialogUtils.showInputDialog(
+      context: context,
+      title: 'New Folder',
+      labelText: 'Folder Name',
+      hintText: 'images',
+      actionButtonText: 'Create',
+    );
+
+    if (result != null && result.isNotEmpty && mounted) {
+      await _createNewFolder(parentNode, result);
+    }
+  }
+
+  Future<void> _showRenameDialog(FileTreeNode node) async {
+    final result = await DialogUtils.showInputDialog(
+      context: context,
+      title: 'Rename ${node.isDirectory ? 'Folder' : 'File'}',
+      labelText: 'Name',
+      initialValue: node.name,
+      actionButtonText: 'Rename',
+    );
+
+    if (result != null && result.isNotEmpty && result != node.name && mounted) {
+      await _renameItem(node, result);
+    }
+  }
+
+  Future<void> _createNewFile(FileTreeNode parentNode, String fileName) async {
+    final result = await FileOperationsUtils.createFileWithConflictResolution(
+      context: context,
+      parentPath: parentNode.path,
+      fileName: fileName,
+      content: '',
+    );
+
+    if (mounted && result.success) {
+      // Ensure parent folder is expanded to show the new file
+      _expandedPaths.add(parentNode.path);
+      
+      // Refresh the tree while preserving expansion states
+      _loadTree(preserveExpansion: true);
+    }
+  }
+
+  Future<void> _createNewFolder(FileTreeNode parentNode, String folderName) async {
+    final result = await FileOperationsUtils.createFolderWithConflictResolution(
+      context: context,
+      parentPath: parentNode.path,
+      folderName: folderName,
+    );
+
+    if (mounted && result.success) {
+      // Ensure parent folder is expanded to show the new folder
+      _expandedPaths.add(parentNode.path);
+      
+      // Refresh the tree while preserving expansion states
+      _loadTree(preserveExpansion: true);
+    }
+  }
+
+  Future<void> _renameItem(FileTreeNode node, String newName) async {
+    final result = await FileOperationsUtils.renameWithConflictResolution(
+      context: context,
+      oldPath: node.path,
+      newName: newName,
+      isDirectory: node.isDirectory,
+    );
+
+    if (mounted && result.success) {
+      // If a folder was renamed and was expanded, update the expansion state
+      if (node.isDirectory && _expandedPaths.contains(node.path) && result.filePath != null) {
+        _expandedPaths.remove(node.path);
+        _expandedPaths.add(result.filePath!);
+      }
+
+      // Update selection if the renamed item was selected
+      if (_selectedFilePath == node.path && result.filePath != null) {
+        setState(() {
+          _selectedFilePath = result.filePath;
+        });
+      }
+
+      // Refresh the tree while preserving expansion states
+      _loadTree(preserveExpansion: true);
+    }
+  }
+
   Future<void> _confirmAndDeleteItem(FileTreeNode node) async {
     final itemType = node.isDirectory ? 'folder' : 'file';
-    final result = await showDialog<bool>(
+    final content = 'Are you sure you want to delete "${node.name}"?'
+        '${node.isDirectory ? '\n\nThis will delete all contents inside the folder.' : ''}';
+    
+    final result = await DialogUtils.showConfirmationDialog(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Text('Delete $itemType'),
-            content: Text(
-              'Are you sure you want to delete "${node.name}"?'
-              '${node.isDirectory ? '\n\nThis will delete all contents inside the folder.' : ''}',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                ),
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Delete'),
-              ),
-            ],
-          ),
+      title: 'Delete $itemType',
+      content: content,
+      confirmButtonText: 'Delete',
+      isDangerous: true,
     );
 
     if (result == true && mounted) {
@@ -407,14 +486,7 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
 
     if (mounted) {
       if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${node.isDirectory ? 'Folder' : 'File'} "${node.name}" deleted',
-            ),
-            backgroundColor: Theme.of(context).colorScheme.primary,
-          ),
-        );
+        SnackBarUtils.showSuccess(context, '${node.isDirectory ? 'Folder' : 'File'} "${node.name}" deleted');
 
         // Clear selection if the deleted item was selected
         if (_selectedFilePath == node.path) {
@@ -426,14 +498,7 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
         // Refresh the tree while preserving expansion states
         _loadTree(preserveExpansion: true);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Failed to delete ${node.isDirectory ? 'folder' : 'file'} "${node.name}"',
-            ),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        SnackBarUtils.showError(context, 'Failed to delete ${node.isDirectory ? 'folder' : 'file'} "${node.name}"');
       }
     }
   }

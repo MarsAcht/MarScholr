@@ -349,6 +349,21 @@ class AppState extends ChangeNotifier {
     return project;
   }
   
+  // Method to update current project when it's renamed
+  void updateCurrentProjectPath(String oldPath, String newPath, String newTitle) {
+    if (_currentProject != null && _currentProject!.id == oldPath) {
+      _currentProject = Project(
+        id: newPath,
+        title: newTitle,
+        createdAt: _currentProject!.createdAt,
+        lastModified: DateTime.now(),
+        documents: _currentProject!.documents,
+        mainDocument: _currentProject!.mainDocument,
+      );
+      notifyListeners();
+    }
+  }
+
   Future<bool> deleteProject(String projectId) async {
     bool success = false;
     

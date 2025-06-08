@@ -3,7 +3,8 @@ import '../models/project.dart';
 import '../models/document.dart';
 import '../repositories/file_system_repository.dart';
 import '../services/file_operations_service.dart';
-
+import '../utils/dialog_utils.dart';
+import '../utils/file_operations_utils.dart';
 import 'file_tree/file_tree_widget.dart';
 import 'file_tree/file_tree_builder.dart';
 
@@ -51,63 +52,45 @@ class _FileSelectorState extends State<FileSelector> {
   }
 
   Future<void> _showCreateFileDialog() async {
-    final result = await showDialog<Map<String, String>>(
+    final result = await DialogUtils.showCreateFileDialog(
       context: context,
-      builder: (context) => _CreateFileDialog(),
+      title: 'Create New File',
+      defaultExtension: 'tex',
     );
 
     if (result != null && mounted) {
-      final createResult = await _fileService.createDocument(
-        widget.project.id,
-        result['name']!,
-        fileType: result['type']!,
+      final fileName = '${result['name']}.${result['type']}';
+      final operationResult = await FileOperationsUtils.createFileWithConflictResolution(
+        context: context,
+        parentPath: widget.project.id,
+        fileName: fileName,
+        content: '',
       );
 
-      if (createResult.isSuccess) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('File "${result['name']}.${result['type']}" created'),
-            backgroundColor: Theme.of(context).colorScheme.primary,
-          ),
-        );
+      if (operationResult.success) {
         _refreshTree();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(createResult.error!),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
       }
     }
   }
 
   Future<void> _showCreateFolderDialog() async {
-    final result = await showDialog<String>(
+    final result = await DialogUtils.showInputDialog(
       context: context,
-      builder: (context) => _CreateFolderDialog(),
+      title: 'Create New Folder',
+      labelText: 'Folder Name',
+      hintText: 'Enter folder name',
+      actionButtonText: 'Create',
     );
 
     if (result != null && mounted) {
-      final createResult = await _repository.createDirectory(
-        '${widget.project.id}/$result',
+      final operationResult = await FileOperationsUtils.createFolderWithConflictResolution(
+        context: context,
+        parentPath: widget.project.id,
+        folderName: result,
       );
 
-      if (createResult.isSuccess) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Folder "$result" created'),
-            backgroundColor: Theme.of(context).colorScheme.primary,
-          ),
-        );
+      if (operationResult.success) {
         _refreshTree();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(createResult.error!),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
       }
     }
   }
@@ -300,100 +283,6 @@ class _FileSelectorState extends State<FileSelector> {
           refreshTrigger: _refreshTrigger,
         ),
       ),
-    );
-  }
-}
-
-class _CreateFileDialog extends StatefulWidget {
-  @override
-  State<_CreateFileDialog> createState() => _CreateFileDialogState();
-}
-
-class _CreateFileDialogState extends State<_CreateFileDialog> {
-  final _nameController = TextEditingController();
-  final _typeController = TextEditingController(text: 'tex');
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Create New File'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _nameController,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'File Name',
-              hintText: 'Enter file name (without extension)',
-            ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _typeController,
-            decoration: const InputDecoration(
-              labelText: 'File Type',
-              hintText: 'tex, md, txt, etc.',
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () {
-            if (_nameController.text.isNotEmpty &&
-                _typeController.text.isNotEmpty) {
-              Navigator.of(context).pop({
-                'name': _nameController.text,
-                'type': _typeController.text,
-              });
-            }
-          },
-          child: const Text('Create'),
-        ),
-      ],
-    );
-  }
-}
-
-class _CreateFolderDialog extends StatefulWidget {
-  @override
-  State<_CreateFolderDialog> createState() => _CreateFolderDialogState();
-}
-
-class _CreateFolderDialogState extends State<_CreateFolderDialog> {
-  final _nameController = TextEditingController();
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Create New Folder'),
-      content: TextField(
-        controller: _nameController,
-        autofocus: true,
-        decoration: const InputDecoration(
-          labelText: 'Folder Name',
-          hintText: 'Enter folder name',
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () {
-            if (_nameController.text.isNotEmpty) {
-              Navigator.of(context).pop(_nameController.text);
-            }
-          },
-          child: const Text('Create'),
-        ),
-      ],
     );
   }
 }

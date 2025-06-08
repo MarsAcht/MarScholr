@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../app_state.dart';
 import '../models/project.dart';
 import '../widgets/path_selector.dart';
+import '../utils/dialog_utils.dart';
+import '../utils/snackbar_utils.dart';
 import 'tab_container.dart';
 
 class ProjectPage extends StatefulWidget {
@@ -303,13 +305,21 @@ class _ProjectPageState extends State<ProjectPage> {
                   onPressed: () => _showNotImplementedSnackBar('Edit project'),
                 ),
               IconButton(
+                icon: const Icon(Icons.edit),
+                iconSize: 16,
+                onPressed: () => _showRenameProjectDialog(project, appState),
+                tooltip: 'Rename project',
+              ),
+              IconButton(
                 icon: const Icon(Icons.delete),
+                iconSize: 16,
                 onPressed:
-                    () => _showDeleteConfirmationDialog(
+                    () async => await _showDeleteConfirmationDialog(
                       context,
                       project,
                       appState,
                     ),
+                tooltip: 'Delete project',
               ),
             ],
           ),
@@ -498,38 +508,79 @@ class _ProjectPageState extends State<ProjectPage> {
     }
   }
 
-  void _showDeleteConfirmationDialog(
+  Future<void> _showRenameProjectDialog(Project project, AppState appState) async {
+    final result = await DialogUtils.showInputDialog(
+      context: context,
+      title: 'Rename Project',
+      labelText: 'Project Title',
+      initialValue: project.title,
+      actionButtonText: 'Rename',
+    );
+
+    if (result != null && result.isNotEmpty && result != project.title && mounted) {
+      await _renameProject(project, result, appState);
+    }
+  }
+
+  Future<void> _renameProject(Project project, String newTitle, AppState appState) async {
+    if (newTitle.isEmpty || newTitle == project.title) {
+      return;
+    }
+
+    try {
+      if (appState.usingFileSystem) {
+        final response = await appState.fileSystemService.renameFolder(
+          oldPath: project.id,
+          newName: newTitle,
+        );
+
+        if (response.success) {
+          setState(() {});
+          
+          // Update the tab title if this project is open
+          if (mounted && response.newPath != null) {
+            final scaffoldState = TabContainer.of(context);
+            scaffoldState?.updateProjectTitle(project.id, response.newPath!, newTitle);
+            
+            // Update the current project in AppState if it's the same project
+            appState.updateCurrentProjectPath(project.id, response.newPath!, newTitle);
+            
+            SnackBarUtils.showSuccess(context, 'Project renamed to "$newTitle"');
+          }
+        } else {
+          if (mounted) {
+            SnackBarUtils.showError(context, 'Failed to rename project: ${response.message}');
+          }
+        }
+      } else {
+        if (mounted) {
+          SnackBarUtils.showWarning(context, 'Rename not supported for non-file system projects');
+        }
+      }
+    } catch (e) {
+      debugPrint('Error renaming project: $e');
+      if (mounted) {
+        SnackBarUtils.showError(context, 'Failed to rename project: $e');
+      }
+    }
+  }
+
+  Future<void> _showDeleteConfirmationDialog(
     BuildContext context,
     Project project,
     AppState appState,
-  ) {
-    showDialog(
+  ) async {
+    final result = await DialogUtils.showConfirmationDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Delete Project'),
-          content: Text(
-            'Are you sure you want to delete "${project.title}"? '
-            'This will remove all documents associated with this project.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              onPressed: () async {
-                await appState.deleteProject(project.id);
-                Navigator.of(context).pop();
-              },
-              child: Text('Delete'),
-            ),
-          ],
-        );
-      },
+      title: 'Delete Project',
+      content: 'Are you sure you want to delete "${project.title}"? '
+          'This will remove all documents associated with this project.',
+      confirmButtonText: 'Delete',
+      isDangerous: true,
     );
+
+    if (result == true && mounted) {
+      await appState.deleteProject(project.id);
+    }
   }
 }

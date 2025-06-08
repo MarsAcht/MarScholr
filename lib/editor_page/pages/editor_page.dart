@@ -1,0 +1,105 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../project_page/models/project.dart';
+import '../models/document.dart';
+import '../models/project_editor_state.dart';
+import '../widgets/editor.dart';
+import '../widgets/editor_state_adapter.dart';
+import '../widgets/file_selector.dart';
+
+class EditorPage extends StatefulWidget {
+  final Project project;
+
+  const EditorPage({super.key, required this.project});
+
+  @override
+  State<EditorPage> createState() => _EditorPageState();
+}
+
+class _EditorPageState extends State<EditorPage> {
+  late ProjectEditorState _editorState;
+  late EditorStateAdapter _stateAdapter;
+  // Default width for the file selector
+  double _fileSelectorWidth = 250;
+
+  @override
+  void initState() {
+    super.initState();
+    // Create isolated state for this editor instance
+    _editorState = ProjectEditorState(
+      project: widget.project,
+      projectId: widget.project.id,
+    );
+    // Create adapter to make ProjectEditorState compatible with Editor widget
+    _stateAdapter = EditorStateAdapter(_editorState);
+    debugPrint('EditorPage: Created isolated state for project ${widget.project.id}');
+  }
+
+  @override
+  void dispose() {
+    _stateAdapter.dispose();
+    _editorState.dispose();
+    super.dispose();
+  }
+
+  Future<void> _selectDocument(Document document, String fileName) async {
+    debugPrint('Editor: Selecting document: ${document.id}, fileName: $fileName');
+    await _editorState.setCurrentDocument(document, fileName);
+    debugPrint('Editor: Document selection completed for project ${widget.project.id}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<EditorStateAdapter>.value(
+      value: _stateAdapter,
+      child: Scaffold(
+        body: Row(
+          children: [
+            // Left side file selector
+            SizedBox(
+              width: _fileSelectorWidth,
+              child: FileSelector(
+                project: widget.project,
+                onFileSelected: _selectDocument,
+              ),
+            ),
+
+            // Draggable divider
+            GestureDetector(
+              onHorizontalDragUpdate: (details) {
+                setState(() {
+                  // Update file selector width based on drag delta
+                  _fileSelectorWidth += details.delta.dx;
+                  // Constrain width to sensible range (150px - 400px)
+                  _fileSelectorWidth = _fileSelectorWidth.clamp(150.0, 400.0);
+                });
+              },
+              child: MouseRegion(
+                cursor: SystemMouseCursors.resizeLeftRight,
+                child: Container(
+                  width: 8,
+                  color: Theme.of(context).dividerColor,
+                  child: Center(
+                    child: Container(
+                      width: 2,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.8),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            // Right side editor and preview
+            Expanded(child: const Editor()),
+          ],
+        ),
+      ),
+    );
+  }
+}

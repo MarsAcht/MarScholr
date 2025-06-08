@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'services/project_service.dart';
-import 'services/file_system_service.dart';
-import 'models/document.dart';
-import 'models/project.dart';
-import 'models/user_settings.dart';
+import 'project_page/services/project_service.dart';
+import 'project_page/services/file_system_service.dart';
+import 'editor_page/models/document.dart';
+import 'project_page/models/project.dart';
+import 'shared/models/user_settings.dart';
+import 'shared/services/event_bus.dart';
 import 'package:path/path.dart' as path;
 
 class EditorState {
@@ -360,6 +361,15 @@ class AppState extends ChangeNotifier {
         documents: _currentProject!.documents,
         mainDocument: _currentProject!.mainDocument,
       );
+      
+      // Fire project renamed event to notify other components (like TabContainer)
+      EventBus().fireProjectEvent(ProjectRenamedEvent(
+        oldProjectId: oldPath,
+        newProjectId: newPath,
+        newTitle: newTitle,
+      ));
+      debugPrint('🔄 Fired ProjectRenamedEvent: $oldPath -> $newPath ($newTitle)');
+      
       notifyListeners();
     }
   }
@@ -368,8 +378,30 @@ class AppState extends ChangeNotifier {
     bool success = false;
     
     if (_usingFileSystem) {
+      debugPrint('🗑️ Attempting to delete project directory: $projectId');
+      
+      // Verify the directory exists before deletion
+      final exists = await _fileSystemService.exists(projectId);
+      if (!exists) {
+        debugPrint('❌ Project directory does not exist: $projectId');
+        return false;
+      }
+      
       // If using file system, delete the project directory
       success = await _fileSystemService.deleteDirectory(projectId);
+      
+      // Verify deletion was successful
+      if (success) {
+        final stillExists = await _fileSystemService.exists(projectId);
+        if (stillExists) {
+          debugPrint('❌ Project directory still exists after deletion: $projectId');
+          success = false;
+        } else {
+          debugPrint('✅ Project directory successfully deleted: $projectId');
+        }
+      } else {
+        debugPrint('❌ Failed to delete project directory: $projectId');
+      }
     } else {
       // Otherwise use the project service
       success = await _projectService.deleteProject(projectId);
@@ -380,6 +412,13 @@ class AppState extends ChangeNotifier {
       _currentProject = null;
       _currentDocument = null;
       _currentTexFile = null;
+      debugPrint('🔄 Cleared current project state after deletion');
+    }
+    
+    // Fire project deletion event to notify other components (like TabContainer)
+    if (success) {
+      EventBus().fireProjectEvent(ProjectDeletedEvent(projectId: projectId));
+      debugPrint('🔄 Fired ProjectDeletedEvent for projectId: $projectId');
     }
     
     // Always notify listeners to update UI in all places that depend on project list

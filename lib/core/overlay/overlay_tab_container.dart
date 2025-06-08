@@ -4,10 +4,10 @@ import 'overlay_manager.dart';
 import 'overlay_page.dart';
 import 'implementations/permanent_overlays.dart';
 import 'implementations/dynamic_overlays.dart';
-import '../../models/project.dart';
-import '../../models/chat_history.dart';
-import '../../widgets/vscode_tab_bar.dart';
-import '../../pages/tab_container.dart'; // Import existing AppTab and TabType
+import '../../project_page/models/project.dart';
+import '../../chat_page/models/chat_history.dart';
+import '../../shared/widgets/vscode_tab_bar.dart';
+import '../../shared/pages/tab_container.dart'; // Import existing AppTab and TabType
 
 /// Integration layer that bridges the new overlay system with existing UI
 /// Provides backward compatibility while transitioning to the overlay architecture

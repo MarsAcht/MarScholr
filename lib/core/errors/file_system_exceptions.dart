@@ -30,6 +30,5 @@ class InvalidFileTypeException extends FileSystemException {
 }
 
 class FileOperationException extends FileSystemException {
-  const FileOperationException(String message, {String? path}) 
-      : super(message, path: path);
+  const FileOperationException(super.message, {super.path});
 }

@@ -30,54 +30,36 @@ class VSCodeTabBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Left side: permanent tabs and removable tabs with divider
-          Expanded(
-            child: Row(
-              children: [
-                // Permanent tabs (home, projects, chatMenu)
-                for (int i = 0; i < tabs.length; i++) ...[
-                  if (tabs[i].type == TabType.home || 
-                      tabs[i].type == TabType.projects || 
-                      tabs[i].type == TabType.chatMenu) ...[
-                    _buildTab(context, tabs[i], i),
-                    // Add thin dividers between permanent tabs
-                    if (i < tabs.length - 1 && 
-                        (tabs[i + 1].type == TabType.projects || 
-                         tabs[i + 1].type == TabType.chatMenu))
-                      Container(
-                        width: 0.5,
-                        height: 35,
-                        color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
-                      ),
-                  ],
-                ],
-                
-                // Divider between permanent and removable tabs
-                if (tabs.any((tab) => tab.type == TabType.chat || tab.type == TabType.project))
-                  Container(
-                    width: 1,
-                    height: 20,
-                    color: Theme.of(context).dividerColor,
-                    margin: const EdgeInsets.symmetric(horizontal: 8),
-                  ),
-                
-                // Removable tabs (chat, project)
-                for (int i = 0; i < tabs.length; i++) ...[
-                  if (tabs[i].type == TabType.chat || tabs[i].type == TabType.project) ...[
-                    _buildTab(context, tabs[i], i),
-                    // Add thin dividers between removable tabs
-                    if (i < tabs.length - 1 && 
-                        (tabs[i + 1].type == TabType.chat || 
-                         tabs[i + 1].type == TabType.project))
-                      Container(
-                        width: 0.5,
-                        height: 35,
-                        color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
-                      ),
-                  ],
-                ],
-              ],
+          // Permanent tabs (home, projects, chatMenu)
+          for (int i = 0; i < tabs.length; i++) ...[
+            if (tabs[i].type == TabType.home || 
+                tabs[i].type == TabType.projects || 
+                tabs[i].type == TabType.chatMenu) ...[
+              _buildTab(context, tabs[i], i),
+              // Add thin dividers between permanent tabs
+              if (i < tabs.length - 1 && 
+                  (tabs[i + 1].type == TabType.projects || 
+                   tabs[i + 1].type == TabType.chatMenu))
+                Container(
+                  width: 0.5,
+                  height: 35,
+                  color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
+                ),
+            ],
+          ],
+          
+          // Divider between permanent and removable tabs
+          if (tabs.any((tab) => tab.type == TabType.chat || tab.type == TabType.project))
+            Container(
+              width: 1,
+              height: 20,
+              color: Theme.of(context).dividerColor,
+              margin: const EdgeInsets.symmetric(horizontal: 8),
             ),
+          
+          // Removable tabs (chat, project) - horizontally scrollable
+          Expanded(
+            child: _buildScrollableRemovableTabs(context),
           ),
           
           // Right side divider before settings
@@ -94,6 +76,41 @@ class VSCodeTabBar extends StatelessWidget {
               _buildTab(context, tabs[i], i),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildScrollableRemovableTabs(BuildContext context) {
+    // Get only removable tabs with their original indices
+    final List<MapEntry<int, AppTab>> removableTabs = [];
+    for (int i = 0; i < tabs.length; i++) {
+      if (tabs[i].type == TabType.chat || tabs[i].type == TabType.project) {
+        removableTabs.add(MapEntry(i, tabs[i]));
+      }
+    }
+
+    if (removableTabs.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: IntrinsicWidth(
+        child: Row(
+          children: [
+            for (int i = 0; i < removableTabs.length; i++) ...[
+              _buildTab(context, removableTabs[i].value, removableTabs[i].key),
+              // Add thin dividers between removable tabs (except last one)
+              if (i < removableTabs.length - 1)
+                Container(
+                  width: 0.5,
+                  height: 35,
+                  color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
+                ),
+            ],
+          ],
+        ),
       ),
     );
   }

@@ -19,7 +19,6 @@ class _ProjectPageState extends State<ProjectPage> {
 
     return Scaffold(
       body: _buildProjectContent(appState),
-      floatingActionButton: _buildFloatingActionButton(appState),
     );
   }
 
@@ -104,6 +103,8 @@ class _ProjectPageState extends State<ProjectPage> {
   }
 
   Widget _buildHeaderActions() {
+    final appState = Provider.of<AppState>(context, listen: false);
+    
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -119,22 +120,15 @@ class _ProjectPageState extends State<ProjectPage> {
           tooltip: 'Set Projects Directory',
           iconSize: 20,
         ),
+        IconButton(
+          icon: const Icon(Icons.add),
+          onPressed: () => _handleCreateProject(context, appState),
+          tooltip: 'Create New Project',
+          iconSize: 20,
+        ),
       ],
     );
   }
-
-  Widget _buildFloatingActionButton(AppState appState) {
-    return FloatingActionButton(
-      heroTag: 'project_fab',
-      onPressed: () => _handleCreateProject(context, appState),
-      backgroundColor: Theme.of(context).colorScheme.primary,
-      tooltip: 'Create New Project',
-      child: const Icon(Icons.add),
-    );
-  }
-
-
-
 
   void _showPathSelectorDialog() {
     showDialog(

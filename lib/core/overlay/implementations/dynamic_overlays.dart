@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../overlay_page.dart';
-import '../../../models/project.dart';
-import '../../../models/chat_history.dart';
-import '../../../pages/editor_page.dart';
-import '../../../pages/chat_page.dart';
+import '../../../project_page/models/project.dart';
+import '../../../chat_page/models/chat_history.dart';
+import '../../../editor_page/pages/editor_page.dart';
+import '../../../chat_page/pages/chat_page.dart';
 
 /// Project overlay - shows a project editor with isolated state
 class ProjectOverlay extends OverlayPage with UpdatableOverlay, PersistentOverlay {

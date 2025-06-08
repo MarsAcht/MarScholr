@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as path;
-import '../services/file_system_service.dart';
+import '../project_page/services/file_system_service.dart';
 import 'conflict_resolver.dart';
 import 'snackbar_utils.dart';
 

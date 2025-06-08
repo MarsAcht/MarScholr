@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'app_state.dart';
 
-import 'pages/tab_container.dart';
+import 'shared/pages/tab_container.dart';
 import 'package:flutter/services.dart';
 
 // Ensure plugins are initialized before app starts

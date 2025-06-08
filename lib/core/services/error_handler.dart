@@ -15,16 +15,16 @@ class ErrorHandler {
     // Customize message based on exception type
     if (exception is FileSystemException) {
       switch (exception.runtimeType) {
-        case PathNotFoundException:
+        case PathNotFoundException _:
           message = 'File or folder not found';
           break;
-        case AccessDeniedException:
+        case AccessDeniedException _:
           message = 'Access denied';
           break;
-        case FileAlreadyExistsException:
+        case FileAlreadyExistsException _:
           message = 'File already exists';
           break;
-        case InvalidFileTypeException:
+        case InvalidFileTypeException _:
           message = 'Unsupported file type';
           break;
         default:

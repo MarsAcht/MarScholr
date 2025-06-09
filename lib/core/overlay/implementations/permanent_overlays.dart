@@ -3,7 +3,6 @@ import '../overlay_page.dart';
 import '../../../shared/pages/home_page.dart';
 import '../../../project_page/pages/project_page.dart';
 import '../../../chat_page/pages/chat_history_page.dart';
-import '../../../shared/pages/setting_page.dart';
 
 /// Generic static overlay for permanent tabs (non-removable pages)
 class StaticOverlay extends OverlayPage {
@@ -94,5 +93,5 @@ final settingsOverlay = StaticOverlay(
   title: 'Settings',
   icon: Icons.settings,
   priority: 99,
-  builder: (context) => const SettingPage(key: ValueKey('settings-page')),
+  builder: (context) => const SizedBox.shrink(), // Empty content since dialog will be shown
 );

@@ -116,7 +116,8 @@ class VSCodeTabBar extends StatelessWidget {
   }
 
   Widget _buildTab(BuildContext context, AppTab tab, int index) {
-    final isActive = index == activeIndex;
+    // Settings tab should never be highlighted as active since it opens a dialog
+    final isActive = index == activeIndex && tab.type != TabType.settings;
     
     return InkWell(
       onTap: () => onTabSelected(index),

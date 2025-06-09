@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'home_page.dart';
 import '../../project_page/pages/project_page.dart';
-import 'setting_page.dart';
+import '../../setting_page/setting_page.dart';
 import '../../chat_page/pages/chat_page.dart';
 import '../../chat_page/pages/chat_history_page.dart';
 import '../../editor_page/pages/editor_page.dart';
@@ -101,7 +101,7 @@ class TabContainerState extends State<TabContainer> {
         icon: Icons.settings,
         type: TabType.settings,
         removable: false,
-        content: const SettingPage(key: ValueKey('settings-page')),
+        content: const SizedBox.shrink(), // Empty content since dialog will be shown
       ),
     ];
   }
@@ -317,6 +317,12 @@ class TabContainerState extends State<TabContainer> {
             tabs: _tabs,
             activeIndex: _activeTabIndex,
             onTabSelected: (index) {
+              // Handle settings tab specially - show dialog instead of switching tab
+              if (index < _tabs.length && _tabs[index].type == TabType.settings) {
+                SettingsDialog.show(context);
+                return;
+              }
+              
               setState(() {
                 _activeTabIndex = index;
               });

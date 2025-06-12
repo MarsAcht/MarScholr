@@ -256,8 +256,8 @@ class _EditorState extends State<Editor> {
             });
             
             if (result.success && result.pdfPath != null) {
-              // Update the current PDF path
-              _currentPdfPath = result.pdfPath!;
+              // Update the current PDF path with cache-busting timestamp
+              _currentPdfPath = '${result.pdfPath!}?t=${DateTime.now().millisecondsSinceEpoch}';
               
               // Force PDF viewer to refresh
               _pdfRefreshTrigger.value += 1;

@@ -59,8 +59,7 @@ class EditorStateAdapter extends ChangeNotifier {
   }
   
   Future<bool> updateCurrentFileContent(String content) async {
-    _projectState.updateFileContent(content);
-    return true; // Always return success for now
+    return await _projectState.updateFileContent(content);
   }
   
   @override

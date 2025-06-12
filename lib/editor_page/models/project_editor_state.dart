@@ -101,12 +101,37 @@ class ProjectEditorState extends ChangeNotifier {
     notifyListeners();
   }
   
-  /// Update file content
-  void updateFileContent(String content) {
-    updateEditor(
-      content: content,
-      timestamp: DateTime.now().millisecondsSinceEpoch,
-    );
+  /// Update file content and save to disk
+  Future<bool> updateFileContent(String content) async {
+    if (_currentDocument == null || _currentTexFile == null) {
+      return false;
+    }
+    
+    try {
+      String filePath;
+      // Check if document ID is already a file path (has an extension)
+      if (path.extension(_currentDocument!.id).isNotEmpty) {
+        filePath = _currentDocument!.id;
+      } else {
+        filePath = path.join(_currentDocument!.id, _currentTexFile!);
+      }
+      
+      // Write to file system
+      final success = await _fileSystemService.writeFile(filePath, content);
+      
+      if (success) {
+        // Update in-memory state only if file write was successful
+        updateEditor(
+          content: content,
+          timestamp: DateTime.now().millisecondsSinceEpoch,
+        );
+      }
+      
+      return success;
+    } catch (e) {
+      debugPrint('Error saving file: $e');
+      return false;
+    }
   }
   
   /// Start compilation

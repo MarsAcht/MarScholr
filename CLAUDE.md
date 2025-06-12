@@ -195,6 +195,56 @@ lib/
 - Asset paths may differ between platforms
 - Native features require platform channels where applicable
 
+## Known Bugs and Fixes
+
+### PDF Viewer Caching Issue (FIXED)
+**Problem**: PDF viewer not showing newly compiled files, displaying cached old versions instead.
+
+**Root Cause**: 
+- `PdfViewer.file()` widget caches PDFs based on file path
+- When same file path is reused after recompilation, viewer doesn't reload
+- PDF path processing in `pdf_viewer.dart:300` removes query parameters, preventing cache busting
+
+**Fix Applied** (`editor.dart:260`):
+```dart
+// Add cache-busting timestamp to PDF path
+_currentPdfPath = '${result.pdfPath!}?t=${DateTime.now().millisecondsSinceEpoch}';
+```
+
+**Prevention**: Always append timestamp or unique identifier to PDF paths when content changes.
+
+### File Saving Not Working (FIXED)
+**Problem**: Files appear to save (no errors shown) but content is not actually written to disk.
+
+**Root Cause**: 
+- `ProjectEditorState.updateFileContent()` only updated in-memory state
+- No actual file system write operation was performed
+- `EditorStateAdapter.updateCurrentFileContent()` always returned `true` regardless of actual save status
+
+**Fix Applied**:
+1. **Updated `ProjectEditorState.updateFileContent()`** (`project_editor_state.dart:105-135`):
+   - Made method `async` and return `Future<bool>`
+   - Added actual file writing via `_fileSystemService.writeFile()`
+   - Proper file path resolution for both direct paths and directory+filename
+   - Only update in-memory state if file write succeeds
+   - Added error handling with try-catch
+
+2. **Updated `EditorStateAdapter.updateCurrentFileContent()`** (`editor_state_adapter.dart:61-63`):
+   - Now properly awaits async file operation
+   - Returns actual success result from file writing
+
+**Prevention**: 
+- Always ensure state update methods that claim to save data actually perform I/O operations
+- Use proper async/await patterns for file operations
+- Return meaningful success/failure indicators
+- Test file operations by checking actual file content on disk
+
+### State Management Isolation
+**Important**: The editor uses isolated `ProjectEditorState` instances per tab to prevent cross-tab interference. Always ensure:
+- File operations go through the correct state instance
+- Async operations properly await completion before updating UI
+- Error states are properly propagated to prevent silent failures
+
 ## Testing
 
 ### Running Tests

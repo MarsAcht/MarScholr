@@ -6,7 +6,7 @@ import 'implementations/permanent_overlays.dart';
 import 'implementations/dynamic_overlays.dart';
 import '../../project_page/models/project.dart';
 import '../../chat_page/models/chat_history.dart';
-import '../../shared/widgets/vscode_tab_bar.dart';
+import '../../shared/widgets/app_sidebar.dart';
 import '../../shared/pages/tab_container.dart'; // Import existing AppTab and TabType
 
 /// Integration layer that bridges the new overlay system with existing UI
@@ -149,12 +149,14 @@ class OverlayTabContainerState extends State<OverlayTabContainer> {
           final tabs = _convertOverlaysToTabs();
           
           return Scaffold(
-            body: Column(
+            body: Row(
               children: [
-                // Tab bar
-                VSCodeTabBar(
+                // Sidebar
+                AppSidebar(
                   tabs: tabs,
                   activeIndex: overlayManager.activeIndex,
+                  isCollapsed: false, // Default to expanded for overlay system
+                  onToggleCollapse: () {}, // No collapse functionality in overlay system
                   onTabSelected: (index) {
                     overlayManager.activateOverlay(index);
                   },

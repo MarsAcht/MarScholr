@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'home_page.dart';
 import '../../project_page/pages/project_page.dart';
 import '../../setting_page/setting_page.dart';
 import '../../chat_page/pages/chat_page.dart';
 import '../../chat_page/pages/chat_history_page.dart';
 import '../../editor_page/pages/editor_page.dart';
-import '../widgets/vscode_tab_bar.dart';
+import '../widgets/app_sidebar.dart';
 import '../../project_page/models/project.dart';
 import '../services/event_bus.dart';
 
@@ -49,6 +50,7 @@ class TabContainer extends StatefulWidget {
 class TabContainerState extends State<TabContainer> {
   List<AppTab> _tabs = [];
   int _activeTabIndex = 0;
+  bool _sidebarCollapsed = false;
   
   // Event subscriptions for listening to events
   StreamSubscription<ChatEvent>? _chatEventSubscription;
@@ -307,38 +309,56 @@ class TabContainerState extends State<TabContainer> {
     }
   }
 
+  // Toggle sidebar collapsed state
+  void toggleSidebar() {
+    setState(() {
+      _sidebarCollapsed = !_sidebarCollapsed;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Column(
-        children: [
-          // VSCode-like tab bar
-          VSCodeTabBar(
-            tabs: _tabs,
-            activeIndex: _activeTabIndex,
-            onTabSelected: (index) {
-              // Handle settings tab specially - show dialog instead of switching tab
-              if (index < _tabs.length && _tabs[index].type == TabType.settings) {
-                SettingsDialog.show(context);
-                return;
-              }
-              
-              setState(() {
-                _activeTabIndex = index;
-              });
-            },
-            onTabClosed: closeTab,
+      body: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.keyB, control: true): toggleSidebar,
+          const SingleActivator(LogicalKeyboardKey.keyB, meta: true): toggleSidebar,
+        },
+        child: Focus(
+          autofocus: true,
+          child: Row(
+            children: [
+              // Left Sidebar
+              AppSidebar(
+                tabs: _tabs,
+                activeIndex: _activeTabIndex,
+                isCollapsed: _sidebarCollapsed,
+                onToggleCollapse: toggleSidebar,
+                onTabSelected: (index) {
+                  // Handle settings tab specially - show dialog instead of switching tab
+                  if (index < _tabs.length && _tabs[index].type == TabType.settings) {
+                    SettingsDialog.show(context);
+                    return;
+                  }
+                  
+                  setState(() {
+                    _activeTabIndex = index;
+                  });
+                },
+                onTabClosed: closeTab,
+              ),
+              // Main content area
+              Expanded(
+                child: IndexedStack(
+                  index: _activeTabIndex < _tabs.length ? _activeTabIndex : 0,
+                  children: _tabs.isNotEmpty 
+                      ? _tabs.map((tab) => tab.content).toList()
+                      : [const Center(child: Text('No tabs available'))],
+                ),
+              ),
+            ],
           ),
-          // Content area
-          Expanded(
-            child: IndexedStack(
-              index: _activeTabIndex < _tabs.length ? _activeTabIndex : 0,
-              children: _tabs.isNotEmpty 
-                  ? _tabs.map((tab) => tab.content).toList()
-                  : [const Center(child: Text('No tabs available'))],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

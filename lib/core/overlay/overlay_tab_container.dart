@@ -4,10 +4,10 @@ import 'overlay_manager.dart';
 import 'overlay_page.dart';
 import 'implementations/permanent_overlays.dart';
 import 'implementations/dynamic_overlays.dart';
-import '../../project_page/models/project.dart';
-import '../../chat_page/models/chat_history.dart';
-import '../../shared/widgets/app_sidebar.dart';
-import '../../shared/pages/tab_container.dart'; // Import existing AppTab and TabType
+import 'package:app/features/projects/domain/models/project.dart';
+import 'package:app/features/chat/domain/models/chat_history.dart';
+import 'package:app/app/navigation/app_sidebar.dart';
+import 'package:app/app/navigation/tab_container.dart'; // Import existing AppTab and TabType
 
 /// Integration layer that bridges the new overlay system with existing UI
 /// Provides backward compatibility while transitioning to the overlay architecture
@@ -188,4 +188,3 @@ class OverlayTabContainerState extends State<OverlayTabContainer> {
 
 /// Re-export existing classes for convenience
 /// AppTab and TabType are imported from tab_container.dart
-

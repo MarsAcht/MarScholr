@@ -1,0 +1,590 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:app/app/app_state.dart';
+import 'package:app/features/projects/domain/models/project.dart';
+import 'package:app/features/projects/presentation/widgets/path_selector.dart';
+import 'package:app/core/utils/dialog_utils.dart';
+import 'package:app/core/utils/snackbar_utils.dart';
+import 'package:app/app/navigation/tab_container.dart';
+
+class ProjectPage extends StatefulWidget {
+  const ProjectPage({super.key});
+
+  @override
+  State<ProjectPage> createState() => _ProjectPageState();
+}
+
+class _ProjectPageState extends State<ProjectPage> {
+  @override
+  Widget build(BuildContext context) {
+    final appState = Provider.of<AppState>(context);
+
+    return Scaffold(
+      body: _buildProjectContent(appState),
+    );
+  }
+
+  Widget _buildProjectContent(AppState appState) {
+    return Column(
+      children: [
+        // Header with project info
+        _buildHeader(appState),
+        // Projects list content
+        Expanded(
+          child: _buildProjectsList(appState),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHeader(AppState appState) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        border: Border(
+          bottom: BorderSide(
+            color: Theme.of(context).dividerColor,
+            width: 0.3,
+          ),
+          top: BorderSide(
+            color: Theme.of(context).dividerColor,
+            width: 0.3,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.folder,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Projects',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          _buildProjectCounter(appState),
+          const SizedBox(width: 8),
+          _buildHeaderActions(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProjectCounter(AppState appState) {
+    return FutureBuilder<List<Project>>(
+      future: appState.getAllProjects(),
+      builder: (context, snapshot) {
+        final count = snapshot.hasData ? snapshot.data!.length : 0;
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHigh.withValues(alpha: 0.3),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+              width: 1,
+            ),
+          ),
+          child: Text(
+            '$count Projects',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeaderActions() {
+    final appState = Provider.of<AppState>(context, listen: false);
+    
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.refresh),
+          onPressed: () => setState(() {}),
+          tooltip: 'Refresh Projects',
+          iconSize: 20,
+        ),
+        IconButton(
+          icon: const Icon(Icons.folder_open),
+          onPressed: _showPathSelectorDialog,
+          tooltip: 'Set Projects Directory',
+          iconSize: 20,
+        ),
+        IconButton(
+          icon: const Icon(Icons.add),
+          onPressed: () => _handleCreateProject(context, appState),
+          tooltip: 'Create New Project',
+          iconSize: 20,
+        ),
+      ],
+    );
+  }
+
+  void _showPathSelectorDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return Dialog(
+          backgroundColor: Theme.of(
+            context,
+          ).colorScheme.surface.withValues(alpha: 0.9),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+              color: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+              width: 1,
+            ),
+          ),
+          child: Container(
+            width: MediaQuery.of(context).size.width * 0.8,
+            constraints: BoxConstraints(
+              maxWidth: 500,
+              maxHeight: MediaQuery.of(context).size.height * 0.8,
+            ),
+            child: PathSelector(
+              onPathSelected: (path) {
+                final appState = Provider.of<AppState>(context, listen: false);
+                appState.setProjectsRootPath(path);
+                Navigator.of(context).pop();
+                setState(() {}); // Refresh to show any new projects
+              },
+              onCancel: () => Navigator.of(context).pop(),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildProjectsList(AppState appState) {
+    return FutureBuilder<List<Project>>(
+      future: appState.getAllProjects(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) {
+          return _buildEmptyProjectsView(appState, snapshot.hasError);
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.all(4),
+          itemCount: snapshot.data!.length,
+          itemBuilder:
+              (context, index) =>
+                  _buildProjectCard(context, snapshot.data![index], appState),
+        );
+      },
+    );
+  }
+
+  Widget _buildEmptyProjectsView(AppState appState, bool hasError) {
+    return Center(
+      child: Card(
+        elevation: 0,
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: Theme.of(
+              context,
+            ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+            width: 1,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(32.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                hasError ? Icons.folder_open : Icons.folder_off,
+                size: 64,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.7),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                hasError
+                    ? 'No projects directory selected'
+                    : 'No projects available',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                icon: const Icon(Icons.folder_open),
+                label: Text(
+                  appState.usingFileSystem
+                      ? 'Change Projects Directory'
+                      : 'Set Projects Directory',
+                ),
+                onPressed: () => _showPathSelectorDialog(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProjectCard(
+    BuildContext context,
+    Project project,
+    AppState appState,
+  ) {
+    return Card(
+      margin: const EdgeInsets.all(4),
+      clipBehavior: Clip.antiAlias,
+      elevation: 0,
+      color: Theme.of(
+        context,
+      ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: Theme.of(
+            context,
+          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+          width: 1,
+        ),
+      ),
+      child: InkWell(
+        onTap: () => _openProject(context, project, appState),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+                child: Icon(
+                  Icons.folder,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.7),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      project.title,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+              _buildDocumentCount(project),
+              if (!appState.usingFileSystem)
+                IconButton(
+                  icon: const Icon(Icons.edit),
+                  onPressed: () => _showNotImplementedSnackBar('Edit project'),
+                ),
+              IconButton(
+                icon: const Icon(Icons.edit),
+                iconSize: 16,
+                onPressed: () => _showRenameProjectDialog(project, appState),
+                tooltip: 'Rename project',
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete),
+                iconSize: 16,
+                onPressed:
+                    () async => await _showDeleteConfirmationDialog(
+                      context,
+                      project,
+                      appState,
+                    ),
+                tooltip: 'Delete project',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDocumentCount(Project project) {
+    return Tooltip(
+      message: 'Number of LaTeX documents',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.description,
+            size: 16,
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.7),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '${project.documents.length}',
+            style: TextStyle(
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.7),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openProject(
+    BuildContext context,
+    Project project,
+    AppState appState,
+  ) async {
+    await appState.setCurrentProject(project);
+
+    if (context.mounted) {
+      // Use TabContainer to open project in a new tab instead of Navigator.push
+      final scaffoldState = TabContainer.of(context);
+      scaffoldState?.openProjectTab(project);
+    }
+  }
+
+  void _handleCreateProject(BuildContext context, AppState appState) {
+    appState.usingFileSystem
+        ? _showCreateLocalProjectDialog(context, appState)
+        : _showCreateProjectDialog(context, appState);
+  }
+
+  void _showNotImplementedSnackBar(String feature) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$feature not implemented yet')));
+  }
+
+  void _showCreateProjectDialog(BuildContext context, AppState appState) {
+    final titleController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(
+            'Create New Project',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleController,
+                decoration: const InputDecoration(
+                  labelText: 'Title',
+                  hintText: 'Enter project title',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                if (titleController.text.isNotEmpty) {
+                  await appState.createNewProject(titleController.text);
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                  }
+                }
+              },
+              child: const Text('Create'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showCreateLocalProjectDialog(
+    BuildContext context,
+    AppState appState,
+  ) async {
+    final titleController = TextEditingController();
+    final rootPath = await appState.fileSystemService.getProjectsRootPath();
+
+    if (rootPath == null) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please select a projects directory first'),
+          ),
+        );
+        _showPathSelectorDialog();
+      }
+      return;
+    }
+
+    if (context.mounted) {
+      showDialog(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: const Text('Create New Project'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleController,
+                  decoration: const InputDecoration(
+                    labelText: 'Project Name',
+                    hintText: 'Enter project name',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Project will be created in:\n$rootPath',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  if (titleController.text.isEmpty) return;
+
+                  // Use AppState's createNewProject method to ensure listeners are notified
+                  final project = await appState.createNewProject(
+                    titleController.text,
+                  );
+
+                  if (project != null) {
+                    // No need to call setState as AppState will notify listeners
+                  } else if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Failed to create project or project already exists',
+                        ),
+                      ),
+                    );
+                  }
+
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                  }
+                },
+                child: const Text('Create'),
+              ),
+            ],
+          );
+        },
+      );
+    }
+  }
+
+  Future<void> _showRenameProjectDialog(Project project, AppState appState) async {
+    final result = await DialogUtils.showInputDialog(
+      context: context,
+      title: 'Rename Project',
+      labelText: 'Project Title',
+      initialValue: project.title,
+      actionButtonText: 'Rename',
+    );
+
+    if (result != null && result.isNotEmpty && result != project.title && mounted) {
+      await _renameProject(project, result, appState);
+    }
+  }
+
+  Future<void> _renameProject(Project project, String newTitle, AppState appState) async {
+    if (newTitle.isEmpty || newTitle == project.title) {
+      return;
+    }
+
+    try {
+      if (appState.usingFileSystem) {
+        final response = await appState.fileSystemService.renameFolder(
+          oldPath: project.id,
+          newName: newTitle,
+        );
+
+        if (response.success) {
+          setState(() {});
+          
+          // Update the tab title if this project is open
+          if (mounted && response.newPath != null) {
+            final scaffoldState = TabContainer.of(context);
+            scaffoldState?.updateProjectTitle(project.id, response.newPath!, newTitle);
+            
+            // Update the current project in AppState if it's the same project
+            appState.updateCurrentProjectPath(project.id, response.newPath!, newTitle);
+            
+            SnackBarUtils.showSuccess(context, 'Project renamed to "$newTitle"');
+          }
+        } else {
+          if (mounted) {
+            SnackBarUtils.showError(context, 'Failed to rename project: ${response.message}');
+          }
+        }
+      } else {
+        if (mounted) {
+          SnackBarUtils.showWarning(context, 'Rename not supported for non-file system projects');
+        }
+      }
+    } catch (e) {
+      debugPrint('Error renaming project: $e');
+      if (mounted) {
+        SnackBarUtils.showError(context, 'Failed to rename project: $e');
+      }
+    }
+  }
+
+  Future<void> _showDeleteConfirmationDialog(
+    BuildContext context,
+    Project project,
+    AppState appState,
+  ) async {
+    final result = await DialogUtils.showConfirmationDialog(
+      context: context,
+      title: 'Delete Project',
+      content: 'Are you sure you want to delete "${project.title}"? '
+          'This will remove all documents associated with this project.',
+      confirmButtonText: 'Delete',
+      isDangerous: true,
+    );
+
+    if (result == true && mounted) {
+      await appState.deleteProject(project.id);
+    }
+  }
+}

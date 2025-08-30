@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
-import 'app_state.dart';
+import 'package:app/app/app_state.dart';
 
-import 'shared/pages/tab_container.dart';
+import 'package:app/app/navigation/tab_container.dart';
 import 'package:flutter/services.dart';
 
 // Ensure plugins are initialized before app starts
@@ -16,12 +16,12 @@ Future<void> main() async {
   if (!kIsWeb) {
     try {
       await getApplicationDocumentsDirectory();
-      print("Path provider initialized successfully");
+      debugPrint("Path provider initialized successfully");
     } catch (e) {
-      print("Failed to initialize path_provider: $e");
+      debugPrint("Failed to initialize path_provider: $e");
     }
   } else {
-    print("Running on web platform - file system access is limited");
+    debugPrint("Running on web platform - file system access is limited");
   }
 
   runApp(const MyApp());
@@ -32,8 +32,7 @@ class MinimumSizeApp extends StatelessWidget {
   final Widget child;
   final double minWidth;
 
-  const MinimumSizeApp({Key? key, required this.child, required this.minWidth})
-    : super(key: key);
+  const MinimumSizeApp({super.key, required this.child, required this.minWidth});
 
   @override
   Widget build(BuildContext context) {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../overlay_page.dart';
-import '../../../shared/pages/home_page.dart';
-import '../../../project_page/pages/project_page.dart';
-import '../../../chat_page/pages/chat_history_page.dart';
+import 'package:app/app/home/home_page.dart';
+import 'package:app/features/projects/presentation/pages/project_page.dart';
+import 'package:app/features/chat/presentation/pages/chat_history_page.dart';
 
 /// Generic static overlay for permanent tabs (non-removable pages)
 class StaticOverlay extends OverlayPage {

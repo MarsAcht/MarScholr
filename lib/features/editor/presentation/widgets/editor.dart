@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:io' show Platform;
+import 'dart:io' as io;
 import 'package:provider/provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:app/app/app_state.dart' as app_models;
@@ -11,6 +12,7 @@ import 'package:re_editor/re_editor.dart';
 import 'package:re_highlight/languages/latex.dart';
 import 'package:re_highlight/styles/atom-one-light.dart';
 import 'package:app/features/editor/application/services/pdf_compilation_service.dart';
+import 'package:app/core/theme/app_theme_extensions.dart';
 
 class Editor extends StatefulWidget {
   const Editor({super.key});
@@ -116,7 +118,39 @@ class _EditorState extends State<Editor> {
         setState(() {
           _contentChanged = false;
         });
+        // Try to load previously compiled PDF for this project/file if any
+        _tryLoadExistingPdf();
       });
+    }
+  }
+
+  Future<void> _tryLoadExistingPdf() async {
+    final state = _getState(context);
+    try {
+      final projectPath = state.currentProject?.id;
+      final currentDocPath = state.currentDocument?.id;
+      if (projectPath == null) return;
+
+      String? candidatePdfPath;
+      if (currentDocPath != null) {
+        final dir = path.dirname(currentDocPath);
+        final base = path.basenameWithoutExtension(currentDocPath);
+        candidatePdfPath = path.join(dir, '$base.pdf');
+      } else {
+        final mainPdf = path.join(projectPath, 'main.pdf');
+        candidatePdfPath = mainPdf;
+      }
+
+      if (candidatePdfPath != null) {
+        final file = io.File(candidatePdfPath);
+        if (await file.exists()) {
+          setState(() {
+            _currentPdfPath = '$candidatePdfPath?t=${DateTime.now().millisecondsSinceEpoch}';
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('PDF preload check error: $e');
     }
   }
 
@@ -436,7 +470,7 @@ class _EditorState extends State<Editor> {
           style: TextStyle(
             color: Theme.of(
               context,
-            ).colorScheme.onSurface.withValues(alpha: 0.7),
+            ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
             fontSize: 16,
           ),
           textAlign: TextAlign.center,
@@ -465,11 +499,11 @@ class _EditorState extends State<Editor> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const CircularProgressIndicator(),
-                  const SizedBox(height: 16),
+                  SizedBox(height: context.spacing.m),
                   Text(
                     'Compiling PDF...',
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                     ),
                   ),
                 ],
@@ -503,7 +537,7 @@ class _EditorState extends State<Editor> {
                 width: screenWidth * _splitRatio,
                 child: Container(
                   color: Theme.of(context).colorScheme.surface,
-                  padding: const EdgeInsets.all(0.0),
+                  padding: EdgeInsets.all(0.0),
                   child:
                       appState.currentTexFile == null
                           ? Center(
@@ -512,7 +546,7 @@ class _EditorState extends State<Editor> {
                               style: TextStyle(
                                 color: Theme.of(
                                   context,
-                                ).colorScheme.onSurface.withValues(alpha: 0.7),
+                                ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                                 fontSize: 16,
                               ),
                               textAlign: TextAlign.center,
@@ -653,17 +687,17 @@ class _EditorState extends State<Editor> {
                     width: 8,
                     color: Theme.of(context).dividerColor,
                     child: Center(
-                      child: Container(
-                        width: 2,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurface.withValues(alpha: 0.8),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
+                  child: Container(
+                    width: 2,
+                    height: context.sizes.controlHeight,
+                    decoration: BoxDecoration(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: context.alpha.a80),
+                      borderRadius: BorderRadius.circular(context.radius.s),
                     ),
+                  ),
+                ),
                   ),
                 ),
               ),
@@ -681,8 +715,8 @@ class _EditorState extends State<Editor> {
 
         // Lower status bar
         Container(
-          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.2),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: context.alpha.a20),
+          padding: EdgeInsets.symmetric(horizontal: context.spacing.m, vertical: context.spacing.xxs),
           child: Row(
             children: [
               Text(
@@ -690,9 +724,7 @@ class _EditorState extends State<Editor> {
                     ? 'No file selected'
                     : 'File: ${appState.currentTexFile}',
                 style: TextStyle(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                   fontSize: 12,
                 ),
               ),
@@ -703,7 +735,7 @@ class _EditorState extends State<Editor> {
                   children: [
                     Icon(
                       Icons.data_saver_off,
-                      size: 18,
+                      size: context.sizes.iconM,
                       color: Theme.of(context).colorScheme.error,
                     ),
                     Text(
@@ -721,7 +753,7 @@ class _EditorState extends State<Editor> {
                   children: [
                     Icon(
                       Icons.data_saver_off,
-                      size: 18,
+                      size: context.sizes.iconM,
                       color: Theme.of(context).colorScheme.primary,
                     ),
                     Text(
@@ -773,7 +805,7 @@ class FindBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: context.spacing.m, vertical: context.spacing.xs),
       color: Theme.of(context).colorScheme.surface,
       child: Row(
         children: [
@@ -784,26 +816,26 @@ class FindBar extends StatelessWidget {
               focusNode: focusNode,
               decoration: InputDecoration(
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: context.spacing.s,
+                  vertical: context.spacing.xs,
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(context.radius.s),
                   borderSide: BorderSide(color: Theme.of(context).dividerColor),
                 ),
                 hintText: 'Find in file...',
                 hintStyle: TextStyle(
                   color: Theme.of(
                     context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.7),
+                  ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                 ),
                 prefixIcon: Icon(
                   Icons.search,
-                  size: 18,
+                  size: context.sizes.iconM,
                   color: Theme.of(
                     context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.7),
+                  ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                 ),
               ),
               onChanged: (value) {
@@ -815,13 +847,13 @@ class FindBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: context.spacing.xs),
           // Result counter
           if (findResults.isNotEmpty)
             Container(
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(context.radius.s),
               ),
               child: Text(
                 '${currentFindIndex + 1} of ${findResults.length}',
@@ -831,38 +863,38 @@ class FindBar extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(width: 8),
+          SizedBox(width: context.spacing.xs),
           // Previous/Next buttons
           IconButton(
             icon: const Icon(Icons.keyboard_arrow_up),
             onPressed: findResults.isNotEmpty ? onFindPrevious : null,
             tooltip: 'Previous match (Shift+F3)',
-            iconSize: 20,
+            iconSize: context.sizes.iconL,
             color: Theme.of(context).colorScheme.onSurface,
           ),
           IconButton(
             icon: const Icon(Icons.keyboard_arrow_down),
             onPressed: findResults.isNotEmpty ? onFindNext : null,
             tooltip: 'Next match (F3)',
-            iconSize: 20,
+            iconSize: context.sizes.iconL,
             color: Theme.of(context).colorScheme.onSurface,
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: context.spacing.xs),
           // Case sensitive toggle
           Tooltip(
             message: 'Match case',
             child: InkWell(
               onTap: onCaseSensitiveToggle,
               child: Container(
-                padding: const EdgeInsets.all(6),
+                padding: EdgeInsets.all(context.spacing.xs - 2),
                 decoration: BoxDecoration(
                   color:
                       caseSensitive
                           ? Theme.of(
                             context,
-                          ).colorScheme.primary.withValues(alpha: 0.3)
+                          ).colorScheme.primary.withValues(alpha: context.alpha.a30)
                           : Colors.transparent,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(context.radius.s),
                   border: Border.all(color: Theme.of(context).dividerColor),
                 ),
                 child: Text(
@@ -875,22 +907,22 @@ class FindBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: context.spacing.xs),
           // Whole word toggle
           Tooltip(
             message: 'Match whole word',
             child: InkWell(
               onTap: onWholeWordToggle,
               child: Container(
-                padding: const EdgeInsets.all(6),
+                padding: EdgeInsets.all(context.spacing.xs - 2),
                 decoration: BoxDecoration(
                   color:
                       wholeWord
                           ? Theme.of(
                             context,
-                          ).colorScheme.primary.withValues(alpha: 0.3)
+                          ).colorScheme.primary.withValues(alpha: context.alpha.a30)
                           : Colors.transparent,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(context.radius.s),
                   border: Border.all(color: Theme.of(context).dividerColor),
                 ),
                 child: Text(
@@ -903,13 +935,13 @@ class FindBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: context.spacing.xs),
           // Close button
           IconButton(
             icon: const Icon(Icons.close),
             onPressed: onClose,
             tooltip: 'Close (Escape)',
-            iconSize: 20,
+            iconSize: context.sizes.iconL,
             color: Theme.of(context).colorScheme.onSurface,
           ),
         ],

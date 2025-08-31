@@ -18,7 +18,7 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
   bool _isFitToWidth = false;
   bool _isDocumentLoaded = false;
   Size? _lastScreenSize;
-  final _zoomDelay = const Duration(milliseconds: 10);
+  final _zoomDelay = const Duration(milliseconds: 250);
 
   static const double _maxZoomThreshold = 5.0;
 
@@ -26,11 +26,30 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    Future.delayed(const Duration(seconds: 1), () {
-      if (mounted) {
-        _checkIfDocumentLoaded();
+    if (widget.pdfPath != null) {
+      Future.delayed(const Duration(milliseconds: 400), () {
+        if (mounted) {
+          _checkIfDocumentLoaded();
+        }
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomPdfViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pdfPath != widget.pdfPath) {
+      if (widget.pdfPath == null) {
+        setState(() {
+          _isDocumentLoaded = false;
+          _lastScreenSize = null;
+        });
+      } else {
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (mounted) _checkIfDocumentLoaded();
+        });
       }
-    });
+    }
   }
 
   @override
@@ -61,6 +80,7 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
   }
 
   void _checkIfDocumentLoaded() {
+    if (!mounted || widget.pdfPath == null) return;
     try {
       if (_controller.pageCount > 0) {
         setState(() {
@@ -76,7 +96,7 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
         });
       }
     } catch (e) {
-      debugPrint('PDF load check error; retrying: $e');
+      // Avoid noisy logs; retry a bit slower
       Future.delayed(_zoomDelay, () {
         if (mounted) {
           _checkIfDocumentLoaded();

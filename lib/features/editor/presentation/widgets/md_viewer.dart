@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:app/core/theme/app_theme_extensions.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'dart:io';
 
@@ -107,7 +108,7 @@ class _MarkdownViewerState extends State<MarkdownViewer>
         child: Text(
           'No content to display',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
           ),
         ),
       );
@@ -145,21 +146,21 @@ class _MarkdownViewerState extends State<MarkdownViewer>
             ),
             codeblockDecoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(context.radius.s),
             ),
           ),
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(context.spacing.m),
         ),
         Positioned(
           bottom: 16,
           right: 16,
           child: Container(
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.8),
-              borderRadius: BorderRadius.circular(8),
+              color: Theme.of(context).colorScheme.surface.withValues(alpha: context.alpha.a80),
+              borderRadius: BorderRadius.circular(context.radius.m),
               boxShadow: [
                 BoxShadow(
-                  color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.1),
+                  color: Theme.of(context).colorScheme.surface.withValues(alpha: context.alpha.a10),
                   blurRadius: 4,
                   offset: const Offset(0, 2),
                 ),

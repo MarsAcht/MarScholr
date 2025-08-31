@@ -140,13 +140,13 @@ class _FileSelectorState extends State<FileSelector> {
           hintStyle: TextStyle(
             color: Theme.of(
               context,
-            ).colorScheme.onSurface.withValues(alpha: 0.7),
+            ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
           ),
           prefixIcon: Icon(
             Icons.search,
             color: Theme.of(
               context,
-            ).colorScheme.onSurface.withValues(alpha: 0.7),
+            ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
           ),
           suffixIcon:
               _searchQuery.isNotEmpty
@@ -155,7 +155,7 @@ class _FileSelectorState extends State<FileSelector> {
                       Icons.clear,
                       color: Theme.of(
                         context,
-                      ).colorScheme.onSurface.withValues(alpha: 0.7),
+                      ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                     ),
                     onPressed: () {
                       _searchController.clear();
@@ -167,7 +167,7 @@ class _FileSelectorState extends State<FileSelector> {
           contentPadding: EdgeInsets.symmetric(vertical: context.spacing.xs),
           fillColor: Theme.of(
             context,
-          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+          ).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a10),
           filled: true,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(context.radius.m),

@@ -5,6 +5,7 @@ import 'package:app/features/chat/application/services/chat_history_service.dart
 import 'package:app/core/services/event_bus.dart';
 import 'package:app/features/settings/domain/models/user_settings.dart';
 import 'package:app/app/app_state.dart';
+import 'package:app/core/theme/app_theme_extensions.dart';
 
 /// Model class for chat messages
 class ChatMessage {
@@ -542,9 +543,9 @@ class ChatWidgetState extends State<ChatWidget> {
   Widget build(BuildContext context) {
     return Card(
       elevation: 4.0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.radius.xxl)),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: EdgeInsets.all(context.spacing.m),
         child: Column(
           children: [
             // Chat messages area - now expanded to take available space
@@ -553,10 +554,10 @@ class ChatWidgetState extends State<ChatWidget> {
                 decoration: BoxDecoration(
                   color: Theme.of(
                     context,
-                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(12),
+                  ).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a30),
+                  borderRadius: BorderRadius.circular(context.radius.xl),
                 ),
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(context.spacing.s),
                 child:
                     _messages.isEmpty
                         ? Center(
@@ -585,7 +586,7 @@ class ChatWidgetState extends State<ChatWidget> {
                         ),
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: context.spacing.xs),
 
             // Typing indicator or error message
             if (_isTyping || _errorMessage != null)
@@ -597,7 +598,7 @@ class ChatWidgetState extends State<ChatWidget> {
                     children: [
                       Flexible(
                         child: Container(
-                          padding: const EdgeInsets.all(8),
+                          padding: EdgeInsets.all(context.spacing.xs),
                           decoration: BoxDecoration(
                             color:
                                 _errorMessage != null
@@ -607,7 +608,7 @@ class ChatWidgetState extends State<ChatWidget> {
                                     : Theme.of(
                                       context,
                                     ).colorScheme.surfaceContainer,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(context.radius.xl),
                           ),
                           child:
                               _errorMessage != null
@@ -620,7 +621,7 @@ class ChatWidgetState extends State<ChatWidget> {
                                         color:
                                             Theme.of(context).colorScheme.error,
                                       ),
-                                      const SizedBox(width: 8),
+                                      SizedBox(width: context.spacing.xs),
                                       Flexible(
                                         child: Text(
                                           _errorMessage!,
@@ -667,19 +668,16 @@ class ChatWidgetState extends State<ChatWidget> {
                       hintStyle: TextStyle(
                         color: Theme.of(
                           context,
-                        ).colorScheme.onSurface.withValues(alpha: 0.7),
+                        ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                       ),
                       filled: true,
                       fillColor:
                           Theme.of(context).colorScheme.surfaceContainerHighest,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(context.radius.xxl),
                         borderSide: BorderSide.none,
                       ),
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
+                      contentPadding: EdgeInsets.symmetric(horizontal: context.spacing.m, vertical: context.spacing.s),
                     ),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurface,
@@ -687,31 +685,31 @@ class ChatWidgetState extends State<ChatWidget> {
                     onSubmitted: (_) => _handleSendMessage(),
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: context.spacing.xs),
                 // Model selection button
                 Container(
-                  height: 48,
+                  height: context.sizes.headerHeight,
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(context.radius.xxl),
                     border: Border.all(
-                      color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                      color: Theme.of(context).colorScheme.outline.withValues(alpha: context.alpha.a20),
                     ),
                   ),
                   child: IconButton(
                     icon: Icon(
                       Icons.model_training,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                     ),
                     onPressed: _showModelSelector,
                     tooltip: 'Select model',
-                    iconSize: 20,
+                    iconSize: context.sizes.iconL,
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: context.spacing.xs),
                 // Send/Stop button
                 Container(
-                  height: 48,
+                  height: context.sizes.headerHeight,
                   width: 48,
                   decoration: BoxDecoration(
                     color: _isStreaming 
@@ -722,7 +720,7 @@ class ChatWidgetState extends State<ChatWidget> {
                       BoxShadow(
                         color: (_isStreaming 
                             ? Theme.of(context).colorScheme.error
-                            : Theme.of(context).colorScheme.primary).withValues(alpha: 0.3),
+                            : Theme.of(context).colorScheme.primary).withValues(alpha: context.alpha.a30),
                         blurRadius: 8,
                         offset: Offset(0, 2),
                       ),
@@ -739,7 +737,7 @@ class ChatWidgetState extends State<ChatWidget> {
                     tooltip: _isStreaming ? 'Stop response' : 'Send message',
                     padding: EdgeInsets.zero,
                     constraints: BoxConstraints(),
-                    iconSize: 22,
+                    iconSize: context.sizes.iconXl,
                   ),
                 ),
               ],
@@ -753,7 +751,7 @@ class ChatWidgetState extends State<ChatWidget> {
   // Build a single chat message bubble
   Widget _buildChatMessage(ChatMessage message) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      padding: EdgeInsets.symmetric(vertical: context.spacing.xxs),
       child: Row(
         mainAxisAlignment:
             message.isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
@@ -765,11 +763,11 @@ class ChatWidgetState extends State<ChatWidget> {
               radius: 16,
               child: Icon(
                 Icons.assistant,
-                size: 18,
+                size: context.sizes.iconM,
                 color: Theme.of(context).colorScheme.onPrimary,
               ),
             ),
-            SizedBox(width: 8),
+            SizedBox(width: context.spacing.xs),
           ],
           Flexible(
             child:
@@ -789,13 +787,13 @@ class ChatWidgetState extends State<ChatWidget> {
                     : _buildMessageBubble(message),
           ),
           if (message.isUser) ...[
-            SizedBox(width: 8),
+            SizedBox(width: context.spacing.xs),
             CircleAvatar(
               backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
               radius: 16,
               child: Icon(
                 Icons.person,
-                size: 18,
+                size: context.sizes.iconM,
                 color: Theme.of(context).colorScheme.onSecondaryContainer,
               ),
             ),
@@ -812,15 +810,15 @@ class ChatWidgetState extends State<ChatWidget> {
       clipBehavior: Clip.none,
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: EdgeInsets.symmetric(horizontal: context.spacing.m, vertical: context.spacing.xs + 2),
           decoration: BoxDecoration(
             color:
                 message.isUser
                     ? Theme.of(
                       context,
-                    ).colorScheme.primary.withValues(alpha: 0.7)
+                    ).colorScheme.primary.withValues(alpha: context.alpha.a70)
                     : Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(context.radius.xl + 6),
           ),
           child: SelectableText(
             message.text,
@@ -839,7 +837,7 @@ class ChatWidgetState extends State<ChatWidget> {
             child: GestureDetector(
               onTap: () => _editMessage(message),
               child: Container(
-                padding: EdgeInsets.all(4),
+                padding: EdgeInsets.all(context.spacing.xxs),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.primary,
                   shape: BoxShape.circle,
@@ -847,7 +845,7 @@ class ChatWidgetState extends State<ChatWidget> {
                     BoxShadow(
                       color: Theme.of(
                         context,
-                      ).colorScheme.shadow.withValues(alpha: 0.3),
+                      ).colorScheme.shadow.withValues(alpha: context.alpha.a30),
                       blurRadius: 4,
                       offset: Offset(0, 2),
                     ),
@@ -855,7 +853,7 @@ class ChatWidgetState extends State<ChatWidget> {
                 ),
                 child: Icon(
                   Icons.edit,
-                  size: 14,
+                  size: context.sizes.iconXs,
                   color: Theme.of(context).colorScheme.onPrimary,
                 ),
               ),
@@ -920,7 +918,7 @@ class ChatWidgetState extends State<ChatWidget> {
       showModalBottomSheet(
         context: context,
         builder: (context) => Container(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(context.spacing.m),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -931,13 +929,13 @@ class ChatWidgetState extends State<ChatWidget> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: context.spacing.m),
               ...availableModels.map((model) => ListTile(
                 leading: Icon(
                   Icons.model_training,
                   color: model == settings.siliconflowModel 
                       ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                      : Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a60),
                 ),
                 title: Text(model),
                 trailing: model == settings.siliconflowModel 
@@ -1009,7 +1007,7 @@ class ChatWidgetState extends State<ChatWidget> {
       height: 8,
       width: 8,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
         shape: BoxShape.circle,
       ),
     );

@@ -7,6 +7,7 @@ import 'package:app/features/projects/application/services/file_system_service.d
 import 'package:app/core/utils/dialog_utils.dart';
 import 'package:app/core/utils/snackbar_utils.dart';
 import 'package:app/core/utils/file_operations_utils.dart';
+import 'package:app/core/theme/app_theme_extensions.dart';
 import 'file_tree_node.dart';
 import 'file_tree_builder.dart';
 
@@ -537,22 +538,12 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
               decoration: BoxDecoration(
                 color:
                     isSelected
-                        ? Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.3)
+                        ? Theme.of(context).colorScheme.primary.withValues(alpha: context.alpha.a30)
                         : isDropTarget && canAcceptDrop
-                        ? Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.3)
+                        ? Theme.of(context).colorScheme.primary.withValues(alpha: context.alpha.a30)
                         : (entry.index % 2 == 0
-                            ? Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest
-                                .withValues(alpha: 0.08)
-                            : Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest
-                                .withValues(alpha: 0.03)),
+                            ? Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a10)
+                            : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a05)),
                 border:
                     isSelected
                         ? Border(
@@ -575,9 +566,9 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
                 onLongPress: () => _showContextMenu(node, context),
                 onSecondaryTap: () => _showContextMenu(node, context),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 4.0,
-                    horizontal: 4.0,
+                  padding: EdgeInsets.symmetric(
+                    vertical: context.spacing.xxs,
+                    horizontal: context.spacing.xxs,
                   ),
                   child: Row(
                     children: [
@@ -591,9 +582,9 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
                             node.isDirectory
                                 ? Theme.of(context).colorScheme.secondary
                                 : Theme.of(context).colorScheme.primary,
-                        size: 20,
+                        size: context.sizes.iconL,
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: context.spacing.xs),
                       Expanded(
                         child: Text(
                           node.name,
@@ -605,7 +596,7 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
                         Icon(
                           Icons.add,
                           color: Theme.of(context).colorScheme.primary,
-                          size: 16,
+                          size: context.sizes.iconS,
                         ),
                     ],
                   ),
@@ -617,17 +608,12 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
               node: node,
               feedback: Material(
                 elevation: 4.0,
-                borderRadius: BorderRadius.circular(8.0),
+                borderRadius: BorderRadius.circular(context.radius.m),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 8.0,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: context.spacing.m, vertical: context.spacing.xs),
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHigh.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(8.0),
+                    color: Theme.of(context).colorScheme.surfaceContainerHigh.withValues(alpha: context.alpha.a20),
+                    borderRadius: BorderRadius.circular(context.radius.m),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -642,15 +628,13 @@ class _FileTreeWidgetState extends State<FileTreeWidget> {
                             node.isDirectory
                                 ? Theme.of(context).colorScheme.secondary
                                 : Theme.of(context).colorScheme.primary,
-                        size: 20,
+                        size: context.sizes.iconL,
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: context.spacing.xs),
                       Text(
                         node.name,
                         style: TextStyle(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurface.withValues(alpha: 0.7),
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),

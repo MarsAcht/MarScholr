@@ -141,7 +141,7 @@ class AppSidebar extends StatelessWidget {
     ).toList();
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: EdgeInsets.symmetric(vertical: context.spacing.s),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -199,24 +199,24 @@ class AppSidebar extends StatelessWidget {
         children: [
           if (showExpanded) ...[
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: EdgeInsets.symmetric(horizontal: context.spacing.m, vertical: context.spacing.xs),
               child: Row(
                 children: [
                   Text(
                     'Open Files',
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a60),
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                       letterSpacing: 0.5,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: context.spacing.xs),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
+                      color: Theme.of(context).colorScheme.primary.withValues(alpha: context.alpha.a10),
+                      borderRadius: BorderRadius.circular(context.radius.m),
                     ),
                     child: Text(
                       '${openTabs.length}',
@@ -251,13 +251,13 @@ class AppSidebar extends StatelessWidget {
     final isActive = index == activeIndex && tab.type != TabType.settings;
     
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+      margin: EdgeInsets.symmetric(horizontal: context.spacing.xs, vertical: 1),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: () => onTabSelected(index),
-          borderRadius: BorderRadius.circular(12),
-          hoverColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(context.radius.xl),
+          hoverColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a50),
           child: Container(
             height: isPermanent ? 48 : 40,
             padding: EdgeInsets.symmetric(vertical: context.spacing.xs),
@@ -349,7 +349,7 @@ class AppSidebar extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             onTap: onToggleCollapse,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(context.radius.l),
             child: Container(
               height: context.sizes.controlHeight,
               decoration: BoxDecoration(

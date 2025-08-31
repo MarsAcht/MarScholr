@@ -35,7 +35,6 @@ class OverlayTabContainerState extends State<OverlayTabContainer> {
     _overlayManager = OverlayManager();
     
     // Register overlay factories
-    _overlayManager.registerFactory('home', StaticOverlayFactory('home', homeOverlay));
     _overlayManager.registerFactory('projects', StaticOverlayFactory('projects', projectsOverlay));
     _overlayManager.registerFactory('chat-menu', StaticOverlayFactory('chat-menu', chatMenuOverlay));
     _overlayManager.registerFactory('settings', StaticOverlayFactory('settings', settingsOverlay));
@@ -44,7 +43,6 @@ class OverlayTabContainerState extends State<OverlayTabContainer> {
     
     // Initialize with permanent overlays
     _overlayManager.initializePermanentOverlays([
-      homeOverlay,
       projectsOverlay,
       chatMenuOverlay,
     ]);
@@ -122,8 +120,6 @@ class OverlayTabContainerState extends State<OverlayTabContainer> {
   /// Convert overlay to legacy TabType
   TabType _getTabType(OverlayPage overlay) {
     switch (overlay.id) {
-      case 'home':
-        return TabType.home;
       case 'projects':
         return TabType.projects;
       case 'chat-menu':
@@ -136,7 +132,7 @@ class OverlayTabContainerState extends State<OverlayTabContainer> {
         } else if (overlay.id.startsWith('chat_')) {
           return TabType.chat;
         }
-        return TabType.home; // Fallback
+        return TabType.projects; // Fallback
     }
   }
 

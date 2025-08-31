@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:app/core/theme/app_theme_extensions.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 class CustomPdfViewer extends StatefulWidget {
@@ -168,12 +169,12 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
     return Column(
       children: [
         Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          height: context.sizes.toolbarHeight - 12,
+          padding: EdgeInsets.symmetric(horizontal: context.spacing.xs),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.1),
+            color: Theme.of(context).colorScheme.surface.withValues(alpha: context.alpha.a10),
             border: Border(
-              bottom: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.3), width: 1),
+              bottom: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: context.alpha.a30), width: 1),
             ),
           ),
           child: Row(
@@ -183,7 +184,7 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
                 child: IconButton(
                   icon: const Icon(Icons.zoom_out),
                   onPressed: _zoomOut,
-                  iconSize: 20,
+                  iconSize: context.sizes.iconL,
                 ),
               ),
               Tooltip(
@@ -191,20 +192,20 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
                 child: IconButton(
                   icon: const Icon(Icons.zoom_in),
                   onPressed: _zoomIn,
-                  iconSize: 20,
+                  iconSize: context.sizes.iconL,
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: context.spacing.xs),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: EdgeInsets.symmetric(horizontal: context.spacing.xs, vertical: context.spacing.xxs),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.3)),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a30),
+                  borderRadius: BorderRadius.circular(context.radius.m),
+                  border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: context.alpha.a30)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.search, size: 16),
+                    Icon(Icons.search, size: context.sizes.iconS),
                     const SizedBox(width: 6),
                     Text('${(_zoomFactor * 100).toStringAsFixed(0)}%'),
                   ],
@@ -216,7 +217,7 @@ class _CustomPdfViewerState extends State<CustomPdfViewer>
                 child: IconButton(
                   icon: const Icon(Icons.fit_screen),
                   onPressed: _resetZoom,
-                  iconSize: 20,
+                  iconSize: context.sizes.iconL,
                 ),
               ),
             ],

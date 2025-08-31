@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:app/app/home/home_page.dart';
 import 'package:app/features/projects/presentation/pages/project_page.dart';
 import 'package:app/features/settings/presentation/pages/setting_page.dart';
 import 'package:app/features/chat/presentation/pages/chat_page.dart';
@@ -12,7 +11,7 @@ import 'package:app/features/projects/domain/models/project.dart';
 import 'package:app/core/services/event_bus.dart';
 
 // Tab types
-enum TabType { home, projects, chatMenu, settings, chat, project }
+enum TabType { projects, chatMenu, settings, chat, project }
 
 class AppTab {
   final String id;
@@ -71,14 +70,6 @@ class TabContainerState extends State<TabContainer> {
 
   void _initializeTabs() {
     _tabs = [
-      AppTab(
-        id: 'home',
-        title: 'Home',
-        icon: Icons.home,
-        type: TabType.home,
-        removable: false,
-        content: const HomePage(key: ValueKey('home-page')),
-      ),
       AppTab(
         id: 'projects',
         title: 'Projects',
@@ -336,4 +327,3 @@ class TabContainerState extends State<TabContainer> {
     );
   }
 }
-

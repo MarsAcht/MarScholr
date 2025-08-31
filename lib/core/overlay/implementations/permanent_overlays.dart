@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../overlay_page.dart';
-import 'package:app/app/home/home_page.dart';
 import 'package:app/features/projects/presentation/pages/project_page.dart';
 import 'package:app/features/chat/presentation/pages/chat_history_page.dart';
 
@@ -64,14 +63,6 @@ class StaticOverlayFactory extends OverlayFactory {
 }
 
 /// Predefined static overlays
-final homeOverlay = StaticOverlay(
-  id: 'home',
-  title: 'Home', 
-  icon: Icons.home,
-  priority: 0,
-  builder: (context) => const HomePage(key: ValueKey('home-page')),
-);
-
 final projectsOverlay = StaticOverlay(
   id: 'projects',
   title: 'Projects',

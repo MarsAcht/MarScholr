@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:app/core/theme/app_theme_extensions.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as path;
 import 'package:app/features/projects/application/services/file_system_service.dart';
@@ -89,7 +90,7 @@ class _PathSelectorState extends State<PathSelector> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(context.spacing.m),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,21 +99,21 @@ class _PathSelectorState extends State<PathSelector> {
             'Select Projects Directory',
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: context.spacing.m),
           Text(
             'Choose a directory where your LaTeX projects are stored or where you want to create new ones.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: context.spacing.xs),
           if (_errorMessage != null)
             Container(
-              padding: const EdgeInsets.all(12),
-              margin: const EdgeInsets.only(bottom: 16),
+              padding: EdgeInsets.all(context.spacing.s),
+              margin: EdgeInsets.only(bottom: context.spacing.m),
               decoration: BoxDecoration(
                 color: Theme.of(
                   context,
-                ).colorScheme.error.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
+                ).colorScheme.error.withValues(alpha: context.alpha.a10),
+                borderRadius: BorderRadius.circular(context.radius.m),
                 border: Border.all(
                   color: Theme.of(context).colorScheme.error,
                   width: 1,
@@ -124,7 +125,7 @@ class _PathSelectorState extends State<PathSelector> {
                     Icons.error_outline,
                     color: Theme.of(context).colorScheme.error,
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: context.spacing.s),
                   Expanded(
                     child: Text(
                       _errorMessage!,
@@ -136,13 +137,13 @@ class _PathSelectorState extends State<PathSelector> {
                 ],
               ),
             ),
-          const SizedBox(height: 16),
+          SizedBox(height: context.spacing.m),
           _isLoading
               ? const Center(child: CircularProgressIndicator())
               : Container(
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(context.spacing.s),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(context.radius.m),
                   border: Border.all(
                     color: Theme.of(context).dividerColor,
                     width: 1,
@@ -158,7 +159,7 @@ class _PathSelectorState extends State<PathSelector> {
                               _selectedPath == null
                                   ? Theme.of(
                                     context,
-                                  ).colorScheme.onSurface.withValues(alpha: 0.4)
+                                  ).colorScheme.onSurface.withValues(alpha: context.alpha.a40)
                                   : Theme.of(context).colorScheme.onSurface,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -172,7 +173,7 @@ class _PathSelectorState extends State<PathSelector> {
                   ],
                 ),
               ),
-          const SizedBox(height: 16),
+          SizedBox(height: context.spacing.m),
           if (_selectedPath != null)
             Text(
               'Selected directory contains:',
@@ -229,24 +230,22 @@ class _PathSelectorState extends State<PathSelector> {
                 final dirs = entities.whereType<Directory>().toList();
 
                 if (dirs.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8.0),
-                    child: Text(
-                      'No directories found. You can create new projects here.',
-                    ),
+                  return Padding(
+                    padding: EdgeInsets.symmetric(vertical: context.spacing.xs),
+                    child: const Text('No directories found. You can create new projects here.'),
                   );
                 }
 
                 return Container(
                   height: 150,
-                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  margin: EdgeInsets.symmetric(vertical: context.spacing.xs),
                   decoration: BoxDecoration(
                     border: Border.all(
                       color: Theme.of(
                         context,
-                      ).dividerColor.withValues(alpha: 0.5),
+                      ).dividerColor.withValues(alpha: context.alpha.a50),
                     ),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(context.radius.m),
                   ),
                   child: ListView.builder(
                     itemCount: dirs.length > 5 ? 5 : dirs.length,

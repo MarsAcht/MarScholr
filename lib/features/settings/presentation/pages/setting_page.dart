@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:app/features/settings/domain/models/user_settings.dart';
+import 'package:app/core/theme/app_theme_extensions.dart';
 
 class SettingsDialog extends StatefulWidget {
   const SettingsDialog({super.key});
@@ -32,10 +33,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
         ),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(context.radius.xxl),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
+              color: Colors.black.withValues(alpha: context.alpha.a10),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),
@@ -46,12 +47,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
           children: [
             // Header with close button
             Container(
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.all(context.spacing.l),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(24),
-                  topRight: Radius.circular(24),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a30),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(context.radius.xxl),
+                  topRight: Radius.circular(context.radius.xxl),
                 ),
               ),
               child: Row(
@@ -59,9 +60,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   Icon(
                     Icons.settings,
                     color: Theme.of(context).colorScheme.primary,
-                    size: 20,
+                    size: context.sizes.iconL,
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: context.spacing.s),
                   Text(
                     'Settings',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -75,7 +76,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     icon: const Icon(Icons.close),
                     tooltip: 'Close',
                     style: IconButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a50),
                     ),
                   ),
                 ],
@@ -167,7 +168,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
     return StatefulBuilder(
       builder: (context, setState) {
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: EdgeInsets.all(context.spacing.l),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -176,10 +177,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 'Configure your application preferences and AI chat settings',
                 style: TextStyle(
                   fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                 ),
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: context.spacing.l),
 
               // AI Chat Settings Section
               _buildSettingsCard(
@@ -189,7 +190,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 children: [
                   // API Key Section
                   _buildSubsectionHeader(context, 'API Configuration'),
-                  const SizedBox(height: 12),
+                  SizedBox(height: context.spacing.s),
                   
                   _buildInputField(
                     context,
@@ -226,12 +227,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     },
                   ),
                   
-                  const SizedBox(height: 8),
+                  SizedBox(height: context.spacing.xs),
                   _buildHelperText(context, 'Your API key is stored locally and never shared.'),
                   
-                  const SizedBox(height: 24),
+                  SizedBox(height: context.spacing.l),
                   _buildSubsectionHeader(context, 'Model Configuration'),
-                  const SizedBox(height: 12),
+                  SizedBox(height: context.spacing.s),
                   
                   _buildInputField(
                     context,
@@ -240,7 +241,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     hintText: 'e.g., Qwen/QwQ-32B-Preview',
                   ),
                   
-                  const SizedBox(height: 16),
+                  SizedBox(height: context.spacing.m),
                   
                   // Advanced Parameters in cleaner layout
                   ExpansionTile(
@@ -264,7 +265,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     backgroundColor: Colors.transparent,
                     collapsedBackgroundColor: Colors.transparent,
                     tilePadding: EdgeInsets.zero,
-                    childrenPadding: const EdgeInsets.only(top: 16),
+                    childrenPadding: EdgeInsets.only(top: context.spacing.m),
                     children: [
                       Row(
                         children: [
@@ -277,7 +278,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                               inputType: TextInputType.number,
                             ),
                           ),
-                          const SizedBox(width: 16),
+                          SizedBox(width: context.spacing.m),
                           Expanded(
                             child: _buildCompactInputField(
                               context,
@@ -289,7 +290,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: context.spacing.m),
                       Row(
                         children: [
                           Expanded(
@@ -301,7 +302,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                               inputType: const TextInputType.numberWithOptions(decimal: true),
                             ),
                           ),
-                          const SizedBox(width: 16),
+                          SizedBox(width: context.spacing.m),
                           Expanded(
                             child: _buildCompactInputField(
                               context,
@@ -313,7 +314,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: context.spacing.m),
                       _buildCompactInputField(
                         context,
                         label: 'Frequency Penalty',
@@ -326,7 +327,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 ],
               ),
 
-              const SizedBox(height: 24),
+              SizedBox(height: context.spacing.l),
 
               // UI Settings Section
               _buildSettingsCard(
@@ -342,7 +343,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         size: 16,
                       ),
-                      const SizedBox(width: 12),
+                      SizedBox(width: context.spacing.s),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -403,12 +404,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
                       const SizedBox(height: 8),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        padding: EdgeInsets.symmetric(horizontal: context.spacing.m, vertical: context.spacing.xxs),
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(12),
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a30),
+                          borderRadius: BorderRadius.circular(context.radius.xl),
                           border: Border.all(
-                            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                            color: Theme.of(context).colorScheme.outline.withValues(alpha: context.alpha.a20),
                           ),
                         ),
                         child: DropdownButtonHideUnderline(
@@ -440,7 +441,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 ],
               ),
 
-              const SizedBox(height: 32),
+              SizedBox(height: context.spacing.l + context.spacing.s),
 
               // Action buttons
               Row(
@@ -451,14 +452,14 @@ class _SettingsDialogState extends State<SettingsDialog> {
                       icon: const Icon(Icons.close),
                       label: const Text('Cancel'),
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        padding: EdgeInsets.symmetric(vertical: context.spacing.m),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(context.radius.xl),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  SizedBox(width: context.spacing.m),
                   Expanded(
                     flex: 2,
                     child: FilledButton.icon(
@@ -478,9 +479,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                       icon: const Icon(Icons.save),
                       label: const Text('Save Settings'),
                       style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        padding: EdgeInsets.symmetric(vertical: context.spacing.m),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(context.radius.xl),
                         ),
                       ),
                     ),
@@ -488,7 +489,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 ],
               ),
               
-              const SizedBox(height: 16),
+              SizedBox(height: context.spacing.m),
             ],
           ),
         );
@@ -507,14 +508,14 @@ class _SettingsDialogState extends State<SettingsDialog> {
       elevation: 0,
       color: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(context.radius.xxl),
         side: BorderSide(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: context.alpha.a20),
           width: 1,
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: EdgeInsets.all(context.spacing.l),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -578,7 +579,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
             fontSize: 12,
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: context.spacing.xs),
         TextField(
           controller: controller,
           obscureText: obscureText,
@@ -587,20 +588,20 @@ class _SettingsDialogState extends State<SettingsDialog> {
           decoration: InputDecoration(
             hintText: hintText,
             filled: true,
-            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a30),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(context.radius.xl),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(context.radius.xl),
               borderSide: BorderSide(
                 color: Theme.of(context).colorScheme.primary,
                 width: 2,
               ),
             ),
             suffixIcon: suffixIcon,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            contentPadding: EdgeInsets.symmetric(horizontal: context.spacing.m, vertical: context.spacing.m),
           ),
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurface,
@@ -630,26 +631,26 @@ class _SettingsDialogState extends State<SettingsDialog> {
             fontSize: 12,
           ),
         ),
-        const SizedBox(height: 8),
+          SizedBox(height: context.spacing.xs),
         TextField(
           controller: controller,
           keyboardType: inputType,
           decoration: InputDecoration(
             hintText: hintText,
             filled: true,
-            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a30),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(context.radius.xl),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(context.radius.xl),
               borderSide: BorderSide(
                 color: Theme.of(context).colorScheme.primary,
                 width: 2,
               ),
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            contentPadding: EdgeInsets.symmetric(horizontal: context.spacing.s, vertical: context.spacing.s),
           ),
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurface,

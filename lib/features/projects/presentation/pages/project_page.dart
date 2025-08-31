@@ -6,6 +6,7 @@ import 'package:app/features/projects/presentation/widgets/path_selector.dart';
 import 'package:app/core/utils/dialog_utils.dart';
 import 'package:app/core/utils/snackbar_utils.dart';
 import 'package:app/app/navigation/tab_container.dart';
+import 'package:app/core/theme/app_theme_extensions.dart';
 
 class ProjectPage extends StatefulWidget {
   const ProjectPage({super.key});
@@ -39,9 +40,10 @@ class _ProjectPageState extends State<ProjectPage> {
 
   Widget _buildHeader(AppState appState) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
+      height: context.sizes.headerHeight,
+      padding: EdgeInsets.symmetric(vertical: 2, horizontal: context.spacing.m),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a30),
         border: Border(
           bottom: BorderSide(
             color: Theme.of(context).dividerColor,
@@ -59,7 +61,7 @@ class _ProjectPageState extends State<ProjectPage> {
             Icons.folder,
             color: Theme.of(context).colorScheme.primary,
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: context.spacing.xs),
           Expanded(
             child: Text(
               'Projects',
@@ -69,7 +71,7 @@ class _ProjectPageState extends State<ProjectPage> {
             ),
           ),
           _buildProjectCounter(appState),
-          const SizedBox(width: 8),
+          SizedBox(width: context.spacing.xs),
           _buildHeaderActions(),
         ],
       ),
@@ -82,12 +84,12 @@ class _ProjectPageState extends State<ProjectPage> {
       builder: (context, snapshot) {
         final count = snapshot.hasData ? snapshot.data!.length : 0;
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: EdgeInsets.symmetric(horizontal: context.spacing.s, vertical: context.spacing.xs / 1.5),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHigh.withValues(alpha: 0.3),
-            borderRadius: BorderRadius.circular(16),
+            color: Theme.of(context).colorScheme.surfaceContainerHigh.withValues(alpha: context.alpha.a30),
+            borderRadius: BorderRadius.circular(context.radius.xxl),
             border: Border.all(
-              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: context.alpha.a20),
               width: 1,
             ),
           ),
@@ -114,19 +116,19 @@ class _ProjectPageState extends State<ProjectPage> {
           icon: const Icon(Icons.refresh),
           onPressed: () => setState(() {}),
           tooltip: 'Refresh Projects',
-          iconSize: 20,
+          iconSize: context.sizes.iconL,
         ),
         IconButton(
           icon: const Icon(Icons.folder_open),
           onPressed: _showPathSelectorDialog,
           tooltip: 'Set Projects Directory',
-          iconSize: 20,
+          iconSize: context.sizes.iconL,
         ),
         IconButton(
           icon: const Icon(Icons.add),
           onPressed: () => _handleCreateProject(context, appState),
           tooltip: 'Create New Project',
-          iconSize: 20,
+          iconSize: context.sizes.iconL,
         ),
       ],
     );
@@ -254,39 +256,39 @@ class _ProjectPageState extends State<ProjectPage> {
     AppState appState,
   ) {
     return Card(
-      margin: const EdgeInsets.all(4),
+      margin: EdgeInsets.all(context.spacing.xxs),
       clipBehavior: Clip.antiAlias,
       elevation: 0,
       color: Theme.of(
         context,
-      ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+      ).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a10),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(context.radius.xl),
         side: BorderSide(
           color: Theme.of(
             context,
-          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+          ).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a10),
           width: 1,
         ),
       ),
       child: InkWell(
         onTap: () => _openProject(context, project, appState),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(context.spacing.m),
           child: Row(
             children: [
               CircleAvatar(
                 backgroundColor: Theme.of(
                   context,
-                ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+                ).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a10),
                 child: Icon(
                   Icons.folder,
                   color: Theme.of(
                     context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.7),
+                  ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                 ),
               ),
-              const SizedBox(width: 16),
+              SizedBox(width: context.spacing.m),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,13 +308,13 @@ class _ProjectPageState extends State<ProjectPage> {
                 ),
               IconButton(
                 icon: const Icon(Icons.edit),
-                iconSize: 16,
+                iconSize: context.sizes.iconS,
                 onPressed: () => _showRenameProjectDialog(project, appState),
                 tooltip: 'Rename project',
               ),
               IconButton(
                 icon: const Icon(Icons.delete),
-                iconSize: 16,
+                iconSize: context.sizes.iconS,
                 onPressed:
                     () async => await _showDeleteConfirmationDialog(
                       context,
@@ -339,7 +341,7 @@ class _ProjectPageState extends State<ProjectPage> {
             size: 16,
             color: Theme.of(
               context,
-            ).colorScheme.onSurface.withValues(alpha: 0.7),
+            ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
           ),
           const SizedBox(width: 4),
           Text(
@@ -347,7 +349,7 @@ class _ProjectPageState extends State<ProjectPage> {
             style: TextStyle(
               color: Theme.of(
                 context,
-              ).colorScheme.onSurface.withValues(alpha: 0.7),
+              ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
             ),
           ),
         ],

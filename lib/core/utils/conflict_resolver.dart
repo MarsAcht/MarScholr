@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as path;
+import 'package:app/core/theme/app_theme_extensions.dart';
 
 enum ConflictResolution { cancel, overwrite, rename }
 
@@ -72,14 +73,14 @@ class ConflictResolver {
             Text(
               'There is already a $typeLabel named "$name" in this location.',
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: context.spacing.s),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(context.spacing.s),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(8),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a30),
+                borderRadius: BorderRadius.circular(context.radius.m),
                 border: Border.all(
-                  color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+                  color: Theme.of(context).colorScheme.outline.withValues(alpha: context.alpha.a30),
                 ),
               ),
               child: Column(
@@ -92,13 +93,13 @@ class ConflictResolver {
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: context.spacing.xxs),
                   if (conflict.lastModified != null)
                     Text(
                       'Modified: ${_formatDate(conflict.lastModified!)}',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                       ),
                     ),
                   if (conflict.size != null && !conflict.isDirectory)
@@ -106,13 +107,13 @@ class ConflictResolver {
                       'Size: ${_formatFileSize(conflict.size!)}',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                       ),
                     ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: context.spacing.l),
             Text(
               'What would you like to do?',
               style: TextStyle(
@@ -214,4 +215,3 @@ class ConflictResolver {
     return '${size.toStringAsFixed(1)} ${suffixes[i]}';
   }
 }
-

@@ -5,6 +5,7 @@ import 'package:app/features/projects/data/repositories/file_system_repository.d
 import 'package:app/core/utils/dialog_utils.dart';
 import 'package:app/core/utils/file_operations_utils.dart';
 import 'file_tree/file_tree_widget.dart';
+import 'package:app/core/theme/app_theme_extensions.dart';
 import 'file_tree/file_tree_builder.dart';
 
 class FileSelector extends StatefulWidget {
@@ -125,8 +126,8 @@ class _FileSelectorState extends State<FileSelector> {
 
   Widget _buildSearchBox() {
     return Container(
-      padding: const EdgeInsets.all(8),
-      height: 56,
+      padding: EdgeInsets.all(context.spacing.xs),
+      height: context.sizes.toolbarHeight,
       child: TextField(
         controller: _searchController,
         onChanged: _onSearchChanged,
@@ -139,13 +140,13 @@ class _FileSelectorState extends State<FileSelector> {
           hintStyle: TextStyle(
             color: Theme.of(
               context,
-            ).colorScheme.onSurface.withValues(alpha: 0.7),
+            ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
           ),
           prefixIcon: Icon(
             Icons.search,
             color: Theme.of(
               context,
-            ).colorScheme.onSurface.withValues(alpha: 0.7),
+            ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
           ),
           suffixIcon:
               _searchQuery.isNotEmpty
@@ -154,7 +155,7 @@ class _FileSelectorState extends State<FileSelector> {
                       Icons.clear,
                       color: Theme.of(
                         context,
-                      ).colorScheme.onSurface.withValues(alpha: 0.7),
+                      ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                     ),
                     onPressed: () {
                       _searchController.clear();
@@ -163,29 +164,29 @@ class _FileSelectorState extends State<FileSelector> {
                   )
                   : null,
           isDense: true,
-          contentPadding: const EdgeInsets.symmetric(vertical: 8),
+          contentPadding: EdgeInsets.symmetric(vertical: context.spacing.xs),
           fillColor: Theme.of(
             context,
-          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+          ).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a10),
           filled: true,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(context.radius.m),
             borderSide: BorderSide(
               color: Theme.of(
                 context,
-              ).colorScheme.outline.withValues(alpha: 0.3),
+              ).colorScheme.outline.withValues(alpha: context.alpha.a30),
             ),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(context.radius.m),
             borderSide: BorderSide(
               color: Theme.of(
                 context,
-              ).colorScheme.outline.withValues(alpha: 0.3),
+              ).colorScheme.outline.withValues(alpha: context.alpha.a30),
             ),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(context.radius.m),
             borderSide: BorderSide(
               color: Theme.of(context).colorScheme.primary,
             ),
@@ -197,7 +198,7 @@ class _FileSelectorState extends State<FileSelector> {
 
   Widget _buildActionButtons() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: EdgeInsets.symmetric(horizontal: context.spacing.xs, vertical: context.spacing.xxs),
       child: Row(
         children: [
           Expanded(
@@ -206,14 +207,14 @@ class _FileSelectorState extends State<FileSelector> {
               onPressed: _showCreateFileDialog,
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: context.spacing.xs),
           Expanded(
             child: _buildActionButton(
               icon: Icons.create_new_folder,
               onPressed: _showCreateFolderDialog,
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: context.spacing.xs),
           Expanded(
             child: _buildActionButton(
               icon: Icons.refresh,
@@ -231,46 +232,46 @@ class _FileSelectorState extends State<FileSelector> {
   }) {
     return OutlinedButton(
       style: OutlinedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: EdgeInsets.symmetric(vertical: context.spacing.s),
         side: BorderSide(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: context.alpha.a30),
         ),
         foregroundColor: Theme.of(context).colorScheme.onSurface,
         backgroundColor: Theme.of(
           context,
-        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.radius.m)),
       ),
       onPressed: onPressed,
       child: Icon(
         icon,
         color: Theme.of(context).colorScheme.onSurface,
-        size: 18,
+        size: context.sizes.iconM,
       ),
     );
   }
 
   Widget _buildFileTree() {
     return Container(
-      margin: const EdgeInsets.all(8),
+      margin: EdgeInsets.all(context.spacing.xs),
       decoration: BoxDecoration(
         color: Theme.of(
           context,
-        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a10),
+        borderRadius: BorderRadius.circular(context.radius.m),
         border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: context.alpha.a30),
         ),
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.2),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: context.alpha.a20),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(context.radius.m),
         child: FileTreeWidget(
           key: ValueKey('${widget.project.id}_$_searchQuery'),
           project: widget.project,

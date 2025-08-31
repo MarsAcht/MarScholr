@@ -6,6 +6,7 @@ import 'package:app/features/editor/application/state/project_editor_state.dart'
 import 'package:app/features/editor/presentation/widgets/editor.dart';
 import 'package:app/features/editor/presentation/widgets/editor_state_adapter.dart';
 import 'package:app/features/editor/presentation/widgets/file_selector.dart';
+import 'package:app/core/theme/app_theme_extensions.dart';
 
 class EditorPage extends StatefulWidget {
   final Project project;
@@ -82,12 +83,12 @@ class _EditorPageState extends State<EditorPage> {
                   child: Center(
                     child: Container(
                       width: 2,
-                      height: 40,
+                      height: context.sizes.controlHeight,
                       decoration: BoxDecoration(
                         color: Theme.of(
                           context,
-                        ).colorScheme.onSurface.withValues(alpha: 0.8),
-                        borderRadius: BorderRadius.circular(4),
+                        ).colorScheme.onSurface.withValues(alpha: context.alpha.a80),
+                        borderRadius: BorderRadius.circular(context.radius.s),
                       ),
                     ),
                   ),

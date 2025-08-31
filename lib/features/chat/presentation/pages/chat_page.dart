@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:app/features/chat/presentation/widgets/chat_widget.dart';
 import 'package:app/features/settings/domain/models/user_settings.dart';
 import 'package:app/core/services/event_bus.dart';
+import 'package:app/features/chat/application/session/chat_session_manager.dart';
 
 class ChatPage extends StatefulWidget {
   final String? chatId;
@@ -76,14 +77,20 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Widget _buildChatWidget() {
-    return Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: ChatWidget(
-        key: _chatKey,
-        useApiService: true,
-        chatId: widget.chatId,
-        modelName: _currentModel,
-      ),
+    return FutureBuilder(
+      future: ChatSessionManager.instance.getOrCreate(widget.chatId ?? ''),
+      builder: (context, snapshot) {
+        // We still render the widget; ChatWidget will lazily bind to the session when available
+        return Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: ChatWidget(
+            key: _chatKey,
+            useApiService: true,
+            chatId: widget.chatId,
+            modelName: _currentModel,
+          ),
+        );
+      },
     );
   }
 

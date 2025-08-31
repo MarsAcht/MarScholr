@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:app/features/chat/application/services/chat_history_service.dart';
 import 'package:app/app/navigation/tab_container.dart';
+import 'package:app/core/theme/app_theme_extensions.dart';
 
 /// Chat History Page - shows list of chat histories
 class ChatHistoryPage extends StatefulWidget {
@@ -30,9 +31,10 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
         children: [
           // Header
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
+            height: context.sizes.headerHeight,
+            padding: EdgeInsets.symmetric(vertical: 2, horizontal: context.spacing.m),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a30),
               border: Border(
                 bottom: BorderSide(
                   color: Theme.of(context).dividerColor,
@@ -50,7 +52,7 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
                   Icons.chat,
                   color: Theme.of(context).colorScheme.primary,
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: context.spacing.xs),
                 Expanded(
                   child: Text(
                     'Chat Histories',
@@ -63,13 +65,13 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
                   icon: const Icon(Icons.refresh),
                   onPressed: _refreshChatHistories,
                   tooltip: 'Refresh',
-                  iconSize: 20,
+                  iconSize: context.sizes.iconL,
                 ),
                 IconButton(
                   icon: const Icon(Icons.add),
                   onPressed: () => _createNewChat(),
                   tooltip: 'New Chat',
-                  iconSize: 20,
+                  iconSize: context.sizes.iconL,
                 ),
               ],
             ),
@@ -104,7 +106,7 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
                 Icon(
                   Icons.chat_bubble_outline,
                   size: 64,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a30),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -117,7 +119,7 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
                 Text(
                   'Click the + button to start a new chat',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a40),
                   ),
                 ),
               ],
@@ -141,32 +143,32 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
 
   Widget _buildChatHistoryItem(Map<String, String> chat) {
     return Card(
-      margin: const EdgeInsets.all(4),
+      margin: EdgeInsets.all(context.spacing.xs),
       clipBehavior: Clip.antiAlias,
       elevation: 0,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a10),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(context.radius.xl),
         side: BorderSide(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a10),
           width: 1,
         ),
       ),
       child: InkWell(
         onTap: () => _openChat(chat['id']!, chat['title']!),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(context.spacing.m),
           child: Row(
             children: [
               // Chat icon
               CircleAvatar(
-                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a10),
                 child: Icon(
                   Icons.chat_bubble,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                 ),
               ),
-              const SizedBox(width: 16),
+              SizedBox(width: context.spacing.m),
               // Chat content
               Expanded(
                 child: Column(
@@ -182,7 +184,7 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
                     Text(
                       chat['lastMessage'] ?? 'No messages',
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a60),
                         fontSize: 13,
                       ),
                       maxLines: 1,
@@ -198,7 +200,7 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
                   Text(
                     chat['date'] ?? '',
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a40),
                       fontSize: 11,
                     ),
                   ),
@@ -208,13 +210,13 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
                     children: [
                       IconButton(
                         icon: const Icon(Icons.edit),
-                        iconSize: 16,
+                        iconSize: context.sizes.iconS,
                         onPressed: () => _showRenameChatDialog(chat),
                         tooltip: 'Rename chat',
                       ),
                       IconButton(
                         icon: const Icon(Icons.delete),
-                        iconSize: 16,
+                        iconSize: context.sizes.iconS,
                         onPressed: () => _showDeleteChatDialog(chat),
                         tooltip: 'Delete chat',
                       ),

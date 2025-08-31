@@ -54,6 +54,10 @@ class TabContainerState extends State<TabContainer> {
   StreamSubscription<ChatEvent>? _chatEventSubscription;
   StreamSubscription<ProjectEvent>? _projectEventSubscription;
 
+  // Stable slot management to avoid disposing/moving tab widgets when list order changes
+  final Map<String, int> _slotByTabId = {}; // tab.id -> slot index
+  final List<Widget> _slotChildren = [];    // stable children for IndexedStack
+
   @override
   void initState() {
     super.initState();
@@ -95,6 +99,18 @@ class TabContainerState extends State<TabContainer> {
         content: const SizedBox.shrink(),
       ),
     ];
+
+    // Ensure permanent tabs get stable slots
+    for (final tab in _tabs) {
+      _ensureSlot(tab);
+    }
+  }
+
+  void _ensureSlot(AppTab tab) {
+    if (_slotByTabId.containsKey(tab.id)) return;
+    final slotIndex = _slotChildren.length;
+    _slotByTabId[tab.id] = slotIndex;
+    _slotChildren.add(KeyedSubtree(key: ValueKey(tab.id), child: tab.content));
   }
   
   void _initializeEventListeners() {
@@ -155,6 +171,7 @@ class TabContainerState extends State<TabContainer> {
 
     setState(() {
       _tabs.add(newTab);
+      _ensureSlot(newTab);
       _activeTabIndex = _tabs.length - 1;
     });
   }
@@ -183,6 +200,7 @@ class TabContainerState extends State<TabContainer> {
 
     setState(() {
       _tabs.add(newTab);
+      _ensureSlot(newTab);
       _activeTabIndex = _tabs.length - 1;
     });
   }
@@ -193,13 +211,24 @@ class TabContainerState extends State<TabContainer> {
     }
 
     setState(() {
-      _tabs.removeAt(index);
-      if (_activeTabIndex >= _tabs.length) {
+      final wasActive = _activeTabIndex == index;
+      final removed = _tabs.removeAt(index);
+
+      // If it's a removable tab with a slot, blank out its slot instead of removing child.
+      final slotIdx = _slotByTabId.remove(removed.id);
+      if (slotIdx != null && slotIdx >= 0 && slotIdx < _slotChildren.length) {
+        _slotChildren[slotIdx] = const SizedBox.shrink();
+      }
+
+      if (_tabs.isEmpty) {
         _activeTabIndex = 0;
-      } else if (_activeTabIndex >= index && _activeTabIndex > 0) {
+        return;
+      }
+
+      if (wasActive) {
+        _activeTabIndex = index < _tabs.length ? index : _tabs.length - 1;
+      } else if (_activeTabIndex > index) {
         _activeTabIndex--;
-      } else if (_activeTabIndex == index) {
-        _activeTabIndex = 0;
       }
     });
   }
@@ -217,18 +246,17 @@ class TabContainerState extends State<TabContainer> {
     if (index != -1) {
       setState(() {
         final shortTitle = newTitle.length > 20 ? '${newTitle.substring(0, 20)}...' : newTitle;
+        final existing = _tabs[index];
+        // Preserve the existing content widget to avoid destroying in-flight state (e.g., streaming)
         _tabs[index] = AppTab(
-          id: _tabs[index].id,
+          id: existing.id,
           title: shortTitle,
-          icon: _tabs[index].icon,
-          type: _tabs[index].type,
-          removable: _tabs[index].removable,
-          content: ChatPage(
-            key: ValueKey('chat-$chatId'),
-            chatId: chatId, 
-            chatTitle: newTitle,
-          ),
+          icon: existing.icon,
+          type: existing.type,
+          removable: existing.removable,
+          content: existing.content,
           chatId: chatId,
+          projectId: existing.projectId,
         );
       });
     }
@@ -246,24 +274,15 @@ class TabContainerState extends State<TabContainer> {
     if (index != -1) {
       setState(() {
         final shortTitle = newTitle.length > 20 ? '${newTitle.substring(0, 20)}...' : newTitle;
-        final updatedProject = Project(
-          id: newProjectId,
-          title: newTitle,
-          createdAt: DateTime.now(),
-          lastModified: DateTime.now(),
-          documents: [],
-        );
-        
+        final existing = _tabs[index];
+        // Preserve existing editor content to avoid tearing down editor state during renames
         _tabs[index] = AppTab(
           id: 'project-$newProjectId',
           title: shortTitle,
-          icon: _tabs[index].icon,
-          type: _tabs[index].type,
-          removable: _tabs[index].removable,
-          content: EditorPage(
-            key: ValueKey('project-$newProjectId'),
-            project: updatedProject,
-          ),
+          icon: existing.icon,
+          type: existing.type,
+          removable: existing.removable,
+          content: existing.content,
           projectId: newProjectId,
         );
       });
@@ -313,11 +332,20 @@ class TabContainerState extends State<TabContainer> {
                 onTabClosed: closeTab,
               ),
               Expanded(
-                child: IndexedStack(
-                  index: _activeTabIndex < _tabs.length ? _activeTabIndex : 0,
-                  children: _tabs.isNotEmpty 
-                      ? _tabs.map((tab) => tab.content).toList()
-                      : [const Center(child: Text('No tabs available'))],
+                child: Builder(
+                  builder: (_) {
+                    if (_tabs.isEmpty) {
+                      return const Center(child: Text('No tabs available'));
+                    }
+                    final activeTab = _tabs[_activeTabIndex];
+                    final slotIndex = _slotByTabId[activeTab.id] ?? 0;
+                    return IndexedStack(
+                      index: slotIndex,
+                      children: _slotChildren.isEmpty
+                          ? [const SizedBox.shrink()]
+                          : _slotChildren,
+                    );
+                  },
                 ),
               ),
             ],

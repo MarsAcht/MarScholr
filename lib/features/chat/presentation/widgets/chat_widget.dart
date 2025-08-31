@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:app/features/chat/application/services/chat_service.dart';
@@ -57,8 +58,9 @@ class ChatWidgetState extends State<ChatWidget> {
   // Last save timestamp to avoid too frequent saves
   DateTime? _lastSave;
 
-  // Stream subscription for cancelling ongoing requests
+  // Stream/Subscription for streaming responses
   Stream<String>? _currentStream;
+  StreamSubscription<String>? _streamSubscription;
   bool _shouldCancelStream = false;
 
   // Chat service for API communication
@@ -171,6 +173,12 @@ class ChatWidgetState extends State<ChatWidget> {
 
   @override
   void dispose() {
+    // Cancel any in-flight streaming to avoid leaked connections
+    if (_isStreaming) {
+      _cancelStreaming();
+    }
+    _streamSubscription?.cancel();
+    _streamSubscription = null;
     // Save chat history before disposing
     if (_messages.isNotEmpty && _chatId != null && _chatId!.isNotEmpty) {
       debugPrint(
@@ -200,6 +208,7 @@ class ChatWidgetState extends State<ChatWidget> {
   void addUserMessage(String message) {
     if (message.trim().isEmpty) return;
 
+    if (!mounted) return;
     setState(() {
       _messages.add(ChatMessage(text: message, isUser: true));
     });
@@ -213,6 +222,7 @@ class ChatWidgetState extends State<ChatWidget> {
 
   /// Add or update the last assistant message (handles both new messages and streaming updates)
   void addOrUpdateAssistantMessage(String content, {bool isStreaming = false}) {
+    if (!mounted) return;
     setState(() {
       if (isStreaming && _messages.isNotEmpty && !_messages.last.isUser) {
         // Update existing assistant message for streaming
@@ -230,9 +240,9 @@ class ChatWidgetState extends State<ChatWidget> {
     });
 
     // Auto-scroll during streaming updates for better UX
-    _scrollToBottom();
+    if (mounted) _scrollToBottom();
 
-    if (!isStreaming) {
+    if (!isStreaming && mounted) {
       debugPrint('Added assistant message, now have ${_messages.length} messages');
       _saveChatHistory();
     }
@@ -240,6 +250,7 @@ class ChatWidgetState extends State<ChatWidget> {
 
   /// Set the typing indicator visibility
   void setTyping(bool isTyping) {
+    if (!mounted) return;
     setState(() {
       _isTyping = isTyping;
     });
@@ -436,48 +447,62 @@ class ChatWidgetState extends State<ChatWidget> {
   Future<void> _handleStreamingResponse(String userMessage) async {
     String accumulatedContent = '';
     _shouldCancelStream = false;
-    
+    if (!mounted) return;
     setState(() {
       _isStreaming = true;
     });
-    
+
     try {
       _currentStream = _chatService!.sendMessageStream(userMessage);
-      await for (final chunk in _currentStream!) {
-        if (_shouldCancelStream) {
-          break;
-        }
-        accumulatedContent += chunk;
-        // Trim leading whitespace and newlines from accumulated content
-        final trimmedContent = accumulatedContent.trimLeft();
-        addOrUpdateAssistantMessage(trimmedContent, isStreaming: true);
-      }
+      _streamSubscription = _currentStream!.listen(
+        (chunk) {
+          if (_shouldCancelStream || !mounted) return;
+          accumulatedContent += chunk;
+          final trimmedContent = accumulatedContent.trimLeft();
+          addOrUpdateAssistantMessage(trimmedContent, isStreaming: true);
+        },
+        onError: (e) {
+          if (_shouldCancelStream || !mounted) return;
+          setState(() {
+            _errorMessage = 'Streaming error: ${e.toString()}';
+          });
+        },
+        onDone: () {
+          if (!mounted) return;
+          setState(() {
+            _isStreaming = false;
+          });
+          _currentStream = null;
+          _streamSubscription = null;
+          if (!_shouldCancelStream) {
+            _saveChatHistory();
+          }
+        },
+        cancelOnError: true,
+      );
     } catch (e) {
-      if (!_shouldCancelStream) {
+      if (!_shouldCancelStream && mounted) {
         setState(() {
           _errorMessage = 'Streaming error: ${e.toString()}';
+          _isStreaming = false;
         });
       }
-    } finally {
-      setState(() {
-        _isStreaming = false;
-      });
       _currentStream = null;
-      
-      // Save chat history after streaming is complete (only if not cancelled)
-      if (!_shouldCancelStream) {
-        _saveChatHistory();
-      }
+      _streamSubscription = null;
     }
   }
 
   /// Cancel the current streaming response
   void _cancelStreaming() {
     _shouldCancelStream = true;
-    setState(() {
-      _isStreaming = false;
-      _isTyping = false;
-    });
+    _streamSubscription?.cancel();
+    _streamSubscription = null;
+    if (mounted) {
+      setState(() {
+        _isStreaming = false;
+        _isTyping = false;
+      });
+    }
     _currentStream = null;
   }
 
@@ -497,9 +522,11 @@ class ChatWidgetState extends State<ChatWidget> {
     // Add user message to UI
     addUserMessage(userMessage);
     setTyping(true);
-    setState(() {
-      _errorMessage = null;
-    });
+    if (mounted) {
+      setState(() {
+        _errorMessage = null;
+      });
+    }
 
     try {
       // Refresh the chat service with latest settings if using API

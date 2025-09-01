@@ -13,6 +13,20 @@ import 'package:re_highlight/languages/latex.dart';
 import 'package:re_highlight/styles/atom-one-light.dart';
 import 'package:app/features/editor/application/services/pdf_compilation_service.dart';
 import 'package:app/core/theme/app_theme_extensions.dart';
+import 'package:app/features/editor/application/bridge/editor_actions.dart';
+import 'package:app/features/editor/application/tools/tool_registry.dart';
+import 'package:app/features/editor/application/tools/builtins/replace_selection_tool.dart';
+import 'package:app/features/editor/application/tools/builtins/replace_range_tool.dart';
+import 'package:app/features/editor/application/tools/builtins/insert_at_cursor_tool.dart';
+import 'package:app/features/editor/application/tools/builtins/apply_edits_tool.dart';
+import 'package:app/features/editor/application/tools/builtins/get_document_tool.dart';
+import 'package:app/features/editor/application/tools/builtins/get_range_tool.dart';
+import 'package:app/features/editor/application/tools/builtins/get_lines_tool.dart';
+import 'package:app/features/editor/application/tools/builtins/get_selection_tool.dart';
+import 'package:app/features/editor/application/tools/builtins/get_cursor_tool.dart';
+import 'package:app/features/editor/application/tools/builtins/get_context_tool.dart';
+import 'package:app/features/editor/application/tools/builtins/find_tool.dart';
+import 'package:app/features/editor/application/chat/tool_call_parser.dart';
 
 class Editor extends StatefulWidget {
   const Editor({super.key});
@@ -43,6 +57,8 @@ class _EditorState extends State<Editor> {
   String? _currentPdfPath;
   // Compilation status
   bool _isCompiling = false;
+  // Tool-calling: console visibility
+  final ValueNotifier<bool> _showToolConsole = ValueNotifier<bool>(false);
 
   // Find functionality variables
   bool _showFindBar = false;
@@ -80,6 +96,14 @@ class _EditorState extends State<Editor> {
     super.initState();
     // Initialize with empty text, will be updated in didChangeDependencies
     _textController = CodeLineEditingController();
+
+    // Register controller with EditorActions after first frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        final actions = Provider.of<EditorActions?>(context, listen: false);
+        actions?.registerController(_textController);
+      } catch (_) {}
+    });
 
     // Set up keyboard bindings when the widget is first built
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -154,6 +178,11 @@ class _EditorState extends State<Editor> {
 
   @override
   void dispose() {
+    // Unregister
+    try {
+      final actions = Provider.of<EditorActions?>(context, listen: false);
+      actions?.unregisterController(_textController);
+    } catch (_) {}
     _textController.dispose();
     _textFieldFocusNode.dispose();
     _keyboardListenerFocusNode.dispose();
@@ -711,6 +740,15 @@ class _EditorState extends State<Editor> {
           ),
         ),
 
+        // Tool Console (manual JSON input to call tools)
+        ValueListenableBuilder<bool>(
+          valueListenable: _showToolConsole,
+          builder: (context, show, _) {
+            if (!show) return const SizedBox.shrink();
+            return _ToolConsole();
+          },
+        ),
+
         // Lower status bar
         Container(
           color: Theme.of(context).colorScheme.surface.withValues(alpha: context.alpha.a20),
@@ -764,10 +802,101 @@ class _EditorState extends State<Editor> {
                     ),
                   ],
                 ),
+              SizedBox(width: context.spacing.s),
+              OutlinedButton.icon(
+                onPressed: () => _showToolConsole.value = !_showToolConsole.value,
+                icon: const Icon(Icons.extension),
+                label: const Text('Tool Console'),
+              ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ToolConsole extends StatefulWidget {
+  @override
+  State<_ToolConsole> createState() => _ToolConsoleState();
+}
+
+class _ToolConsoleState extends State<_ToolConsole> {
+  final TextEditingController _input = TextEditingController(
+    text: '{"tool":"get_selection","args":{}}',
+  );
+  String _output = '';
+
+  Future<void> _run() async {
+    try {
+      final actions = Provider.of<EditorActions?>(context, listen: false);
+      if (actions == null) {
+        setState(() => _output = 'EditorActions not found');
+        return;
+      }
+      final registry = ToolRegistry()
+        ..register(ReplaceSelectionTool(actions))
+        ..register(ReplaceRangeTool(actions))
+        ..register(InsertAtCursorTool(actions))
+        ..register(ApplyEditsTool(actions))
+        ..register(GetDocumentTool(actions))
+        ..register(GetRangeTool(actions))
+        ..register(GetLinesTool(actions))
+        ..register(GetSelectionTool(actions))
+        ..register(GetCursorTool(actions))
+        ..register(GetContextTool(actions))
+        ..register(FindTool(actions));
+
+      final res = await ToolCallParser.run(_input.text, registry);
+      setState(() {
+        _output = 'calls=${res.calls.length}\nresults=${res.results}';
+      });
+    } catch (e) {
+      setState(() => _output = 'Error: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: EdgeInsets.only(bottom: context.spacing.xs),
+      padding: EdgeInsets.all(context.spacing.s),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a30),
+        border: Border.all(color: Theme.of(context).dividerColor),
+        borderRadius: BorderRadius.circular(context.radius.m),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Tool Console (JSON)', style: Theme.of(context).textTheme.bodySmall),
+          SizedBox(height: context.spacing.xs),
+          TextField(
+            controller: _input,
+            maxLines: 6,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+          ),
+          SizedBox(height: context.spacing.xs),
+          Align(
+            alignment: Alignment.centerRight,
+            child: ElevatedButton.icon(
+              onPressed: _run,
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Run'),
+            ),
+          ),
+          SizedBox(height: context.spacing.xs),
+          Container(
+            padding: EdgeInsets.all(context.spacing.xs),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(context.radius.s),
+            ),
+            child: Text(_output, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+          ),
+        ],
+      ),
     );
   }
 }

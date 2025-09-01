@@ -1,4 +1,4 @@
-import 'package:app/features/chat/presentation/widgets/chat_widget.dart';
+import 'package:app/features/chat/domain/models/chat_message.dart';
 
 /// Model class for storing chat history
 class ChatHistoryEntry {

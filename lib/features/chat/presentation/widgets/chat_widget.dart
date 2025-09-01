@@ -8,24 +8,10 @@ import 'package:app/core/services/event_bus.dart';
 import 'package:app/features/settings/domain/models/user_settings.dart';
 import 'package:app/app/app_state.dart';
 import 'package:app/core/theme/app_theme_extensions.dart';
+import 'package:app/features/chat/domain/models/chat_message.dart';
+import 'package:app/features/chat/presentation/widgets/message_item.dart';
 
-/// Model class for chat messages
-class ChatMessage {
-  final String text;
-  final bool isUser;
-  final DateTime timestamp;
-  final String id; // Unique identifier for each message
-
-  ChatMessage({
-    required this.text,
-    required this.isUser,
-    DateTime? timestamp,
-    String? id,
-  }) : timestamp = timestamp ?? DateTime.now(),
-       id =
-           id ??
-           '${DateTime.now().microsecondsSinceEpoch}_${DateTime.now().hashCode}';
-}
+// ChatMessage is defined in domain/models/chat_message.dart
 
 /// A widget for displaying and interacting with a chat interface
 class ChatWidget extends StatefulWidget {
@@ -629,12 +615,18 @@ class ChatWidgetState extends State<ChatWidget> {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _buildChatMessage(item),
+                              MessageItem(
+                                message: item,
+                                isEditing: _editingMessageId == item.id,
+                                onStartEdit: () => _beginInlineEdit(item),
+                                onCancelEdit: _cancelInlineEdit,
+                                onSaveEdit: (newText) => _saveInlineEditFromItem(item, newText),
+                              ),
                               if (index < _messages.length - 1)
                                 Padding(
                                   padding: EdgeInsets.symmetric(
                                     vertical: context.spacing.xxs,
-                                    horizontal: context.spacing.s,
+                                    horizontal: context.spacing.l,
                                   ),
                                   child: Divider(
                                     height: 1,
@@ -847,130 +839,10 @@ class ChatWidgetState extends State<ChatWidget> {
     );
   }
 
-  // Build a single chat message (ChatGPT-like: no avatars, no bubbles)
-  Widget _buildChatMessage(ChatMessage message) {
-    final isEditing = _editingMessageId == message.id;
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        vertical: context.spacing.s,
-        horizontal: context.spacing.s,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SelectableText.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: message.isUser ? 'User' : 'Agent',
-                  style:
-                      Theme.of(context).textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: context.alpha.a70),
-                      ) ??
-                      TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: context.alpha.a70),
-                      ),
-                ),
-                const TextSpan(text: '\n'),
-                TextSpan(
-                  text: message.text,
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.5,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (message.isUser) ...[
-            SizedBox(height: context.spacing.xs),
-            if (isEditing)
-              _buildInlineEditor(message)
-            else
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => _beginInlineEdit(message),
-                  icon: Icon(Icons.edit, size: context.sizes.iconXs),
-                  label: const Text('Edit'),
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.spacing.xs,
-                      vertical: context.spacing.xxs,
-                    ),
-                    minimumSize: const Size(0, 0),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInlineEditor(ChatMessage message) {
-    _editController ??= TextEditingController(text: message.text);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: _editController,
-          minLines: 1,
-          maxLines: 6,
-          decoration: InputDecoration(
-            isDense: true,
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: context.spacing.s,
-              vertical: context.spacing.xs,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(context.radius.l),
-            ),
-          ),
-        ),
-        SizedBox(height: context.spacing.xs),
-        Row(
-          children: [
-            ElevatedButton(
-              onPressed: () => _saveInlineEdit(message),
-              child: const Text('Save & Regenerate'),
-            ),
-            SizedBox(width: context.spacing.xs),
-            TextButton(
-              onPressed: _cancelInlineEdit,
-              child: const Text('Cancel'),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  void _beginInlineEdit(ChatMessage message) {
-    setState(() {
-      _editingMessageId = message.id;
-      _editController?.dispose();
-      _editController = TextEditingController(text: message.text);
-    });
-  }
-
-  void _cancelInlineEdit() {
-    setState(() {
-      _editingMessageId = null;
-      _editController?.dispose();
-      _editController = null;
-    });
-  }
-
-  void _saveInlineEdit(ChatMessage message) {
-    final newText = _editController?.text.trim() ?? '';
-    if (newText.isEmpty) {
+  // Save action from MessageItem inline editor
+  void _saveInlineEditFromItem(ChatMessage message, String newText) {
+    final text = newText.trim();
+    if (text.isEmpty) {
       _cancelInlineEdit();
       return;
     }
@@ -996,9 +868,27 @@ class ChatWidgetState extends State<ChatWidget> {
     }
 
     // Put edited text into main input and send to regenerate assistant reply
-    _messageController.text = newText;
+    _messageController.text = text;
     _handleSendMessage();
   }
+
+  void _beginInlineEdit(ChatMessage message) {
+    setState(() {
+      _editingMessageId = message.id;
+      _editController?.dispose();
+      _editController = TextEditingController(text: message.text);
+    });
+  }
+
+  void _cancelInlineEdit() {
+    setState(() {
+      _editingMessageId = null;
+      _editController?.dispose();
+      _editController = null;
+    });
+  }
+
+  // (old _saveInlineEdit removed; logic moved to _saveInlineEditFromItem)
 
   // Get display name for current model
   String _getCurrentModelDisplayName() {

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
-import 'package:app/features/chat/presentation/widgets/chat_widget.dart';
+import 'package:app/features/chat/domain/models/chat_message.dart';
 import 'package:app/features/settings/domain/models/user_settings.dart';
 
 /// Service for interacting with the chat completion API

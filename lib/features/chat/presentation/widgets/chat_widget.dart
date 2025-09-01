@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:app/features/chat/application/services/chat_service.dart';
 import 'package:app/features/chat/application/services/chat_history_service.dart';
@@ -7,23 +8,10 @@ import 'package:app/core/services/event_bus.dart';
 import 'package:app/features/settings/domain/models/user_settings.dart';
 import 'package:app/app/app_state.dart';
 import 'package:app/core/theme/app_theme_extensions.dart';
+import 'package:app/features/chat/domain/models/chat_message.dart';
+import 'package:app/features/chat/presentation/widgets/message_item.dart';
 
-/// Model class for chat messages
-class ChatMessage {
-  final String text;
-  final bool isUser;
-  final DateTime timestamp;
-  final String id; // Unique identifier for each message
-
-  ChatMessage({
-    required this.text,
-    required this.isUser,
-    DateTime? timestamp,
-    String? id,
-  }) : timestamp = timestamp ?? DateTime.now(),
-       id = id ??
-           '${DateTime.now().microsecondsSinceEpoch}_${DateTime.now().hashCode}';
-}
+// ChatMessage is defined in domain/models/chat_message.dart
 
 /// A widget for displaying and interacting with a chat interface
 class ChatWidget extends StatefulWidget {
@@ -74,8 +62,23 @@ class ChatWidgetState extends State<ChatWidget> {
   // Current model name
   String? _currentModelName;
 
-  // Track the hovered message by ID instead of index
-  String? _hoveredMessageId;
+  // (legacy hover state removed; no longer used)
+
+  void _insertNewlineAtCursor() {
+    final selection = _messageController.selection;
+    final fullText = _messageController.text;
+    final start = selection.start.clamp(0, fullText.length);
+    final end = selection.end.clamp(0, fullText.length);
+    final newText = fullText.replaceRange(start, end, '\n');
+    _messageController.value = TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(offset: start + 1),
+    );
+  }
+
+  // Inline edit state for user messages (ChatGPT-like)
+  String? _editingMessageId;
+  TextEditingController? _editController;
 
   @override
   void initState() {
@@ -179,6 +182,7 @@ class ChatWidgetState extends State<ChatWidget> {
     }
     _streamSubscription?.cancel();
     _streamSubscription = null;
+    _editController?.dispose();
     // Save chat history before disposing
     if (_messages.isNotEmpty && _chatId != null && _chatId!.isNotEmpty) {
       debugPrint(
@@ -243,7 +247,9 @@ class ChatWidgetState extends State<ChatWidget> {
     if (mounted) _scrollToBottom();
 
     if (!isStreaming && mounted) {
-      debugPrint('Added assistant message, now have ${_messages.length} messages');
+      debugPrint(
+        'Added assistant message, now have ${_messages.length} messages',
+      );
       _saveChatHistory();
     }
   }
@@ -513,7 +519,7 @@ class ChatWidgetState extends State<ChatWidget> {
       _cancelStreaming();
       return;
     }
-    
+
     final userMessage = _messageController.text.trim();
     if (userMessage.isEmpty) return;
 
@@ -558,7 +564,8 @@ class ChatWidgetState extends State<ChatWidget> {
 
       // Show API key dialog if API key is missing
       if (e.toString().contains('API key is required') &&
-          widget.useApiService && mounted) {
+          widget.useApiService &&
+          mounted) {
         _showApiKeyDialog(context);
       }
     } finally {
@@ -568,134 +575,176 @@ class ChatWidgetState extends State<ChatWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 4.0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.radius.xxl)),
-      child: Padding(
-        padding: EdgeInsets.all(context.spacing.m),
-        child: Column(
-          children: [
-            // Chat messages area - now expanded to take available space
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a30),
-                  borderRadius: BorderRadius.circular(context.radius.xl),
-                ),
-                padding: EdgeInsets.all(context.spacing.s),
-                child:
-                    _messages.isEmpty
-                        ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              if (_isApiKeyMissing) ...[
-                                ElevatedButton(
-                                  onPressed: () {
-                                    // Show a dialog to input API key
-                                    _showApiKeyDialog(context);
-                                  },
-                                  child: const Text('Set API Key'),
-                                ),
-                              ],
+    return Padding(
+      padding: EdgeInsets.all(context.spacing.m),
+      child: Column(
+        children: [
+          // Chat messages area - now expanded to take available space
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest
+                    .withValues(alpha: context.alpha.a30),
+                borderRadius: BorderRadius.circular(context.radius.xl),
+              ),
+              padding: EdgeInsets.all(context.spacing.s),
+              child:
+                  _messages.isEmpty
+                      ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (_isApiKeyMissing) ...[
+                              ElevatedButton(
+                                onPressed: () {
+                                  // Show a dialog to input API key
+                                  _showApiKeyDialog(context);
+                                },
+                                child: const Text('Set API Key'),
+                              ),
                             ],
-                          ),
-                        )
-                        : ListView.builder(
-                          controller: _scrollController,
-                          itemCount: _messages.length,
-                          reverse: false,
-                          itemBuilder: (context, index) {
-                            return _buildChatMessage(_messages[index]);
-                          },
+                          ],
                         ),
+                      )
+                      : ListView.builder(
+                        controller: _scrollController,
+                        itemCount: _messages.length,
+                        reverse: false,
+                        itemBuilder: (context, index) {
+                          final item = _messages[index];
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              MessageItem(
+                                message: item,
+                                isEditing: _editingMessageId == item.id,
+                                onStartEdit: () => _beginInlineEdit(item),
+                                onCancelEdit: _cancelInlineEdit,
+                                onSaveEdit: (newText) => _saveInlineEditFromItem(item, newText),
+                              ),
+                              if (index < _messages.length - 1)
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: context.spacing.xxs,
+                                    horizontal: context.spacing.l,
+                                  ),
+                                  child: Divider(
+                                    height: 1,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .outlineVariant
+                                        .withValues(alpha: context.alpha.a30),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+            ),
+          ),
+          SizedBox(height: context.spacing.xs),
+
+          // Typing indicator or error message
+          if (_isTyping || _errorMessage != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 8.0),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Container(
+                        padding: EdgeInsets.all(context.spacing.xs),
+                        decoration: BoxDecoration(
+                          color:
+                              _errorMessage != null
+                                  ? Theme.of(context).colorScheme.errorContainer
+                                  : Theme.of(
+                                    context,
+                                  ).colorScheme.surfaceContainer,
+                          borderRadius: BorderRadius.circular(
+                            context.radius.xl,
+                          ),
+                        ),
+                        child:
+                            _errorMessage != null
+                                ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.error_outline,
+                                      size: 16,
+                                      color:
+                                          Theme.of(context).colorScheme.error,
+                                    ),
+                                    SizedBox(width: context.spacing.xs),
+                                    Flexible(
+                                      child: Text(
+                                        _errorMessage!,
+                                        style: TextStyle(
+                                          color:
+                                              Theme.of(
+                                                context,
+                                              ).colorScheme.error,
+                                          fontSize: 12,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                        softWrap: true,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                                : Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    SizedBox(width: 4),
+                                    _buildDot(),
+                                    _buildDot(),
+                                    _buildDot(),
+                                  ],
+                                ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            SizedBox(height: context.spacing.xs),
 
-            // Typing indicator or error message
-            if (_isTyping || _errorMessage != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 8.0),
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Container(
-                          padding: EdgeInsets.all(context.spacing.xs),
-                          decoration: BoxDecoration(
-                            color:
-                                _errorMessage != null
-                                    ? Theme.of(
-                                      context,
-                                    ).colorScheme.errorContainer
-                                    : Theme.of(
-                                      context,
-                                    ).colorScheme.surfaceContainer,
-                            borderRadius: BorderRadius.circular(context.radius.xl),
-                          ),
-                          child:
-                              _errorMessage != null
-                                  ? Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.error_outline,
-                                        size: 16,
-                                        color:
-                                            Theme.of(context).colorScheme.error,
-                                      ),
-                                      SizedBox(width: context.spacing.xs),
-                                      Flexible(
-                                        child: Text(
-                                          _errorMessage!,
-                                          style: TextStyle(
-                                            color:
-                                                Theme.of(
-                                                  context,
-                                                ).colorScheme.error,
-                                            fontSize: 12,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                          softWrap: true,
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                  : Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      SizedBox(width: 4),
-                                      _buildDot(),
-                                      _buildDot(),
-                                      _buildDot(),
-                                    ],
-                                  ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-            // Input field, model selector, and send button
-            Row(
-              children: [
-                Expanded(
+          // Input field, model selector, and send button
+          Row(
+            children: [
+              Expanded(
+                child: Focus(
+                  onKeyEvent: (node, event) {
+                    if (event is KeyDownEvent &&
+                        (event.logicalKey == LogicalKeyboardKey.enter ||
+                            event.logicalKey ==
+                                LogicalKeyboardKey.numpadEnter)) {
+                      final shift = HardwareKeyboard.instance.isShiftPressed;
+                      // Shift+Enter inserts newline; Enter sends
+                      if (shift) {
+                        _insertNewlineAtCursor();
+                        return KeyEventResult.handled;
+                      }
+                      if (!shift && !_isStreaming) {
+                        _handleSendMessage();
+                        return KeyEventResult.handled;
+                      }
+                      return KeyEventResult.ignored;
+                    }
+                    return KeyEventResult.ignored;
+                  },
                   child: TextField(
                     controller: _messageController,
                     enabled: !_isStreaming,
                     decoration: InputDecoration(
-                      hintText: _isStreaming 
-                          ? 'Receiving response...' 
-                          : 'Message ${_getCurrentModelDisplayName()}...',
+                      hintText:
+                          _isStreaming
+                              ? 'Receiving response...'
+                              : 'Message ${_getCurrentModelDisplayName()}...',
                       hintStyle: TextStyle(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: context.alpha.a70),
                       ),
                       filled: true,
                       fillColor:
@@ -704,220 +753,151 @@ class ChatWidgetState extends State<ChatWidget> {
                         borderRadius: BorderRadius.circular(context.radius.xxl),
                         borderSide: BorderSide.none,
                       ),
-                      contentPadding: EdgeInsets.symmetric(horizontal: context.spacing.m, vertical: context.spacing.s),
+                      // Smaller text area like ChatGPT
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: context.spacing.s,
+                        vertical: context.spacing.xs,
+                      ),
                     ),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
+                    minLines: 1,
+                    maxLines: 4,
+                    textInputAction: TextInputAction.send,
                     onSubmitted: (_) => _handleSendMessage(),
                   ),
                 ),
-                SizedBox(width: context.spacing.xs),
-                // Model selection button
-                Container(
-                  height: context.sizes.headerHeight,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(context.radius.xxl),
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outline.withValues(alpha: context.alpha.a20),
-                    ),
-                  ),
-                  child: IconButton(
-                    icon: Icon(
-                      Icons.model_training,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
-                    ),
-                    onPressed: _showModelSelector,
-                    tooltip: 'Select model',
-                    iconSize: context.sizes.iconL,
-                  ),
-                ),
-                SizedBox(width: context.spacing.xs),
-                // Send/Stop button
-                Container(
-                  height: context.sizes.headerHeight,
-                  width: 48,
-                  decoration: BoxDecoration(
-                    color: _isStreaming 
-                        ? Theme.of(context).colorScheme.error
-                        : Theme.of(context).colorScheme.primary,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: (_isStreaming 
-                            ? Theme.of(context).colorScheme.error
-                            : Theme.of(context).colorScheme.primary).withValues(alpha: context.alpha.a30),
-                        blurRadius: 8,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: IconButton(
-                    icon: Icon(
-                      _isStreaming ? Icons.stop_rounded : Icons.send_rounded,
-                      color: _isStreaming 
-                          ? Theme.of(context).colorScheme.onError
-                          : Theme.of(context).colorScheme.onPrimary,
-                    ),
-                    onPressed: _handleSendMessage,
-                    tooltip: _isStreaming ? 'Stop response' : 'Send message',
-                    padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(),
-                    iconSize: context.sizes.iconXl,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // Build a single chat message bubble
-  Widget _buildChatMessage(ChatMessage message) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: context.spacing.xxs),
-      child: Row(
-        mainAxisAlignment:
-            message.isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (!message.isUser) ...[
-            CircleAvatar(
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              radius: 16,
-              child: Icon(
-                Icons.assistant,
-                size: context.sizes.iconM,
-                color: Theme.of(context).colorScheme.onPrimary,
               ),
-            ),
-            SizedBox(width: context.spacing.xs),
-          ],
-          Flexible(
-            child:
-                message.isUser
-                    ? MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: _buildMessageBubble(message),
-                      onEnter:
-                          (_) => setState(() {
-                            _hoveredMessageId = message.id;
-                          }),
-                      onExit:
-                          (_) => setState(() {
-                            _hoveredMessageId = null;
-                          }),
-                    )
-                    : _buildMessageBubble(message),
+              SizedBox(width: context.spacing.xs),
+              // Model selection button
+              Container(
+                // Smaller button than header height
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(context.radius.xxl),
+                  border: Border.all(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.outline.withValues(alpha: context.alpha.a20),
+                  ),
+                ),
+                child: IconButton(
+                  icon: Icon(
+                    Icons.model_training,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(
+                      alpha: context.alpha.a70,
+                    ),
+                  ),
+                  onPressed: _showModelSelector,
+                  tooltip: 'Select model',
+                  iconSize: context.sizes.iconS,
+                ),
+              ),
+              SizedBox(width: context.spacing.xs),
+              // Send/Stop button
+              Container(
+                height: 40,
+                width: 40,
+                decoration: BoxDecoration(
+                  color:
+                      _isStreaming
+                          ? Theme.of(context).colorScheme.error
+                          : Theme.of(context).colorScheme.primary,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: (_isStreaming
+                              ? Theme.of(context).colorScheme.error
+                              : Theme.of(context).colorScheme.primary)
+                          .withValues(alpha: context.alpha.a30),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: IconButton(
+                  icon: Icon(
+                    _isStreaming ? Icons.stop_rounded : Icons.send_rounded,
+                    color:
+                        _isStreaming
+                            ? Theme.of(context).colorScheme.onError
+                            : Theme.of(context).colorScheme.onPrimary,
+                  ),
+                  onPressed: _handleSendMessage,
+                  tooltip: _isStreaming ? 'Stop response' : 'Send message',
+                  padding: EdgeInsets.zero,
+                  constraints: BoxConstraints(),
+                  iconSize: context.sizes.iconM,
+                ),
+              ),
+            ],
           ),
-          if (message.isUser) ...[
-            SizedBox(width: context.spacing.xs),
-            CircleAvatar(
-              backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-              radius: 16,
-              child: Icon(
-                Icons.person,
-                size: context.sizes.iconM,
-                color: Theme.of(context).colorScheme.onSecondaryContainer,
-              ),
-            ),
-          ],
         ],
       ),
     );
   }
 
-  Widget _buildMessageBubble(ChatMessage message) {
-    final isHovered = message.isUser && message.id == _hoveredMessageId;
+  // Save action from MessageItem inline editor
+  void _saveInlineEditFromItem(ChatMessage message, String newText) {
+    final text = newText.trim();
+    if (text.isEmpty) {
+      _cancelInlineEdit();
+      return;
+    }
 
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: context.spacing.m, vertical: context.spacing.xs + 2),
-          decoration: BoxDecoration(
-            color:
-                message.isUser
-                    ? Theme.of(
-                      context,
-                    ).colorScheme.primary.withValues(alpha: context.alpha.a70)
-                    : Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(context.radius.xl + 6),
-          ),
-          child: SelectableText(
-            message.text,
-            style: TextStyle(
-              color:
-                  message.isUser
-                      ? Theme.of(context).colorScheme.onPrimary
-                      : Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-        ),
-        if (isHovered)
-          Positioned(
-            left: 0,
-            bottom: -12,
-            child: GestureDetector(
-              onTap: () => _editMessage(message),
-              child: Container(
-                padding: EdgeInsets.all(context.spacing.xxs),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.shadow.withValues(alpha: context.alpha.a30),
-                      blurRadius: 4,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.edit,
-                  size: context.sizes.iconXs,
-                  color: Theme.of(context).colorScheme.onPrimary,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  void _editMessage(ChatMessage message) {
-    // Find message index by ID instead of content
+    // Truncate conversation up to the edited user message
     final messageIndex = _messages.indexWhere((m) => m.id == message.id);
-    if (messageIndex == -1) return;
+    if (messageIndex == -1) {
+      _cancelInlineEdit();
+      return;
+    }
 
-    // Set the text to the input field
-    _messageController.text = message.text;
-
-    // Remove this message and all messages after it
     setState(() {
       _messages = _messages.sublist(0, messageIndex);
+      _editingMessageId = null;
+      _editController?.dispose();
+      _editController = null;
     });
 
-    // Save the updated chat history
+    // Save truncated history
     _saveChatHistory();
-
-    // If using API service, update it with the modified message history
     if (_chatService != null) {
       _updateChatServiceWithMessages();
     }
+
+    // Put edited text into main input and send to regenerate assistant reply
+    _messageController.text = text;
+    _handleSendMessage();
   }
+
+  void _beginInlineEdit(ChatMessage message) {
+    setState(() {
+      _editingMessageId = message.id;
+      _editController?.dispose();
+      _editController = TextEditingController(text: message.text);
+    });
+  }
+
+  void _cancelInlineEdit() {
+    setState(() {
+      _editingMessageId = null;
+      _editController?.dispose();
+      _editController = null;
+    });
+  }
+
+  // (old _saveInlineEdit removed; logic moved to _saveInlineEditFromItem)
 
   // Get display name for current model
   String _getCurrentModelDisplayName() {
-    if (_currentModelName == null || _currentModelName!.isEmpty || _currentModelName == 'No Model') {
+    if (_currentModelName == null ||
+        _currentModelName!.isEmpty ||
+        _currentModelName == 'No Model') {
       return 'AI';
     }
-    
+
     // Simplify model names for display
     final modelName = _currentModelName!;
     if (modelName.contains('deepseek')) {
@@ -929,7 +909,7 @@ class ChatWidgetState extends State<ChatWidget> {
     } else if (modelName.contains('llama')) {
       return 'Llama';
     }
-    
+
     // Return first word of model name as fallback
     return modelName.split('-').first.split('/').last;
   }
@@ -939,43 +919,52 @@ class ChatWidgetState extends State<ChatWidget> {
     try {
       final settings = await UserSettingsService.loadSettings();
       final availableModels = _getAvailableModels();
-      
+
       if (!mounted) return;
-      
+
       showModalBottomSheet(
         context: context,
-        builder: (context) => Container(
-          padding: EdgeInsets.all(context.spacing.m),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Select Model',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+        builder:
+            (context) => Container(
+              padding: EdgeInsets.all(context.spacing.m),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Select Model',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: context.spacing.m),
+                  ...availableModels.map(
+                    (model) => ListTile(
+                      leading: Icon(
+                        Icons.model_training,
+                        color:
+                            model == settings.siliconflowModel
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.onSurface
+                                    .withValues(alpha: context.alpha.a60),
+                      ),
+                      title: Text(model),
+                      trailing:
+                          model == settings.siliconflowModel
+                              ? Icon(
+                                Icons.check,
+                                color: Theme.of(context).colorScheme.primary,
+                              )
+                              : null,
+                      onTap: () {
+                        Navigator.pop(context);
+                        _changeModel(model);
+                      },
+                    ),
+                  ),
+                ],
               ),
-              SizedBox(height: context.spacing.m),
-              ...availableModels.map((model) => ListTile(
-                leading: Icon(
-                  Icons.model_training,
-                  color: model == settings.siliconflowModel 
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a60),
-                ),
-                title: Text(model),
-                trailing: model == settings.siliconflowModel 
-                    ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
-                    : null,
-                onTap: () {
-                  Navigator.pop(context);
-                  _changeModel(model);
-                },
-              )),
-            ],
-          ),
-        ),
+            ),
       );
     } catch (e) {
       debugPrint('Error showing model selector: $e');
@@ -1000,29 +989,27 @@ class ChatWidgetState extends State<ChatWidget> {
       final settings = await UserSettingsService.loadSettings();
       final updatedSettings = settings.copyWith(siliconflowModel: newModel);
       await UserSettingsService.saveSettings(updatedSettings);
-      
+
       setState(() {
         _currentModelName = newModel;
       });
-      
+
       // Update chat service with new model
       if (_chatService != null) {
         _chatService!.updateFromSettings(updatedSettings);
         _updateChatServiceWithMessages();
       }
-      
+
       // Notify settings change
-      EventBus().fireSettingsEvent(
-        SettingsUpdatedEvent(modelName: newModel),
-      );
-      
+      EventBus().fireSettingsEvent(SettingsUpdatedEvent(modelName: newModel));
+
       debugPrint('Model changed to: $newModel');
     } catch (e) {
       debugPrint('Error changing model: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to change model: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to change model: $e')));
       }
     }
   }
@@ -1034,7 +1021,9 @@ class ChatWidgetState extends State<ChatWidget> {
       height: 8,
       width: 8,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
+        color: Theme.of(
+          context,
+        ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
         shape: BoxShape.circle,
       ),
     );

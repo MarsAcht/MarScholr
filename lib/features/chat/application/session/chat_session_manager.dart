@@ -1,24 +1,4 @@
-import 'package:flutter/foundation.dart';
 import 'package:app/features/chat/application/session/chat_session.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart' as models;
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart' as settings;
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
-import 'package:app/features/settings/domain/models/user_settings.dart';
 import 'package:app/features/settings/domain/models/user_settings.dart';
 
 class ChatSessionManager {
@@ -42,4 +22,3 @@ class ChatSessionManager {
     s?.dispose();
   }
 }
-

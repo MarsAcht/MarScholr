@@ -131,7 +131,7 @@ class _EditorState extends State<Editor> {
       final currentDocPath = state.currentDocument?.id;
       if (projectPath == null) return;
 
-      String? candidatePdfPath;
+      late final String candidatePdfPath;
       if (currentDocPath != null) {
         final dir = path.dirname(currentDocPath);
         final base = path.basenameWithoutExtension(currentDocPath);
@@ -141,13 +141,11 @@ class _EditorState extends State<Editor> {
         candidatePdfPath = mainPdf;
       }
 
-      if (candidatePdfPath != null) {
-        final file = io.File(candidatePdfPath);
-        if (await file.exists()) {
-          setState(() {
-            _currentPdfPath = '$candidatePdfPath?t=${DateTime.now().millisecondsSinceEpoch}';
-          });
-        }
+      final file = io.File(candidatePdfPath);
+      if (await file.exists()) {
+        setState(() {
+          _currentPdfPath = '$candidatePdfPath?t=${DateTime.now().millisecondsSinceEpoch}';
+        });
       }
     } catch (e) {
       debugPrint('PDF preload check error: $e');

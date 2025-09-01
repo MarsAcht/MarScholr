@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:app/features/chat/presentation/widgets/chat_widget.dart';
+import 'package:app/features/chat/domain/models/chat_message.dart';
 import 'package:app/features/chat/domain/models/chat_history.dart';
 import 'package:app/core/services/event_bus.dart';
 

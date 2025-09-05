@@ -4,6 +4,7 @@ import 'package:app/features/projects/domain/models/project.dart';
 import 'package:app/features/editor/domain/models/document.dart';
 import 'package:app/features/editor/application/state/project_editor_state.dart';
 import 'package:app/features/editor/presentation/widgets/editor.dart';
+import 'package:app/features/editor/application/bridge/editor_actions.dart';
 import 'package:app/features/editor/presentation/widgets/editor_state_adapter.dart';
 import 'package:app/features/editor/presentation/widgets/file_selector.dart';
 import 'package:app/core/theme/app_theme_extensions.dart';
@@ -97,7 +98,12 @@ class _EditorPageState extends State<EditorPage> {
             ),
 
             // Right side editor and preview
-            Expanded(child: const Editor()),
+            Expanded(
+              child: ChangeNotifierProvider<EditorActions>(
+                create: (_) => EditorActions(),
+                child: const Editor(),
+              ),
+            ),
           ],
         ),
       ),

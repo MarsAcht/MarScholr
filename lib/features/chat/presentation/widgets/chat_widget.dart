@@ -620,7 +620,9 @@ class ChatWidgetState extends State<ChatWidget> {
                                 isEditing: _editingMessageId == item.id,
                                 onStartEdit: () => _beginInlineEdit(item),
                                 onCancelEdit: _cancelInlineEdit,
-                                onSaveEdit: (newText) => _saveInlineEditFromItem(item, newText),
+                                onSaveEdit:
+                                    (newText) =>
+                                        _saveInlineEditFromItem(item, newText),
                               ),
                               if (index < _messages.length - 1)
                                 Padding(
@@ -974,12 +976,8 @@ class ChatWidgetState extends State<ChatWidget> {
   // Get list of available models
   List<String> _getAvailableModels() {
     return [
-      'deepseek-ai/DeepSeek-V2.5',
-      'Qwen/Qwen2.5-72B-Instruct',
-      'meta-llama/Meta-Llama-3.1-405B-Instruct',
-      'meta-llama/Meta-Llama-3.1-70B-Instruct',
-      'meta-llama/Meta-Llama-3.1-8B-Instruct',
-      'Tongyi-Zhiwen/QwenLong-L1-32B',
+      'deepseek-ai/DeepSeek-V3.1',
+      'ByteDance-Seed/Seed-OSS-36B-Instruct',
     ];
   }
 

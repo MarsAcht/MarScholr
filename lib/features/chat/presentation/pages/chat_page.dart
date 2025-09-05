@@ -52,16 +52,18 @@ class _ChatPageState extends State<ChatPage> {
   Future<void> _loadModelInfo() async {
     try {
       final settings = await UserSettingsService.loadSettings();
-      final modelName = settings.siliconflowModel.isEmpty 
-          ? 'No Model' 
-          : settings.siliconflowModel;
+      final modelName =
+          settings.siliconflowModel.isEmpty
+              ? 'No Model'
+              : settings.siliconflowModel;
 
       setState(() {
         _currentModel = modelName;
       });
 
       // Update chat widget model if available
-      if (_chatKey.currentState != null && settings.siliconflowModel.isNotEmpty) {
+      if (_chatKey.currentState != null &&
+          settings.siliconflowModel.isNotEmpty) {
         _chatKey.currentState?.updateModelName(settings.siliconflowModel);
       }
     } catch (e) {
@@ -71,9 +73,7 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: _buildChatWidget(),
-    );
+    return Scaffold(body: _buildChatWidget());
   }
 
   Widget _buildChatWidget() {
@@ -93,5 +93,4 @@ class _ChatPageState extends State<ChatPage> {
       },
     );
   }
-
 }

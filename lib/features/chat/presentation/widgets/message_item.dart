@@ -28,7 +28,8 @@ class _MessageItemState extends State<MessageItem> {
   @override
   void didUpdateWidget(covariant MessageItem oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isEditing && (oldWidget.message.id != widget.message.id || _controller == null)) {
+    if (widget.isEditing &&
+        (oldWidget.message.id != widget.message.id || _controller == null)) {
       _controller?.dispose();
       _controller = TextEditingController(text: widget.message.text);
     }
@@ -60,13 +61,16 @@ class _MessageItemState extends State<MessageItem> {
               children: [
                 TextSpan(
                   text: message.isUser ? 'User' : 'Agent',
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  style:
+                      Theme.of(context).textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: context.alpha.a70),
                       ) ??
                       TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: context.alpha.a70),
                       ),
                 ),
                 const TextSpan(text: '\n'),
@@ -93,7 +97,10 @@ class _MessageItemState extends State<MessageItem> {
                   icon: Icon(Icons.edit, size: context.sizes.iconXs),
                   label: const Text('Edit'),
                   style: TextButton.styleFrom(
-                    padding: EdgeInsets.symmetric(horizontal: context.spacing.xs, vertical: context.spacing.xxs),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: context.spacing.xs,
+                      vertical: context.spacing.xxs,
+                    ),
                     minimumSize: const Size(0, 0),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
@@ -116,8 +123,13 @@ class _MessageItemState extends State<MessageItem> {
           maxLines: 6,
           decoration: InputDecoration(
             isDense: true,
-            contentPadding: EdgeInsets.symmetric(horizontal: context.spacing.s, vertical: context.spacing.xs),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(context.radius.l)),
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: context.spacing.s,
+              vertical: context.spacing.xs,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(context.radius.l),
+            ),
           ),
         ),
         SizedBox(height: context.spacing.xs),
@@ -138,4 +150,3 @@ class _MessageItemState extends State<MessageItem> {
     );
   }
 }
-

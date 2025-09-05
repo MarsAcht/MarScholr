@@ -27,6 +27,7 @@ import 'package:app/features/editor/application/tools/builtins/get_cursor_tool.d
 import 'package:app/features/editor/application/tools/builtins/get_context_tool.dart';
 import 'package:app/features/editor/application/tools/builtins/find_tool.dart';
 import 'package:app/features/editor/application/chat/tool_call_parser.dart';
+import 'package:app/features/editor/presentation/widgets/editor_ai_panel.dart';
 
 class Editor extends StatefulWidget {
   const Editor({super.key});
@@ -59,6 +60,8 @@ class _EditorState extends State<Editor> {
   bool _isCompiling = false;
   // Tool-calling: console visibility
   final ValueNotifier<bool> _showToolConsole = ValueNotifier<bool>(false);
+  // AI Assistant panel visibility
+  final ValueNotifier<bool> _showAiPanel = ValueNotifier<bool>(false);
 
   // Find functionality variables
   bool _showFindBar = false;
@@ -742,6 +745,15 @@ class _EditorState extends State<Editor> {
 
         // Tool Console (manual JSON input to call tools)
         ValueListenableBuilder<bool>(
+          valueListenable: _showAiPanel,
+          builder: (context, show, _) {
+            if (!show) return const SizedBox.shrink();
+            return const EditorAiPanel();
+          },
+        ),
+
+        // Tool Console (manual JSON input to call tools)
+        ValueListenableBuilder<bool>(
           valueListenable: _showToolConsole,
           builder: (context, show, _) {
             if (!show) return const SizedBox.shrink();
@@ -803,6 +815,12 @@ class _EditorState extends State<Editor> {
                   ],
                 ),
               SizedBox(width: context.spacing.s),
+              OutlinedButton.icon(
+                onPressed: () => _showAiPanel.value = !_showAiPanel.value,
+                icon: const Icon(Icons.smart_toy),
+                label: const Text('AI Assistant'),
+              ),
+              SizedBox(width: context.spacing.xs),
               OutlinedButton.icon(
                 onPressed: () => _showToolConsole.value = !_showToolConsole.value,
                 icon: const Icon(Icons.extension),

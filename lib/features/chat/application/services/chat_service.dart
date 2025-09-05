@@ -62,6 +62,14 @@ class ChatService {
     });
   }
 
+  /// Add a system message to the conversation history (for orchestration prompts)
+  void addSystemMessage(String content) {
+    _messages.add({
+      'role': 'system',
+      'content': content,
+    });
+  }
+
   /// Clear the conversation history
   void clearConversation() {
     _messages.clear();

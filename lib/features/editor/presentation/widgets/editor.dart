@@ -113,7 +113,7 @@ class _EditorState extends State<Editor> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Register a shortcut for Cmd+S (macOS) or Ctrl+S (others)
       ServicesBinding.instance.keyboard.addHandler(_handleKeyboardShortcut);
-      
+
       // Request focus for this editor when it's first built
       _textFieldFocusNode.requestFocus();
     });
@@ -172,7 +172,8 @@ class _EditorState extends State<Editor> {
       final file = io.File(candidatePdfPath);
       if (await file.exists()) {
         setState(() {
-          _currentPdfPath = '$candidatePdfPath?t=${DateTime.now().millisecondsSinceEpoch}';
+          _currentPdfPath =
+              '$candidatePdfPath?t=${DateTime.now().millisecondsSinceEpoch}';
         });
       }
     } catch (e) {
@@ -211,11 +212,11 @@ class _EditorState extends State<Editor> {
     if (!mounted) {
       return false;
     }
-    
+
     // Simple but effective check: only handle shortcuts if this editor has focus
     // or if no specific widget has focus (meaning the tab is active but user hasn't clicked into the editor yet)
-    if (!_textFieldFocusNode.hasFocus && 
-        FocusManager.instance.primaryFocus != null && 
+    if (!_textFieldFocusNode.hasFocus &&
+        FocusManager.instance.primaryFocus != null &&
         FocusManager.instance.primaryFocus != _textFieldFocusNode) {
       return false; // Another specific widget has focus, don't interfere
     }
@@ -285,41 +286,43 @@ class _EditorState extends State<Editor> {
           path.basename(appState.currentDocument!.id);
       final filePath = appState.currentDocument!.id;
       final projectPath = appState.currentProject?.id ?? path.dirname(filePath);
-      
+
       debugPrint('Saving file: $fileName');
       final success = await appState.updateCurrentFileContent(
         _textController.text,
       );
-      
+
       if (success && mounted) {
         // Update the last saved content
         _lastSavedContent = _textController.text;
         setState(() {
           _contentChanged = false;
           _isCompiling = true; // Set compiling state to show loading indicator
-        
-    
-    // Add recent activity for saving file
-    try {
-      final appState = Provider.of<app_models.AppState>(context, listen: false);
-      final currentProject = appState.currentProject;
-      final currentFile = appState.currentTexFile;
-      
-      if (currentProject != null && currentFile != null) {
-        final activity = RecentActivity(
-          "Document",
-          currentProject.id,
-          "Save",
-          currentFile,
-          DateTime.now(),
-        );
-        appState.recentActivityService.addRecentActivity(activity);
-      }
-    } catch (e) {
-      debugPrint('Error adding save activity: \$e');
-    }
-});
-        
+
+          // Add recent activity for saving file
+          try {
+            final appState = Provider.of<app_models.AppState>(
+              context,
+              listen: false,
+            );
+            final currentProject = appState.currentProject;
+            final currentFile = appState.currentTexFile;
+
+            if (currentProject != null && currentFile != null) {
+              final activity = RecentActivity(
+                "Document",
+                currentProject.id,
+                "Save",
+                currentFile,
+                DateTime.now(),
+              );
+              appState.recentActivityService.addRecentActivity(activity);
+            }
+          } catch (e) {
+            debugPrint('Error adding save activity: \$e');
+          }
+        });
+
         // Show saving notification
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -327,7 +330,7 @@ class _EditorState extends State<Editor> {
             duration: Duration(seconds: 1),
           ),
         );
-        
+
         // Compile the PDF
         try {
           final result = await _compilationService.compile(
@@ -335,41 +338,47 @@ class _EditorState extends State<Editor> {
             texFilePath: filePath,
             content: _textController.text,
           );
-          
+
           if (mounted) {
             setState(() {
               _isCompiling = false;
             });
-            
+
             if (result.success && result.pdfPath != null) {
               // Update the current PDF path with cache-busting timestamp
-              _currentPdfPath = '${result.pdfPath!
-              
+              _currentPdfPath = '${result.pdfPath}';
+
               // Add recent activity for compiling document
               try {
-                final appState = Provider.of<app_models.AppState>(context, listen: false);
+                final appState = Provider.of<app_models.AppState>(
+                  context,
+                  listen: false,
+                );
                 final currentProject = appState.currentProject;
                 final currentFile = appState.currentTexFile;
-                
+
                 if (currentProject != null && currentFile != null) {
                   final activity = RecentActivity(
-                    \"Document\",
+                    "Document",
                     currentProject.title,
-                    \"Compile\",
+                    "Compile",
                     currentFile,
                     DateTime.now(),
                   );
-                  await appState.recentActivityService.addRecentActivity(activity);
+                  await appState.recentActivityService.addRecentActivity(
+                    activity,
+                  );
                 }
               } catch (e) {
                 debugPrint('Error adding compile activity: \$e');
               }
-}?t=${DateTime.now().millisecondsSinceEpoch}';
-              
+
               // Force PDF viewer to refresh
               _pdfRefreshTrigger.value += 1;
-              debugPrint('PDF compiled and refreshed: ${_pdfRefreshTrigger.value}');
-              
+              debugPrint(
+                'PDF compiled and refreshed: ${_pdfRefreshTrigger.value}',
+              );
+
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('PDF compiled successfully'),
@@ -392,7 +401,7 @@ class _EditorState extends State<Editor> {
             setState(() {
               _isCompiling = false;
             });
-            
+
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text('Error during compilation: $e'),
@@ -576,14 +585,16 @@ class _EditorState extends State<Editor> {
                   Text(
                     'Compiling PDF...',
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(
+                        alpha: context.alpha.a70,
+                      ),
                     ),
                   ),
                 ],
               ),
             );
           }
-          
+
           // Use a key based on the refresh count to force rebuild
           return CustomPdfViewer(
             key: ValueKey('pdf_viewer_$refreshCount'),
@@ -617,9 +628,8 @@ class _EditorState extends State<Editor> {
                             child: Text(
                               'No file selected.',
                               style: TextStyle(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
+                                color: Theme.of(context).colorScheme.onSurface
+                                    .withValues(alpha: context.alpha.a70),
                                 fontSize: 16,
                               ),
                               textAlign: TextAlign.center,
@@ -719,14 +729,17 @@ class _EditorState extends State<Editor> {
                                           currentContent != _lastSavedContent;
 
                                       // Update the editor state when text changes
-                                      final newEditorState = currentAppState.editor
+                                      final newEditorState = currentAppState
+                                          .editor
                                           .copyWith(
                                             content: currentContent,
                                             timestamp:
                                                 DateTime.now()
                                                     .millisecondsSinceEpoch,
                                           );
-                                      currentAppState.updateEditor(newEditorState);
+                                      currentAppState.updateEditor(
+                                        newEditorState,
+                                      );
 
                                       // Only set _contentChanged to true if the content actually differs from last saved
                                       if (contentActuallyChanged &&
@@ -760,17 +773,16 @@ class _EditorState extends State<Editor> {
                     width: 8,
                     color: Theme.of(context).dividerColor,
                     child: Center(
-                  child: Container(
-                    width: 2,
-                    height: context.sizes.controlHeight,
-                    decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.onSurface.withValues(alpha: context.alpha.a80),
-                      borderRadius: BorderRadius.circular(context.radius.s),
+                      child: Container(
+                        width: 2,
+                        height: context.sizes.controlHeight,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: context.alpha.a80),
+                          borderRadius: BorderRadius.circular(context.radius.s),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
                   ),
                 ),
               ),
@@ -778,10 +790,10 @@ class _EditorState extends State<Editor> {
               // Preview section
               Expanded(
                 child: Container(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                child: _buildPreviewContent(appState),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  child: _buildPreviewContent(appState),
+                ),
               ),
-            ),
             ],
           ),
         ),
@@ -806,8 +818,13 @@ class _EditorState extends State<Editor> {
 
         // Lower status bar
         Container(
-          color: Theme.of(context).colorScheme.surface.withValues(alpha: context.alpha.a20),
-          padding: EdgeInsets.symmetric(horizontal: context.spacing.m, vertical: context.spacing.xxs),
+          color: Theme.of(
+            context,
+          ).colorScheme.surface.withValues(alpha: context.alpha.a20),
+          padding: EdgeInsets.symmetric(
+            horizontal: context.spacing.m,
+            vertical: context.spacing.xxs,
+          ),
           child: Row(
             children: [
               Text(
@@ -815,7 +832,9 @@ class _EditorState extends State<Editor> {
                     ? 'No file selected'
                     : 'File: ${appState.currentTexFile}',
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
                   fontSize: 12,
                 ),
               ),
@@ -865,7 +884,8 @@ class _EditorState extends State<Editor> {
               ),
               SizedBox(width: context.spacing.xs),
               OutlinedButton.icon(
-                onPressed: () => _showToolConsole.value = !_showToolConsole.value,
+                onPressed:
+                    () => _showToolConsole.value = !_showToolConsole.value,
                 icon: const Icon(Icons.extension),
                 label: const Text('Tool Console'),
               ),
@@ -895,18 +915,19 @@ class _ToolConsoleState extends State<_ToolConsole> {
         setState(() => _output = 'EditorActions not found');
         return;
       }
-      final registry = ToolRegistry()
-        ..register(ReplaceSelectionTool(actions))
-        ..register(ReplaceRangeTool(actions))
-        ..register(InsertAtCursorTool(actions))
-        ..register(ApplyEditsTool(actions))
-        ..register(GetDocumentTool(actions))
-        ..register(GetRangeTool(actions))
-        ..register(GetLinesTool(actions))
-        ..register(GetSelectionTool(actions))
-        ..register(GetCursorTool(actions))
-        ..register(GetContextTool(actions))
-        ..register(FindTool(actions));
+      final registry =
+          ToolRegistry()
+            ..register(ReplaceSelectionTool(actions))
+            ..register(ReplaceRangeTool(actions))
+            ..register(InsertAtCursorTool(actions))
+            ..register(ApplyEditsTool(actions))
+            ..register(GetDocumentTool(actions))
+            ..register(GetRangeTool(actions))
+            ..register(GetLinesTool(actions))
+            ..register(GetSelectionTool(actions))
+            ..register(GetCursorTool(actions))
+            ..register(GetContextTool(actions))
+            ..register(FindTool(actions));
 
       final res = await ToolCallParser.run(_input.text, registry);
       setState(() {
@@ -923,14 +944,19 @@ class _ToolConsoleState extends State<_ToolConsole> {
       margin: EdgeInsets.only(bottom: context.spacing.xs),
       padding: EdgeInsets.all(context.spacing.s),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: context.alpha.a30),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(
+          alpha: context.alpha.a30,
+        ),
         border: Border.all(color: Theme.of(context).dividerColor),
         borderRadius: BorderRadius.circular(context.radius.m),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Tool Console (JSON)', style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            'Tool Console (JSON)',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
           SizedBox(height: context.spacing.xs),
           TextField(
             controller: _input,
@@ -954,7 +980,10 @@ class _ToolConsoleState extends State<_ToolConsole> {
               color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(context.radius.s),
             ),
-            child: Text(_output, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+            child: Text(
+              _output,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            ),
           ),
         ],
       ),
@@ -993,7 +1022,10 @@ class FindBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: context.spacing.m, vertical: context.spacing.xs),
+      padding: EdgeInsets.symmetric(
+        horizontal: context.spacing.m,
+        vertical: context.spacing.xs,
+      ),
       color: Theme.of(context).colorScheme.surface,
       child: Row(
         children: [
@@ -1078,9 +1110,9 @@ class FindBar extends StatelessWidget {
                 decoration: BoxDecoration(
                   color:
                       caseSensitive
-                          ? Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: context.alpha.a30)
+                          ? Theme.of(context).colorScheme.primary.withValues(
+                            alpha: context.alpha.a30,
+                          )
                           : Colors.transparent,
                   borderRadius: BorderRadius.circular(context.radius.s),
                   border: Border.all(color: Theme.of(context).dividerColor),
@@ -1106,9 +1138,9 @@ class FindBar extends StatelessWidget {
                 decoration: BoxDecoration(
                   color:
                       wholeWord
-                          ? Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: context.alpha.a30)
+                          ? Theme.of(context).colorScheme.primary.withValues(
+                            alpha: context.alpha.a30,
+                          )
                           : Colors.transparent,
                   borderRadius: BorderRadius.circular(context.radius.s),
                   border: Border.all(color: Theme.of(context).dividerColor),

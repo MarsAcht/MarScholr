@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:app/features/projects/presentation/pages/project_page.dart';
+import 'package:app/features/projects/presentation/pages/project_dashboard_page.dart';
 import 'package:app/features/settings/presentation/pages/setting_page.dart';
 import 'package:app/features/chat/presentation/pages/chat_page.dart';
 import 'package:app/features/chat/presentation/pages/chat_history_page.dart';
@@ -80,7 +81,7 @@ class TabContainerState extends State<TabContainer> {
         icon: Icons.folder,
         type: TabType.projects,
         removable: false,
-        content: const ProjectPage(key: ValueKey('projects-page')),
+        content: const ProjectDashboardPage(key: ValueKey('projects-page')),
       ),
       AppTab(
         id: 'chat-menu',

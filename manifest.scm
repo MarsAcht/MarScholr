@@ -1,0 +1,28 @@
+(specifications->manifest
+ (list "coreutils"
+       "curl"
+       "findutils"
+       "bash"
+       "git"
+       "which"
+       "inetutils" "nss-certs"
+       "pkg-config"
+       "cmake"
+       "ninja"
+       "unzip"
+       "tar"
+       "gzip"
+
+       ;; "ungoogled-chromium-wayland"
+       "dbus"
+       "gtk"
+       "gtk+"
+       "gcc-toolchain@14.3.0"
+       "clang"
+       "linux-libre-headers"
+
+       ;; "flatpak"
+       "sed"
+       "gawk"
+       "libepoxy"
+       ))

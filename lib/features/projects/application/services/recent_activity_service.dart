@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:app/features/editor/domain/models/document.dart';
 import 'package:app/features/projects/application/services/file_system_service.dart';
 import 'package:app/features/projects/data/repositories/file_system_repository.dart';
 import 'package:app/features/projects/application/services/file_operations_service.dart';
 import 'package:app/features/projects/domain/models/recent_activity.dart';
+import 'package:app/core/services/app_directories_service.dart';
 
 class RecentActivityService {
   List<RecentActivity> recent_activities = [];
@@ -11,41 +13,44 @@ class RecentActivityService {
   FileOperationsService fileOperationsService = FileOperationsService(
     LocalFileSystemRepository(),
   );
-  String? appRootDir;
-  String? recent_activities_file_path;
-  int recent_activities_limit = 20;
+  AppDirectoriesService appDirectoriesService = AppDirectoriesService();
+  
+  static const int recent_activities_limit = 20;
+  static const String recent_activities_filename = 'recent_activities.json';
+
   RecentActivityService() {
-    fileOperationsService.getProjectsRootPath().then(
-      (result) => appRootDir = result.data,
-    );
-    recent_activities_file_path = "${appRootDir}/recent_activities.json";
+    _initialize();
   }
-  void addRecentActivity(RecentActivity recent_activity) {
-    // 1. check if the same action happened
-    for (int i = 0; i < recent_activities_limit; i++) {
+
+  Future<void> _initialize() async {
+    await readActivitiesFromFile();
+  }
+
+  Future<void> addRecentActivity(RecentActivity recent_activity) async {
+    // Check if the same action happened
+    bool foundSame = false;
+    for (int i = 0; i < recent_activities.length; i++) {
       if (recent_activity.sameActionWith(recent_activities[i])) {
-        // if same action happened, delete its occurance, which
-        // can really just be once, each time
-        // one activity is added, and at most one is taken out
-        // and started wiht zero activity
-        _shiftActivities(i);
-      }
-      if (i == recent_activities_limit - 1) {
-        // if no same action found, do _shiftActivities at last slot
-        _shiftActivities(i);
+        // Remove the existing activity
+        recent_activities.removeAt(i);
+        foundSame = true;
+        break;
       }
     }
-    // 2. add the new activity
-    recent_activities[0] = recent_activity;
-  }
 
-  void _shiftActivities(int i) {
-    for (int x = i; x > 0; x--) {
-      recent_activities[i] = recent_activities[i - 1];
+    // Add the new activity at the beginning
+    recent_activities.insert(0, recent_activity);
+
+    // Limit the number of activities
+    if (recent_activities.length > recent_activities_limit) {
+      recent_activities = recent_activities.sublist(0, recent_activities_limit);
     }
+
+    // Save to file
+    await writeActivitiesToFile();
   }
 
-  RecentActivity RecentActivityfromJson(Map<String, dynamic> json) {
+  RecentActivity recentActivityFromJson(Map<String, dynamic> json) {
     return RecentActivity(
       json["type"],
       json["project"],
@@ -54,8 +59,61 @@ class RecentActivityService {
       DateTime.parse(json["time"]),
     );
   }
-  void readActivitiesFromFile(){
 
+  Future<void> readActivitiesFromFile() async {
+    try {
+      final projectsDirResult = await appDirectoriesService.getProjectsDirectory();
+      if (projectsDirResult.isFailure) {
+        print('Failed to get projects directory: \${projectsDirResult.error}');
+        return;
+      }
+
+      final filePath = '${projectsDirResult.data}/$recent_activities_filename';
+      final file = File(filePath);
+
+      if (await file.exists()) {
+        final contents = await file.readAsString();
+        final jsonData = jsonDecode(contents) as List<dynamic>;
+        
+        recent_activities = jsonData.map((item) => 
+          recentActivityFromJson(item as Map<String, dynamic>)
+        ).toList();
+      }
+    } catch (e) {
+      print('Error reading recent activities: \$e');
+      // Start with empty list if file doesn't exist or is corrupted
+      recent_activities = [];
+    }
   }
-  void writeActivitiesToFile(){}
+
+  Future<void> writeActivitiesToFile() async {
+    try {
+      final projectsDirResult = await appDirectoriesService.getProjectsDirectory();
+      if (projectsDirResult.isFailure) {
+        print('Failed to get projects directory: \${projectsDirResult.error}');
+        return;
+      }
+
+      final filePath = '\${projectsDirResult.data}/\$recent_activities_filename';
+      final file = File(filePath);
+
+      // Convert activities to JSON
+      final jsonData = recent_activities.map((activity) => activity.toJson()).toList();
+      final jsonString = jsonEncode(jsonData);
+
+      // Write to file
+      await file.writeAsString(jsonString);
+    } catch (e) {
+      print('Error writing recent activities: \$e');
+    }
+  }
+
+  Future<void> clearAllActivities() async {
+    recent_activities.clear();
+    await writeActivitiesToFile();
+  }
+
+  List<RecentActivity> getRecentActivities() {
+    return List.from(recent_activities);
+  }
 }

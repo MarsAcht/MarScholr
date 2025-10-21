@@ -5,30 +5,6 @@ import 'package:app/features/projects/domain/models/recent_activity.dart';
 import 'package:app/features/projects/application/services/recent_activity_service.dart';
 import 'package:app/core/theme/app_theme_extensions.dart';
 
-List<RecentActivity> recent_activities = [
-  RecentActivity(
-    "Project",
-    "Machine Learning Survey",
-    "Edit",
-    "main.tex",
-    DateTime.now().subtract(const Duration(minutes: 5)),
-  ),
-  RecentActivity(
-    "Chat",
-    "Machine Learning Survey",
-    "Ask",
-    "main.tex",
-    DateTime.now().subtract(const Duration(minutes: 15)),
-  ),
-  RecentActivity(
-    "Project",
-    "AGI Implementation report",
-    "Edit",
-    "experiments.tex",
-    DateTime.now().subtract(const Duration(hours: 2)),
-  ),
-];
-
 class RecentActivitiesWidget extends StatefulWidget {
   const RecentActivitiesWidget({super.key});
 
@@ -43,9 +19,7 @@ class _RecentActivitiesWidgetState extends State<RecentActivitiesWidget> {
   @override
   void initState() {
     super.initState();
-    final appState = Provider.of<AppState>(context, listen: false);
-    _recentActivityService = appState.recentActivityService;
-    _recentActivityService.addRecentActivity(recent_activities[0]);
+    _recentActivityService = RecentActivityService();
     _loadActivities();
   }
 
@@ -78,9 +52,9 @@ class _RecentActivitiesWidgetState extends State<RecentActivitiesWidget> {
             children: [
               Text(
                 'Recent Activities',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               IconButton(
                 icon: const Icon(Icons.refresh),
@@ -92,8 +66,23 @@ class _RecentActivitiesWidgetState extends State<RecentActivitiesWidget> {
           ),
         ),
 
-        // Activities List
-        Expanded(child: _buildActivitiesList(appState)),
+        // Activities List with Scrollable Container
+        Expanded(
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(context.radius.l),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest
+                    .withValues(alpha: context.alpha.a20),
+                width: 1,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(context.radius.l),
+              child: _buildActivitiesList(appState),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -104,49 +93,52 @@ class _RecentActivitiesWidgetState extends State<RecentActivitiesWidget> {
     }
 
     return ListView.separated(
+      padding: EdgeInsets.all(context.spacing.s),
+      physics: const AlwaysScrollableScrollPhysics(),
       itemCount: _activities.length,
-      separatorBuilder:
-          (context, index) => SizedBox(height: context.spacing.xs),
-      itemBuilder:
-          (context, index) => RecentActivityCard(
-            activity: _activities[index],
-            appState: appState,
-          ),
+      separatorBuilder: (context, index) => SizedBox(height: context.spacing.xs),
+      itemBuilder: (context, index) => RecentActivityCard(
+        activity: _activities[index],
+        appState: appState,
+      ),
     );
   }
 
   Widget _buildEmptyState() {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.history,
-            size: 64,
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurface.withValues(alpha: context.alpha.a30),
-          ),
-          SizedBox(height: context.spacing.m),
-          Text(
-            'No recent activities',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurface.withValues(alpha: context.alpha.a50),
+      child: Padding(
+        padding: EdgeInsets.all(context.spacing.l),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.history,
+              size: 64,
+              color: Theme.of(context).colorScheme.onSurface.withValues(
+                alpha: context.alpha.a30,
+              ),
             ),
-          ),
-          SizedBox(height: context.spacing.xs),
-          Text(
-            'Your project and chat activities will appear here',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurface.withValues(alpha: context.alpha.a30),
+            SizedBox(height: context.spacing.m),
+            Text(
+              'No recent activities',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withValues(
+                  alpha: context.alpha.a50,
+                ),
+              ),
             ),
-            textAlign: TextAlign.center,
-          ),
-        ],
+            SizedBox(height: context.spacing.xs),
+            Text(
+              'Your project and chat activities will appear here',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withValues(
+                  alpha: context.alpha.a30,
+                ),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -198,10 +190,14 @@ class RecentActivityCard extends StatelessWidget {
                   color: _getIconColor(context),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(_getActivityIcon(), color: Colors.white, size: 20),
+                child: Icon(
+                  _getActivityIcon(),
+                  color: Colors.white,
+                  size: 20,
+                ),
               ),
               SizedBox(width: context.spacing.m),
-
+              
               // Activity Details
               Expanded(
                 child: Column(
@@ -213,8 +209,9 @@ class RecentActivityCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             activity.project,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(fontWeight: FontWeight.w600),
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -226,15 +223,11 @@ class RecentActivityCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: _getActionColor(context),
-                            borderRadius: BorderRadius.circular(
-                              context.radius.m,
-                            ),
+                            borderRadius: BorderRadius.circular(context.radius.m),
                           ),
                           child: Text(
                             activity.action,
-                            style: Theme.of(
-                              context,
-                            ).textTheme.labelSmall?.copyWith(
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w500,
                             ),
@@ -243,18 +236,17 @@ class RecentActivityCard extends StatelessWidget {
                       ],
                     ),
                     SizedBox(height: context.spacing.xs),
-
+                    
                     // File and Time
                     Row(
                       children: [
                         Expanded(
                           child: Text(
                             activity.file,
-                            style: Theme.of(
-                              context,
-                            ).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface
-                                  .withValues(alpha: context.alpha.a70),
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface.withValues(
+                                alpha: context.alpha.a70,
+                              ),
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -262,11 +254,10 @@ class RecentActivityCard extends StatelessWidget {
                         SizedBox(width: context.spacing.s),
                         Text(
                           _formatTimeAgo(activity.time),
-                          style: Theme.of(
-                            context,
-                          ).textTheme.labelSmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface
-                                .withValues(alpha: context.alpha.a50),
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(
+                              alpha: context.alpha.a50,
+                            ),
                           ),
                         ),
                       ],

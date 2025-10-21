@@ -1,8 +1,10 @@
+import 'dart:math';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:app/features/chat/application/services/chat_service.dart';
+import 'package:app/features/projects/domain/models/recent_activity.dart';
 import 'package:app/features/chat/application/services/chat_history_service.dart';
 import 'package:app/core/services/event_bus.dart';
 import 'package:app/features/settings/domain/models/user_settings.dart';
@@ -518,9 +520,29 @@ class ChatWidgetState extends State<ChatWidget> {
     if (_isStreaming) {
       _cancelStreaming();
       return;
-    }
+      }
+    
 
     final userMessage = _messageController.text.trim();
+    // Add recent activity for sending chat message
+    try {
+      final appState = Provider.of<AppState>(context, listen: false);
+      final currentProject = appState.currentProject;
+      
+      if (currentProject != null && userMessage.isNotEmpty) {
+        final activity = RecentActivity(
+          "Chat",
+          currentProject.id,
+          "Chat",
+          userMessage.substring(0, min(userMessage.length, 50)) + (userMessage.length > 50 ? '...' : ''),
+          DateTime.now(),
+        );
+        await appState.recentActivityService.addRecentActivity(activity);
+      }
+    } catch (e) {
+      debugPrint('Error adding chat activity: \$e');
+    }
+
     if (userMessage.isEmpty) return;
 
     _messageController.clear();

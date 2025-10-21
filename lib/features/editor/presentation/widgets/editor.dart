@@ -14,6 +14,7 @@ import 'package:re_highlight/styles/atom-one-light.dart';
 import 'package:app/features/editor/application/services/pdf_compilation_service.dart';
 import 'package:app/core/theme/app_theme_extensions.dart';
 import 'package:app/features/editor/application/bridge/editor_actions.dart';
+import 'package:app/features/projects/domain/models/recent_activity.dart';
 import 'package:app/features/editor/application/tools/tool_registry.dart';
 import 'package:app/features/editor/application/tools/builtins/replace_selection_tool.dart';
 import 'package:app/features/editor/application/tools/builtins/replace_range_tool.dart';
@@ -296,7 +297,28 @@ class _EditorState extends State<Editor> {
         setState(() {
           _contentChanged = false;
           _isCompiling = true; // Set compiling state to show loading indicator
-        });
+        
+    
+    // Add recent activity for saving file
+    try {
+      final appState = Provider.of<app_models.AppState>(context, listen: false);
+      final currentProject = appState.currentProject;
+      final currentFile = appState.currentTexFile;
+      
+      if (currentProject != null && currentFile != null) {
+        final activity = RecentActivity(
+          "Document",
+          currentProject.id,
+          "Save",
+          currentFile,
+          DateTime.now(),
+        );
+        appState.recentActivityService.addRecentActivity(activity);
+      }
+    } catch (e) {
+      debugPrint('Error adding save activity: \$e');
+    }
+});
         
         // Show saving notification
         ScaffoldMessenger.of(context).showSnackBar(
@@ -321,7 +343,28 @@ class _EditorState extends State<Editor> {
             
             if (result.success && result.pdfPath != null) {
               // Update the current PDF path with cache-busting timestamp
-              _currentPdfPath = '${result.pdfPath!}?t=${DateTime.now().millisecondsSinceEpoch}';
+              _currentPdfPath = '${result.pdfPath!
+              
+              // Add recent activity for compiling document
+              try {
+                final appState = Provider.of<app_models.AppState>(context, listen: false);
+                final currentProject = appState.currentProject;
+                final currentFile = appState.currentTexFile;
+                
+                if (currentProject != null && currentFile != null) {
+                  final activity = RecentActivity(
+                    \"Document\",
+                    currentProject.title,
+                    \"Compile\",
+                    currentFile,
+                    DateTime.now(),
+                  );
+                  await appState.recentActivityService.addRecentActivity(activity);
+                }
+              } catch (e) {
+                debugPrint('Error adding compile activity: \$e');
+              }
+}?t=${DateTime.now().millisecondsSinceEpoch}';
               
               // Force PDF viewer to refresh
               _pdfRefreshTrigger.value += 1;

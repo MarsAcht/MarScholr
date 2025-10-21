@@ -14,29 +14,8 @@ import "package:app/features/chat/presentation/pages/chat_history_page.dart";
 import "package:app/features/chat/presentation/pages/chat_page.dart";
 
 
-List<RecentActivity> recent_activities = [
-  RecentActivity(
-    "Project",
-    "Machine Learning Survey",
-    "Edit",
-    "main.tex",
-    DateTime.now().subtract(const Duration(minutes: 5)),
-  ),
-  RecentActivity(
-    "Chat",
-    "Machine Learning Survey",
-    "Ask",
-    "main.tex",
-    DateTime.now().subtract(const Duration(minutes: 15)),
-  ),
-  RecentActivity(
-    "Project",
-    "AGI Implementation report",
-    "Edit",
-    "experiments.tex",
-    DateTime.now().subtract(const Duration(hours: 2)),
-  ),
-];
+
+
 
 Widget RecentActivityCard(RecentActivity recent_activity, AppState appState) {
   return FutureBuilder(
@@ -183,7 +162,8 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
                ),
             ),
           ),
-        ),
+        // )
+
         // Recent Activity
         Expanded(
           flex: 2,

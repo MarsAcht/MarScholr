@@ -4,6 +4,7 @@ import 'package:app/app/app_state.dart';
 import 'package:app/features/projects/domain/models/project.dart';
 import 'package:app/features/projects/domain/models/recent_activity.dart';
 import 'package:app/features/projects/presentation/widgets/path_selector.dart';
+import 'package:app/features/projects/presentation/widgets/recent_activities_widget.dart';
 import 'package:app/core/utils/dialog_utils.dart';
 import 'package:app/core/utils/snackbar_utils.dart';
 import 'package:app/app/navigation/tab_container.dart';
@@ -13,30 +14,27 @@ import "package:app/features/chat/presentation/pages/chat_history_page.dart";
 import "package:app/features/chat/presentation/pages/chat_page.dart";
 
 
-List recent_activities = [
+List<RecentActivity> recent_activities = [
   RecentActivity(
     "Project",
-    "Machine Leraning Survey",
+    "Machine Learning Survey",
     "Edit",
     "main.tex",
-    DateTime.timestamp(),
-    null,
+    DateTime.now().subtract(const Duration(minutes: 5)),
   ),
   RecentActivity(
     "Chat",
-    "Machine Leraning Survey",
+    "Machine Learning Survey",
     "Ask",
     "main.tex",
-    DateTime.timestamp(),
-    null,
+    DateTime.now().subtract(const Duration(minutes: 15)),
   ),
   RecentActivity(
     "Project",
     "AGI Implementation report",
     "Edit",
     "experiments.tex",
-    DateTime.timestamp(),
-    null,
+    DateTime.now().subtract(const Duration(hours: 2)),
   ),
 ];
 
@@ -188,32 +186,12 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
         ),
         // Recent Activity
         Expanded(
+          flex: 2,
           child: Padding(
             padding: const EdgeInsets.all(8.0),
             child: Container(
               width: double.infinity,
-              // color: Colors.red,
-              child: Expanded(
-                child: Column(
-                  children: [
-                    Container(
-                      width: double.infinity,
-                      child: Text("Recent Activities"),
-                    ),
-                    Column(
-                      spacing: 5,
-                      children: [
-                        for (
-                          int i = 0;
-                          i < recent_activities.length && i < 3;
-                          i++
-                        )
-                        RecentActivityCard(recent_activities[i], appState),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+              child: RecentActivitiesWidget(),
             ),
           ),
         ),

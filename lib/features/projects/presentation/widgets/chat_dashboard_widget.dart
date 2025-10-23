@@ -1,3 +1,7 @@
+import 'package:app/app/navigation/tab_container.dart';
+import 'package:app/features/chat/application/services/chat_history_service.dart';
+import 'package:app/features/chat/application/services/chat_service.dart';
+import 'package:app/features/chat/domain/models/chat_history.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:app/app/app_state.dart';
@@ -52,9 +56,7 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
             ),
 
             // Chat Content
-            Expanded(
-              child: _buildChatContent(context),
-            ),
+            Expanded(child: _buildChatContent(context)),
           ],
         ),
       ),
@@ -89,25 +91,28 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
                     ),
                   ),
                 ),
-                Expanded(
-                  child: _buildRecentChatsList(),
-                ),
+                Expanded(child: _buildRecentChatsList()),
               ],
             ),
           ),
         ),
 
         // Chat Interface
-        Expanded(
-          flex: 2,
-          child: _buildChatInterface(context),
-        ),
+        Expanded(flex: 2, child: _buildChatInterface(context)),
       ],
     );
   }
 
   Widget _buildRecentChatsList() {
     // TODO: Replace with actual chat history data
+    List<ChatHistoryEntry> recentChatHistories = [ChatHistoryEntry(id: "3",title:"4",createdAt: DateTime.now(),lastModified: DateTime.now(),messages:[])];
+    ChatHistoryService.getChatHistories().then(
+      (res) => {
+        recentChatHistories = res
+
+      }
+    );
+    debugPrint("$recentChatHistories");
     final sampleChats = [
       'Project Analysis',
       'Code Review',
@@ -118,34 +123,42 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
     return ListView.separated(
       padding: EdgeInsets.symmetric(horizontal: context.spacing.m),
       itemCount: sampleChats.length,
-      separatorBuilder: (context, index) => SizedBox(height: context.spacing.xs),
-      itemBuilder: (context, index) => ListTile(
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: context.spacing.s,
-          vertical: context.spacing.xs,
-        ),
-        leading: Icon(
-          Icons.chat_bubble_outline,
-          size: 20,
-          color: Theme.of(context).colorScheme.onSurface.withValues(
-            alpha: context.alpha.a70,
-          ),
-        ),
-        title: Text(
-          sampleChats[index],
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface.withValues(
-              alpha: context.alpha.a80,
+      separatorBuilder:
+          (context, index) => SizedBox(height: context.spacing.xs),
+      itemBuilder:
+          (context, index) => ListTile(
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: context.spacing.s,
+              vertical: context.spacing.xs,
+            ),
+            leading: Icon(
+              Icons.chat_bubble_outline,
+              size: 20,
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
+            ),
+            title: Text(
+              // recentChatHistories[index].title,
+              sampleChats[index],
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: context.alpha.a80),
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            onTap:
+                () => {},
+                // _openChat(
+                //   recentChatHistories[index].id,
+                //   recentChatHistories[index].title,
+                // ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(context.radius.m),
             ),
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        onTap: () => _openChat(context, sampleChats[index]),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(context.radius.m),
-        ),
-      ),
     );
   }
 
@@ -186,26 +199,26 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
           Icon(
             Icons.chat_bubble_outline,
             size: 64,
-            color: Theme.of(context).colorScheme.onSurface.withValues(
-              alpha: context.alpha.a30,
-            ),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: context.alpha.a30),
           ),
           SizedBox(height: context.spacing.m),
           Text(
             'Start a conversation',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withValues(
-                alpha: context.alpha.a50,
-              ),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: context.alpha.a50),
             ),
           ),
           SizedBox(height: context.spacing.xs),
           Text(
             'Ask questions about your projects or get help with LaTeX',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withValues(
-                alpha: context.alpha.a30,
-              ),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: context.alpha.a30),
             ),
             textAlign: TextAlign.center,
           ),
@@ -237,9 +250,9 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
               decoration: InputDecoration(
                 hintText: 'Type your message...',
                 hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(
-                    alpha: context.alpha.a50,
-                  ),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: context.alpha.a50),
                 ),
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.zero,
@@ -269,26 +282,26 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
     // Navigate to full chat page
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const ChatPage(),
-      ),
+      MaterialPageRoute(builder: (context) => const ChatPage()),
     );
   }
 
-  void _openChat(BuildContext context, String chatTitle) {
-    // Navigate to specific chat
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => ChatPage(chatTitle: chatTitle),
-      ),
-    );
+  // void _openChat(BuildContext context, String chatTitle) {
+  //   // Navigate to specific chat
+  //   Navigator.push(
+  //     context,
+  //     MaterialPageRoute(builder: (context) => ChatPage(chatTitle: chatTitle)),
+  //   );
+  // }
+  void _openChat(String chatId, String chatTitle) {
+    final scaffoldState = TabContainer.of(context);
+    scaffoldState?.openChatTab(chatId, chatTitle);
   }
 
   void _sendMessage(BuildContext context) {
     // TODO: Implement message sending
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Message sent to AI assistant')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Message sent to AI assistant')));
   }
 }

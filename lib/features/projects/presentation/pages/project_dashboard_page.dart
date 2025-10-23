@@ -6,6 +6,7 @@ import 'package:app/features/projects/domain/models/recent_activity.dart';
 import 'package:app/features/projects/presentation/widgets/path_selector.dart';
 import 'package:app/features/projects/presentation/widgets/recent_activities_widget.dart';
 import 'package:app/features/projects/presentation/widgets/chat_dashboard_widget.dart';
+import 'package:app/features/projects/presentation/pages/project_page.dart';
 import 'package:app/core/utils/dialog_utils.dart';
 import 'package:app/core/utils/snackbar_utils.dart';
 import 'package:app/app/navigation/tab_container.dart';
@@ -13,10 +14,6 @@ import 'package:app/core/theme/app_theme_extensions.dart';
 
 import "package:app/features/chat/presentation/pages/chat_history_page.dart";
 import "package:app/features/chat/presentation/pages/chat_page.dart";
-
-
-
-
 
 Widget RecentActivityCard(RecentActivity recent_activity, AppState appState) {
   return FutureBuilder(
@@ -71,24 +68,30 @@ Widget RecentActivityCard(RecentActivity recent_activity, AppState appState) {
                           ),
                           Card(
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(context.radius.xl),
+                              borderRadius: BorderRadius.circular(
+                                context.radius.xl,
+                              ),
                               side: BorderSide(
-                                color: Theme.of(context).colorScheme.surfaceContainerHighest
-                                .withValues(alpha: context.alpha.a10),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest
+                                    .withValues(alpha: context.alpha.a10),
                                 width: 1,
                               ),
                             ),
 
                             child: Padding(
                               padding: const EdgeInsets.all(8.0),
-                              child: Text(recent_activity.action,
-                                style: TextStyle(fontWeight: FontWeight.w100),),
+                              child: Text(
+                                recent_activity.action,
+                                style: TextStyle(fontWeight: FontWeight.w100),
+                              ),
                             ),
-                              )
-
+                          ),
                         ],
                       ),
-                      Text(recent_activity.file,
+                      Text(
+                        recent_activity.file,
                         style: const TextStyle(fontWeight: FontWeight.w100),
                       ),
                       Text(
@@ -117,11 +120,39 @@ class ProjectDashboardPage extends StatefulWidget {
 }
 
 class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
+  int page = 1;
   @override
   Widget build(BuildContext context) {
     final appState = Provider.of<AppState>(context);
 
-    return Scaffold(body: _buildProjectContent(appState));
+    return IndexedStack(
+      index: page,
+      children: [
+        Scaffold(body: _buildProjectContent(appState)),
+        Column(
+          children: [
+            _buildHeader(appState),
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: ElevatedButton(
+                  onPressed:
+                      () => {
+                        setState(() {
+                          page = 0;
+                        }),
+                      },
+                  child: Text("Dashboard!"),
+                ),
+              ),
+            ),
+            Expanded(child: _buildProjectsList(appState)),
+            // Expanded(child: ProjectPage())
+          ],
+        ),
+      ],
+    );
   }
 
   Widget _buildProjectContent(AppState appState) {
@@ -134,52 +165,58 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
           padding: const EdgeInsets.all(8.0),
           child: Container(
             width: double.infinity,
-            child:  Scrollable(
+            child: Scrollable(
               viewportBuilder:
-              (context, offset) =>
-                Row(
-                  children: [
-                    Container(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "Greetings",
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w300,
-                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
-                              letterSpacing: 1.2,
+                  (context, offset) => Row(
+                    children: [
+                      Container(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Greetings",
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w300,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurface.withOpacity(0.8),
+                                letterSpacing: 1.2,
+                              ),
                             ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            "Warlock from Mars",
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              color: Theme.of(context).colorScheme.onSurface,
-                              letterSpacing: 0.5,
+                            SizedBox(height: 4),
+                            Text(
+                              "Warlock from Mars",
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.onSurface,
+                                letterSpacing: 0.5,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(child: Text("")),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Container(
-                        child: ElevatedButton(
-                          child: Text("Projects"),
-                          onPressed: () => {},
+                          ],
                         ),
                       ),
-                    ),
-                  ],
-                               ),
-               ),
+                      Expanded(child: Text("")),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Container(
+                          child: ElevatedButton(
+                            child: Text("Projects"),
+                            onPressed:
+                                () => {
+                                  setState(() {
+                                    page = 1;
+                                  }),
+                                },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
             ),
           ),
+        ),
         // )
 
         // Recent Activity
@@ -273,7 +310,7 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
           ),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surfaceContainerHigh
-            .withValues(alpha: context.alpha.a30),
+                .withValues(alpha: context.alpha.a30),
             borderRadius: BorderRadius.circular(context.radius.xxl),
             border: Border.all(
               color: Theme.of(
@@ -448,8 +485,8 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
           padding: const EdgeInsets.all(4),
           itemCount: snapshot.data!.length,
           itemBuilder:
-          (context, index) =>
-          _buildProjectCard(context, snapshot.data![index], appState),
+              (context, index) =>
+                  _buildProjectCard(context, snapshot.data![index], appState),
         );
       },
     );
@@ -486,8 +523,8 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
               const SizedBox(height: 16),
               Text(
                 hasError
-                ? 'No projects directory selected'
-                : 'No projects available',
+                    ? 'No projects directory selected'
+                    : 'No projects available',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
@@ -497,8 +534,8 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
                 icon: const Icon(Icons.folder_open),
                 label: Text(
                   appState.usingFileSystem
-                  ? 'Change Projects Directory'
-                  : 'Set Projects Directory',
+                      ? 'Change Projects Directory'
+                      : 'Set Projects Directory',
                 ),
                 onPressed: () => _showPathSelectorDialog(),
               ),
@@ -525,7 +562,7 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
         borderRadius: BorderRadius.circular(context.radius.xl),
         side: BorderSide(
           color: Theme.of(context).colorScheme.surfaceContainerHighest
-          .withValues(alpha: context.alpha.a10),
+              .withValues(alpha: context.alpha.a10),
           width: 1,
         ),
       ),
@@ -537,9 +574,9 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
             children: [
               CircleAvatar(
                 backgroundColor: Theme.of(context)
-                .colorScheme
-                .surfaceContainerHighest
-                .withValues(alpha: context.alpha.a10),
+                    .colorScheme
+                    .surfaceContainerHighest
+                    .withValues(alpha: context.alpha.a10),
                 child: Icon(
                   Icons.folder,
                   color: Theme.of(
@@ -561,10 +598,10 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
               ),
               _buildDocumentCount(project),
               if (!appState.usingFileSystem)
-              IconButton(
-                icon: const Icon(Icons.edit),
-                onPressed: () => _showNotImplementedSnackBar('Edit project'),
-              ),
+                IconButton(
+                  icon: const Icon(Icons.edit),
+                  onPressed: () => _showNotImplementedSnackBar('Edit project'),
+                ),
               IconButton(
                 icon: const Icon(Icons.edit),
                 iconSize: context.sizes.iconS,
@@ -575,11 +612,11 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
                 icon: const Icon(Icons.delete),
                 iconSize: context.sizes.iconS,
                 onPressed:
-                () async => await _showDeleteConfirmationDialog(
-                  context,
-                  project,
-                  appState,
-                ),
+                    () async => await _showDeleteConfirmationDialog(
+                      context,
+                      project,
+                      appState,
+                    ),
                 tooltip: 'Delete project',
               ),
             ],
@@ -632,8 +669,8 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
 
   void _handleCreateProject(BuildContext context, AppState appState) {
     appState.usingFileSystem
-    ? _showCreateLocalProjectDialog(context, appState)
-    : _showCreateProjectDialog(context, appState);
+        ? _showCreateLocalProjectDialog(context, appState)
+        : _showCreateProjectDialog(context, appState);
   }
 
   void _showNotImplementedSnackBar(String feature) {
@@ -786,9 +823,9 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
     );
 
     if (result != null &&
-      result.isNotEmpty &&
-      result != project.title &&
-      mounted) {
+        result.isNotEmpty &&
+        result != project.title &&
+        mounted) {
       await _renameProject(project, result, appState);
     }
   }
@@ -866,8 +903,8 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
       context: context,
       title: 'Delete Project',
       content:
-      'Are you sure you want to delete "${project.title}"? '
-      'This will remove all documents associated with this project.',
+          'Are you sure you want to delete "${project.title}"? '
+          'This will remove all documents associated with this project.',
       confirmButtonText: 'Delete',
       isDangerous: true,
     );

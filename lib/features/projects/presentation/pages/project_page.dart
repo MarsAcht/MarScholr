@@ -32,7 +32,7 @@ class _ProjectPageState extends State<ProjectPage> {
         _buildHeader(appState),
         // Projects list content
         Expanded(
-          child: _buildProjectsList(appState),
+          child: buildProjectsList(appState),
         ),
       ],
     );
@@ -173,7 +173,7 @@ class _ProjectPageState extends State<ProjectPage> {
     );
   }
 
-  Widget _buildProjectsList(AppState appState) {
+  Widget buildProjectsList(AppState appState) {
     return FutureBuilder<List<Project>>(
       future: appState.getAllProjects(),
       builder: (context, snapshot) {

@@ -5,6 +5,7 @@ import 'package:app/features/projects/domain/models/project.dart';
 import 'package:app/features/projects/domain/models/recent_activity.dart';
 import 'package:app/features/projects/presentation/widgets/path_selector.dart';
 import 'package:app/features/projects/presentation/widgets/recent_activities_widget.dart';
+import 'package:app/features/projects/presentation/widgets/chat_dashboard_widget.dart';
 import 'package:app/core/utils/dialog_utils.dart';
 import 'package:app/core/utils/snackbar_utils.dart';
 import 'package:app/app/navigation/tab_container.dart';
@@ -175,64 +176,12 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
             ),
           ),
         ),
-        // Chat Dashbaord
+        // Chat Dashboard
         Expanded(
+          flex: 3,
           child: Padding(
             padding: const EdgeInsets.all(8.0),
-            child: Container(
-              width: double.infinity,
-              height: 500,
-              color: Colors.green,
-              child: Expanded(
-                child: Column(
-                  children: [
-                    Container(
-                      width: double.infinity,
-                      child: Text("Chat with AI assistent!"),
-                    ),
-
-                    Expanded(
-                      child: Row(
-                        spacing: 3,
-                        children: [
-                          // recent chats(chat history)
-                          Expanded(
-                            child: Container(
-                              // height: double.infinity,
-                              color: Colors.blueGrey,
-                              child: Column(
-                                children: [
-                                  Text("recent Chats"),
-                                  Expanded(child: Text("")),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          /// recent chats(chat history)
-                          Expanded(
-                            child: Container(
-                              // height: double.infinity,
-                              color: Colors.blueGrey,
-                              child: Column(
-                                children: [
-                                  Text("chat box"),
-                                  Expanded(child: Text("")),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          // Container(child: ChatHistoryPage()),
-                          // chatbox
-                          // ChatPage()
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            child: ChatDashboardWidget(),
           ),
         ),
         // Expanded(

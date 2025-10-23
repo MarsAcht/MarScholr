@@ -77,10 +77,14 @@ class _RecentActivitiesWidgetState extends State<RecentActivitiesWidget> {
                 width: 1,
               ),
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(context.radius.l),
-              child: _buildActivitiesList(appState),
-            ),
+            child:
+
+               _buildActivitiesList(appState),
+            // ClipRRect(
+            //   borderRadius: BorderRadius.circular(context.radius.l),
+            //   child:
+            //    _buildActivitiesList(appState),
+            // ),
           ),
         ),
       ],

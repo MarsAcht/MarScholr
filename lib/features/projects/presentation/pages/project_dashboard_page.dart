@@ -143,8 +143,25 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text("Greetings"),
-                          Text("Warlock from Mars", textAlign: TextAlign.right),
+                          Text(
+                            "Greetings",
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w300,
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            "Warlock from Mars",
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.onSurface,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
                         ],
                       ),
                     ),

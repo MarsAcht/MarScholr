@@ -226,7 +226,8 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
             padding: const EdgeInsets.all(8.0),
             child: Container(
               width: double.infinity,
-              child: RecentActivitiesWidget(),
+              // child: RecentActivitiesWidget(),
+              child: _buildProjectsList(appState)
             ),
           ),
         ),

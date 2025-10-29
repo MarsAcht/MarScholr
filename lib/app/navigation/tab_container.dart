@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'package:app/features/chat/application/services/chat_history_service.dart';
+import 'package:app/features/chat/domain/models/chat_history.dart';
+import 'package:app/features/projects/application/services/project_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:app/features/projects/presentation/pages/project_page.dart';
@@ -50,13 +53,13 @@ class TabContainerState extends State<TabContainer> {
   List<AppTab> _tabs = [];
   int _activeTabIndex = 0;
   bool _sidebarCollapsed = false;
-  
+
   StreamSubscription<ChatEvent>? _chatEventSubscription;
   StreamSubscription<ProjectEvent>? _projectEventSubscription;
 
   // Stable slot management to avoid disposing/moving tab widgets when list order changes
   final Map<String, int> _slotByTabId = {}; // tab.id -> slot index
-  final List<Widget> _slotChildren = [];    // stable children for IndexedStack
+  final List<Widget> _slotChildren = []; // stable children for IndexedStack
 
   @override
   void initState() {
@@ -64,7 +67,7 @@ class TabContainerState extends State<TabContainer> {
     _initializeTabs();
     _initializeEventListeners();
   }
-  
+
   @override
   void dispose() {
     _chatEventSubscription?.cancel();
@@ -112,14 +115,14 @@ class TabContainerState extends State<TabContainer> {
     _slotByTabId[tab.id] = slotIndex;
     _slotChildren.add(KeyedSubtree(key: ValueKey(tab.id), child: tab.content));
   }
-  
+
   void _initializeEventListeners() {
     _chatEventSubscription = EventBus().chatEvents.listen((event) {
       if (event is ChatTitleUpdatedEvent) {
         _handleChatTitleUpdated(event);
       }
     });
-    
+
     _projectEventSubscription = EventBus().projectEvents.listen((event) {
       if (event is ProjectDeletedEvent) {
         _handleProjectDeleted(event);
@@ -127,22 +130,28 @@ class TabContainerState extends State<TabContainer> {
         _handleProjectRenamed(event);
       }
     });
-    
+
     debugPrint('📡 TabContainer: Event listeners initialized');
   }
-  
+
   void _handleChatTitleUpdated(ChatTitleUpdatedEvent event) {
-    debugPrint('📡 TabContainer: Received ChatTitleUpdatedEvent for ${event.chatId} -> ${event.newTitle}');
+    debugPrint(
+      '📡 TabContainer: Received ChatTitleUpdatedEvent for ${event.chatId} -> ${event.newTitle}',
+    );
     updateChatTitle(event.chatId, event.newTitle);
   }
-  
+
   void _handleProjectDeleted(ProjectDeletedEvent event) {
-    debugPrint('📡 TabContainer: Received ProjectDeletedEvent for ${event.projectId}');
+    debugPrint(
+      '📡 TabContainer: Received ProjectDeletedEvent for ${event.projectId}',
+    );
     closeProjectTab(event.projectId);
   }
-  
+
   void _handleProjectRenamed(ProjectRenamedEvent event) {
-    debugPrint('📡 TabContainer: Received ProjectRenamedEvent for ${event.oldProjectId} -> ${event.newProjectId}');
+    debugPrint(
+      '📡 TabContainer: Received ProjectRenamedEvent for ${event.oldProjectId} -> ${event.newProjectId}',
+    );
     updateProjectTitle(event.oldProjectId, event.newProjectId, event.newTitle);
   }
 
@@ -157,13 +166,16 @@ class TabContainerState extends State<TabContainer> {
 
     final newTab = AppTab(
       id: 'chat-$chatId',
-      title: chatTitle.length > 20 ? '${chatTitle.substring(0, 20)}...' : chatTitle,
+      title:
+          chatTitle.length > 20
+              ? '${chatTitle.substring(0, 20)}...'
+              : chatTitle,
       icon: Icons.chat_bubble,
       type: TabType.chat,
       removable: true,
       content: ChatPage(
         key: ValueKey('chat-$chatId'),
-        chatId: chatId, 
+        chatId: chatId,
         chatTitle: chatTitle,
       ),
       chatId: chatId,
@@ -177,7 +189,9 @@ class TabContainerState extends State<TabContainer> {
   }
 
   void openProjectTab(Project project) {
-    final existingIndex = _tabs.indexWhere((tab) => tab.projectId == project.id);
+    final existingIndex = _tabs.indexWhere(
+      (tab) => tab.projectId == project.id,
+    );
     if (existingIndex != -1) {
       setState(() {
         _activeTabIndex = existingIndex;
@@ -187,7 +201,10 @@ class TabContainerState extends State<TabContainer> {
 
     final newTab = AppTab(
       id: 'project-${project.id}',
-      title: project.title.length > 20 ? '${project.title.substring(0, 20)}...' : project.title,
+      title:
+          project.title.length > 20
+              ? '${project.title.substring(0, 20)}...'
+              : project.title,
       icon: Icons.description,
       type: TabType.project,
       removable: true,
@@ -233,6 +250,23 @@ class TabContainerState extends State<TabContainer> {
     });
   }
 
+  void navigateToTab(TabType type, dynamic id) async {
+    // type => open a tab of that type (dashboard, chat, project, etc.)
+    // id => check if exist for data tabs (project.id, chat.chatId)
+    switch (type) {
+      case TabType.projects:
+        navigateTo(0);
+      case TabType.chatMenu:
+        navigateTo(1);
+      case TabType.settings:
+        navigateTo(2);
+      case TabType.chat:
+        openChatTab(id, chatTitleFromChatID(id));
+      case TabType.project:
+        openProjectTab(projectFromId(id));
+    }
+  }
+
   void navigateTo(int index) {
     if (index >= 0 && index < _tabs.length) {
       setState(() {
@@ -245,7 +279,8 @@ class TabContainerState extends State<TabContainer> {
     final index = _tabs.indexWhere((tab) => tab.chatId == chatId);
     if (index != -1) {
       setState(() {
-        final shortTitle = newTitle.length > 20 ? '${newTitle.substring(0, 20)}...' : newTitle;
+        final shortTitle =
+            newTitle.length > 20 ? '${newTitle.substring(0, 20)}...' : newTitle;
         final existing = _tabs[index];
         // Preserve the existing content widget to avoid destroying in-flight state (e.g., streaming)
         _tabs[index] = AppTab(
@@ -269,11 +304,16 @@ class TabContainerState extends State<TabContainer> {
     }
   }
 
-  void updateProjectTitle(String oldProjectId, String newProjectId, String newTitle) {
+  void updateProjectTitle(
+    String oldProjectId,
+    String newProjectId,
+    String newTitle,
+  ) {
     final index = _tabs.indexWhere((tab) => tab.projectId == oldProjectId);
     if (index != -1) {
       setState(() {
-        final shortTitle = newTitle.length > 20 ? '${newTitle.substring(0, 20)}...' : newTitle;
+        final shortTitle =
+            newTitle.length > 20 ? '${newTitle.substring(0, 20)}...' : newTitle;
         final existing = _tabs[index];
         // Preserve existing editor content to avoid tearing down editor state during renames
         _tabs[index] = AppTab(
@@ -307,8 +347,10 @@ class TabContainerState extends State<TabContainer> {
     return Scaffold(
       body: CallbackShortcuts(
         bindings: {
-          const SingleActivator(LogicalKeyboardKey.keyB, control: true): toggleSidebar,
-          const SingleActivator(LogicalKeyboardKey.keyB, meta: true): toggleSidebar,
+          const SingleActivator(LogicalKeyboardKey.keyB, control: true):
+              toggleSidebar,
+          const SingleActivator(LogicalKeyboardKey.keyB, meta: true):
+              toggleSidebar,
         },
         child: Focus(
           autofocus: true,
@@ -320,11 +362,12 @@ class TabContainerState extends State<TabContainer> {
                 isCollapsed: _sidebarCollapsed,
                 onToggleCollapse: toggleSidebar,
                 onTabSelected: (index) {
-                  if (index < _tabs.length && _tabs[index].type == TabType.settings) {
+                  if (index < _tabs.length &&
+                      _tabs[index].type == TabType.settings) {
                     SettingsDialog.show(context);
                     return;
                   }
-                  
+
                   setState(() {
                     _activeTabIndex = index;
                   });
@@ -341,9 +384,10 @@ class TabContainerState extends State<TabContainer> {
                     final slotIndex = _slotByTabId[activeTab.id] ?? 0;
                     return IndexedStack(
                       index: slotIndex,
-                      children: _slotChildren.isEmpty
-                          ? [const SizedBox.shrink()]
-                          : _slotChildren,
+                      children:
+                          _slotChildren.isEmpty
+                              ? [const SizedBox.shrink()]
+                              : _slotChildren,
                     );
                   },
                 ),
@@ -353,5 +397,15 @@ class TabContainerState extends State<TabContainer> {
         ),
       ),
     );
+  }
+
+  Future<String?> chatTitleFromChatID(id) async {
+    ChatHistoryEntry? entry = await ChatHistoryService.loadChatHistory(id);
+    return entry?.title;
+  }
+
+  Future<Project?> projectFromId(id) {
+    ProjectService projectService = new ProjectService();
+    return projectService.getProjectById(id);
   }
 }

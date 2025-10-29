@@ -100,7 +100,7 @@ class MyApp extends StatelessWidget {
               toolbarHeight: 56,
               controlHeight: 40,
               sidebarCollapsedWidth: 60,
-              sidebarExpandedWidth: 280,
+              sidebarExpandedWidth: 180,
               iconXs: 14,
               iconS: 16,
               iconM: 18,

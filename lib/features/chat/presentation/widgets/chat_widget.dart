@@ -1,8 +1,11 @@
+import 'dart:math';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:app/features/chat/application/services/chat_service.dart';
+import 'package:app/features/projects/domain/models/recent_activity.dart';
+import 'package:app/features/projects/application/services/recent_activity_service.dart';
 import 'package:app/features/chat/application/services/chat_history_service.dart';
 import 'package:app/core/services/event_bus.dart';
 import 'package:app/features/settings/domain/models/user_settings.dart';
@@ -58,6 +61,7 @@ class ChatWidgetState extends State<ChatWidget> {
 
   // Chat history ID
   String? _chatId;
+  String? _chatTitle;
 
   // Current model name
   String? _currentModelName;
@@ -320,6 +324,7 @@ class ChatWidgetState extends State<ChatWidget> {
         );
         setState(() {
           _messages = chatHistory.messages;
+          _chatTitle = chatHistory.title;
         });
 
         // Auto-scroll to bottom when chat history is loaded
@@ -522,6 +527,30 @@ class ChatWidgetState extends State<ChatWidget> {
 
     final userMessage = _messageController.text.trim();
     if (userMessage.isEmpty) return;
+
+    // Add recent activity for sending chat message
+    try {
+      final appState = Provider.of<AppState>(context, listen: false);
+      final currentProject = appState.currentProject;
+
+      if (userMessage.isNotEmpty) {
+        final activity = RecentActivity(
+          "Chat",
+          currentProject ?? "no project",
+          "Ask",
+          _chatTitle ?? 'chat',
+          DateTime.now(),
+        );
+
+        // Create RecentActivityService instance and add the activity
+        final recentActivityService = appState.recentActivityService;
+        await recentActivityService.addRecentActivity(activity);
+        debugPrint('Added chat activity to recent activities');
+        print("haha$activity");
+      }
+    } catch (e) {
+      debugPrint('Error adding chat activity: $e');
+    }
 
     _messageController.clear();
 

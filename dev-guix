@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+export LD_LIBRARY_PATH=/lib
+export PATH=/home/linfeng/software/flutter/bin/:$PATH
+guix shell -C --network --emulate-fhs \
+    --manifest=manifest.scm \
+    --preserve=^PATH --preserve=^ANDROID_HOME \
+    --preserve=LD_LIBRARY_PATH \
+    --preserve='^WAYLAND_DISPLAY$|^XDG_' \
+    --preserve='^DISPLAY$' \
+    --expose=$XDG_RUNTIME_DIR \
+    --expose=/dev \
+    --expose=/etc/machine-id --expose=/sys/devices/system/ \
+    --preserve='^DBUS_' --expose=/var/run/dbus \
+    --expose=/run \
+    --expose=/gnu/store/ \
+    --share=/home/linfeng \
+    # --substitute-urls="https://git.sjtu.edu.cn/sjtug/guix.git"

@@ -262,9 +262,9 @@ class TabContainerState extends State<TabContainer> {
       case TabType.settings:
         navigateTo(2);
       case TabType.chat:
-        openChatTab(id, chatTitleFromChatID(id));
+        // openChatTab(id, await chatTitleFromChatID(id));
       case TabType.project:
-        openProjectTab(projectFromId(id));
+        // openProjectTab(projectFromId(id));
     }
   }
 

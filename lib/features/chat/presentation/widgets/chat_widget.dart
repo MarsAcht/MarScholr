@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'dart:async';
+import 'package:app/features/chat/domain/models/chat_history.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -87,6 +88,8 @@ class ChatWidgetState extends State<ChatWidget> {
   @override
   void initState() {
     super.initState();
+    debugPrint("chat id ${widget.chatId}");
+    debugPrint("model name ${widget.modelName}");
     _chatId = widget.chatId;
     _currentModelName = widget.modelName;
 
@@ -519,6 +522,19 @@ class ChatWidgetState extends State<ChatWidget> {
 
   /// Handle sending a message or stopping current stream
   void _handleSendMessage() async {
+    // if chatId is missing, meaning this is chat isn't in the history yet
+    // happens with idling chat, such as with dashboard
+    // create history for it
+    if (_chatId == null) {
+      ChatHistoryEntry history = await ChatHistoryService.createNewChat(
+        title: "new chat",
+      );
+      setState(() {
+
+      _chatId = history.id;
+      _chatTitle = history.title;
+      });
+    }
     // If currently streaming, cancel it
     if (_isStreaming) {
       _cancelStreaming();

@@ -120,7 +120,7 @@ class ProjectDashboardPage extends StatefulWidget {
 }
 
 class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
-  int page = 1;
+  int page = 0;
   @override
   Widget build(BuildContext context) {
     final appState = Provider.of<AppState>(context);
@@ -132,21 +132,21 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
         Column(
           children: [
             _buildHeader(appState),
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: ElevatedButton(
-                  onPressed:
-                      () => {
-                        setState(() {
-                          page = 0;
-                        }),
-                      },
-                  child: Text("Dashboard!"),
-                ),
-              ),
-            ),
+            // Padding(
+            //   padding: const EdgeInsets.all(8.0),
+            //   child: Align(
+            //     alignment: Alignment.centerRight,
+            //     child: ElevatedButton(
+            //       onPressed:
+            //           () => {
+            //             setState(() {
+            //               page = 0;
+            //             }),
+            //           },
+            //       child: Text("Dashboard!"),
+                // ),
+              // ),
+            // ),
             Expanded(child: _buildProjectsList(appState)),
             // Expanded(child: ProjectPage())
           ],
@@ -198,20 +198,20 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
                         ),
                       ),
                       Expanded(child: Text("")),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Container(
-                          child: ElevatedButton(
-                            child: Text("Projects"),
-                            onPressed:
-                                () => {
-                                  setState(() {
-                                    page = 1;
-                                  }),
-                                },
-                          ),
-                        ),
-                      ),
+                      // Align(
+                      //   alignment: Alignment.centerRight,
+                      //   child: Container(
+                      //     child: ElevatedButton(
+                      //       child: Text("Projects"),
+                      //       onPressed:
+                      //           () => {
+                      //             setState(() {
+                      //               page = 1;
+                      //             }),
+                      //           },
+                      //     ),
+                      //   ),
+                      // ),
                     ],
                   ),
             ),

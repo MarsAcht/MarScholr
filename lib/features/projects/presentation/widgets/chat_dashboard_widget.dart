@@ -1,7 +1,10 @@
 import 'package:app/app/navigation/tab_container.dart';
 import 'package:app/features/chat/application/services/chat_history_service.dart';
 import 'package:app/features/chat/application/services/chat_service.dart';
+import 'package:app/features/chat/application/session/chat_session_manager.dart';
 import 'package:app/features/chat/domain/models/chat_history.dart';
+import 'package:app/features/chat/presentation/widgets/chat_widget.dart';
+import 'package:app/features/settings/domain/models/user_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:app/app/app_state.dart';
@@ -17,6 +20,10 @@ class ChatDashboardWidget extends StatefulWidget {
 }
 
 class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
+  String _currentModel = "no model";
+  ChatPage miniChatPage = ChatPage();
+  final GlobalKey<ChatWidgetState> _chatKey = GlobalKey<ChatWidgetState>();
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -91,27 +98,41 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
                     ),
                   ),
                 ),
-                Expanded(child: _buildRecentChatsList()),
+                FutureBuilder(
+                  future: ChatHistoryService.getChatHistories(),
+                  builder: (context, snapshot) {
+                    return Expanded(
+                      child: _buildRecentChatsList(snapshot.data),
+                    );
+                  },
+                ),
+                // Expanded(child: _buildRecentChatsList()),
               ],
             ),
           ),
         ),
 
         // Chat Interface
-        Expanded(flex: 2, child: _buildChatInterface(context)),
+        // Expanded(flex: 2, child: _buildChatInterface(context)),
+        Expanded(flex: 2, child: miniChatPage),
       ],
     );
   }
 
-  Widget _buildRecentChatsList() {
+  Widget _buildRecentChatsList(List<ChatHistoryEntry>? recentChatHistories) {
     // TODO: Replace with actual chat history data
-    List<ChatHistoryEntry> recentChatHistories = [ChatHistoryEntry(id: "3",title:"4",createdAt: DateTime.now(),lastModified: DateTime.now(),messages:[])];
-    ChatHistoryService.getChatHistories().then(
-      (res) => {
-        recentChatHistories = res
-
-      }
-    );
+    // List<ChatHistoryEntry> recentChatHistories = [
+    //   ChatHistoryEntry(
+    //     id: "3",
+    //     title: "4",
+    //     createdAt: DateTime.now(),
+    //     lastModified: DateTime.now(),
+    //     messages: [],
+    //   ),
+    // ];
+    // ChatHistoryService.getChatHistories().then(
+    //   (res) => {recentChatHistories = res},
+    // );
     debugPrint("$recentChatHistories");
     final sampleChats = [
       'Project Analysis',
@@ -122,7 +143,9 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
 
     return ListView.separated(
       padding: EdgeInsets.symmetric(horizontal: context.spacing.m),
-      itemCount: sampleChats.length,
+      itemCount:
+          // sampleChats.length
+          recentChatHistories != null ? recentChatHistories.length : 1,
       separatorBuilder:
           (context, index) => SizedBox(height: context.spacing.xs),
       itemBuilder:
@@ -139,8 +162,10 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
               ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
             ),
             title: Text(
-              // recentChatHistories[index].title,
-              sampleChats[index],
+              recentChatHistories != null
+                  ? recentChatHistories[index].title
+                  : "no chats",
+              // sampleChats[index],
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(
                   context,
@@ -150,11 +175,16 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
               overflow: TextOverflow.ellipsis,
             ),
             onTap:
-                () => {},
-                // _openChat(
-                //   recentChatHistories[index].id,
-                //   recentChatHistories[index].title,
-                // ),
+                () => {
+                  _openChat(
+                    recentChatHistories != null
+                        ? recentChatHistories[index].id
+                        : "not found",
+                    recentChatHistories != null
+                        ? recentChatHistories[index].title
+                        : "not found",
+                  ),
+                },
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(context.radius.m),
             ),
@@ -227,6 +257,47 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
     );
   }
 
+  Future<void> _loadModelInfo() async {
+    try {
+      final settings = await UserSettingsService.loadSettings();
+      final modelName =
+          settings.siliconflowModel.isEmpty
+              ? 'No Model'
+              : settings.siliconflowModel;
+
+      setState(() {
+        _currentModel = modelName;
+      });
+
+      // Update chat widget model if available
+      if (_chatKey.currentState != null &&
+          settings.siliconflowModel.isNotEmpty) {
+        _chatKey.currentState?.updateModelName(settings.siliconflowModel);
+      }
+    } catch (e) {
+      debugPrint('Error loading model info: $e');
+    }
+  }
+
+  Widget _buildChatWidget() {
+    final chatId = DateTime.now().millisecondsSinceEpoch.toString();
+    return FutureBuilder(
+      future: ChatSessionManager.instance.getOrCreate(chatId ?? ''),
+      builder: (context, snapshot) {
+        // We still render the widget; ChatWidget will lazily bind to the session when available
+        return Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: ChatWidget(
+            key: _chatKey,
+            useApiService: true,
+            chatId: chatId,
+            modelName: _currentModel,
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildChatInput(BuildContext context) {
     return Row(
       children: [
@@ -278,12 +349,19 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
     );
   }
 
+
   void _startNewChat(BuildContext context) {
+    debugPrint("new chat");
+    final GlobalKey _chatKey = GlobalKey();
+    setState(() {
+        miniChatPage =  new ChatPage(key: _chatKey);
+      // miniChatPage.chatId = null;
+    });
     // Navigate to full chat page
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const ChatPage()),
-    );
+    // Navigator.push(
+    //   context,
+    //   MaterialPageRoute(builder: (context) => const ChatPage()),
+    // );
   }
 
   // void _openChat(BuildContext context, String chatTitle) {

@@ -133,13 +133,6 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
     // ChatHistoryService.getChatHistories().then(
     //   (res) => {recentChatHistories = res},
     // );
-    debugPrint("$recentChatHistories");
-    final sampleChats = [
-      'Project Analysis',
-      'Code Review',
-      'Documentation Help',
-      'Research Questions',
-    ];
 
     return ListView.separated(
       padding: EdgeInsets.symmetric(horizontal: context.spacing.m),

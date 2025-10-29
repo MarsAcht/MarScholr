@@ -220,11 +220,13 @@ class AppSidebar extends StatelessWidget {
                     ),
                     child: Text(
                       '${openTabs.length}',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
+                      style: Theme.of(context).textTheme.labelSmall
+                      // style: TextStyle(
+                      //   // fontSize: 10,
+                      //   // fontSize: Theme.of(context).textTheme.labelSmall,
+                      //   fontWeight: FontWeight.w600,
+                      //   color: Theme.of(context).colorScheme.primary,
+                      // ),
                     ),
                   ),
                 ],

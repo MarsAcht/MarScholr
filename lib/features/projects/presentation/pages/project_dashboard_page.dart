@@ -175,8 +175,8 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
                           children: [
                             Text(
                               "Greetings",
-                              style: TextStyle(
-                                fontSize: 18,
+                              style: Theme.of(context).textTheme.displayLarge!.copyWith(
+                                // fontSize: 18,
                                 fontWeight: FontWeight.w300,
                                 color: Theme.of(
                                   context,
@@ -187,9 +187,9 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
                             SizedBox(height: 4),
                             Text(
                               "Warlock from Mars",
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
+                              style: Theme.of(context).textTheme.headlineLarge!.copyWith(
+                                // fontSize: 28,
+                                fontWeight: FontWeight.w100,
                                 color: Theme.of(context).colorScheme.onSurface,
                                 letterSpacing: 0.5,
                               ),
@@ -219,7 +219,7 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
         ),
         // )
 
-        // Recent Activity
+        // projects
         Expanded(
           flex: 2,
           child: Padding(

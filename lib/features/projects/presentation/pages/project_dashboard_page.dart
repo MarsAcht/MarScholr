@@ -552,7 +552,23 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
     Project project,
     AppState appState,
   ) {
-    return Card(
+    Decoration gradient = BoxDecoration(gradient:
+        LinearGradient(
+         begin: Alignment.topLeft,
+         end: Alignment.bottomRight,
+         colors: [
+           Theme.of(context).colorScheme.primary.withOpacity(0.05),
+           Colors.transparent,
+           Colors.purple.withOpacity(0.05),
+         ],
+         // The stops are not specified in the CSS, but we can assume they are evenly distributed?
+         // However, the CSS `via-transparent` is at the middle? Let's check: `from-brand/5 via-transparent to-purple/5`
+         // In CSS, by default, the gradient is evenly distributed. So we can use three stops: 0.0, 0.5, 1.0
+         stops: [0.0, 0.5, 1.0],
+
+      ),);
+    return
+    Card(
       margin: EdgeInsets.all(context.spacing.xxs),
       clipBehavior: Clip.antiAlias,
       elevation: 0,
@@ -567,60 +583,63 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
           width: 1,
         ),
       ),
-      child: InkWell(
-        onTap: () => _openProject(context, project, appState),
-        child: Padding(
-          padding: EdgeInsets.all(context.spacing.m),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: Theme.of(context)
-                    .colorScheme
-                    .surfaceContainerHighest
-                    .withValues(alpha: context.alpha.a10),
-                child: Icon(
-                  Icons.folder,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
+      child: Container(
+        decoration: gradient,
+        child: InkWell(
+          onTap: () => _openProject(context, project, appState),
+          child: Padding(
+            padding: EdgeInsets.all(context.spacing.m),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerHighest
+                      .withValues(alpha: context.alpha.a10),
+                  child: Icon(
+                    Icons.folder,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
+                  ),
                 ),
-              ),
-              SizedBox(width: context.spacing.m),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      project.title,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ],
+                SizedBox(width: context.spacing.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        project.title,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              _buildDocumentCount(project),
-              if (!appState.usingFileSystem)
+                _buildDocumentCount(project),
+                if (!appState.usingFileSystem)
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    onPressed: () => _showNotImplementedSnackBar('Edit project'),
+                  ),
                 IconButton(
                   icon: const Icon(Icons.edit),
-                  onPressed: () => _showNotImplementedSnackBar('Edit project'),
+                  iconSize: context.sizes.iconS,
+                  onPressed: () => _showRenameProjectDialog(project, appState),
+                  tooltip: 'Rename project',
                 ),
-              IconButton(
-                icon: const Icon(Icons.edit),
-                iconSize: context.sizes.iconS,
-                onPressed: () => _showRenameProjectDialog(project, appState),
-                tooltip: 'Rename project',
-              ),
-              IconButton(
-                icon: const Icon(Icons.delete),
-                iconSize: context.sizes.iconS,
-                onPressed:
-                    () async => await _showDeleteConfirmationDialog(
-                      context,
-                      project,
-                      appState,
-                    ),
-                tooltip: 'Delete project',
-              ),
-            ],
+                IconButton(
+                  icon: const Icon(Icons.delete),
+                  iconSize: context.sizes.iconS,
+                  onPressed:
+                      () async => await _showDeleteConfirmationDialog(
+                        context,
+                        project,
+                        appState,
+                      ),
+                  tooltip: 'Delete project',
+                ),
+              ],
+            ),
           ),
         ),
       ),

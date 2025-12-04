@@ -1,0 +1,261 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:app/features/chat/domain/models/chat_history.dart';
+import 'package:app/features/chat/application/services/chat_history_service.dart';
+import 'package:app/core/theme/app_theme_extensions.dart';
+import 'package:app/app/navigation/tab_container.dart';
+
+class ChatDashboardWidget extends StatefulWidget {
+  const ChatDashboardWidget({super.key});
+
+  @override
+  State<ChatDashboardWidget> createState() => _ChatDashboardWidgetState();
+}
+
+class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
+  final ValueNotifier<int> _refreshTrigger = ValueNotifier<int>(0);
+
+  void _refreshChatHistories() {
+    _refreshTrigger.value++;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(context.radius.l),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest
+              .withValues(alpha: context.alpha.a20),
+          width: 1,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(context.radius.l),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+          // Header
+          Padding(
+            padding: EdgeInsets.all(context.spacing.m),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Chat with AI Assistant',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add),
+                  onPressed: () => _startNewChat(context),
+                  tooltip: 'Start new chat',
+                  iconSize: context.sizes.iconS,
+                ),
+              ],
+            ),
+          ),
+          // Chat Content
+          Expanded(child: _buildChatContent(context)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChatContent(BuildContext context) {
+      return Row(
+        children: [
+          // Recent Chats Panel
+          Expanded(
+            flex: 1,
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  right: BorderSide(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest
+                      .withValues(alpha: context.alpha.a20),
+                  width: 1,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.all(context.spacing.m),
+                    child: Text(
+                      'Recent Chats',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Expanded(child: _buildRecentChatsList(context)),
+                ],
+              ),
+            ),
+          ),
+          // Chat Interface
+          Expanded(flex: 2, child: _buildChatInterface(context)),
+        ],
+      );
+    }
+
+  Widget _buildRecentChatsList(BuildContext context) {
+      return FutureBuilder<List<ChatHistoryEntry>>(
+          future: ChatHistoryService.getChatHistories(),
+          builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(child: Text('Error loading chats: ${snapshot.error}'));
+        }
+
+        final chatHistories = snapshot.data ?? [];
+        
+        // Sort by lastModified (most recent first)
+        chatHistories.sort((a, b) => b.lastModified.compareTo(a.lastModified));
+
+        if (chatHistories.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.chat_bubble_outline,
+                  size: 64,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a30),
+              ),
+              SizedBox(height: context.spacing.m),
+                Text(
+                  'No chat histories yet',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a50),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return ListView.separated(
+          padding: EdgeInsets.symmetric(horizontal: context.spacing.m),
+          itemCount: chatHistories.length,
+          separatorBuilder:
+               (context, index) => SizedBox(height: context.spacing.xs),
+                Text(
+                  'Click the + button to start a new chat',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a30),
+                ),
+            ),
+        );
+    }
+
+  Widget _buildChatInterface(BuildContext context) {
+      return Column(
+        children: [
+          // Chat Messages Area
+          Expanded(
+            child: Container(
+              padding: EdgeInsets.all(context.spacing.m),
+              child: _buildChatMessages(),
+            ),
+          ),
+          // Input Area
+          Container(
+            padding: EdgeInsets.all(context.spacing.m),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest
+                    .withValues(alpha: context.alpha.a20),
+                width: 1,
+              ),
+            ),
+          child: _buildChatInput(context),
+        ),
+        ],
+      );
+    }
+
+  Widget _buildChatMessages() {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.chat_bubble_outline,
+              size: 64,
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a30),
+          ),
+          SizedBox(height: context.spacing.m),
+            Text(
+              'Start a conversation',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a50),
+            ),
+          SizedBox(height: context.spacing.xs),
+            Text(
+              'Ask questions about your projects or get help with LaTeX',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: context.alpha.a50),
+              ),
+            ),
+        ],
+      );
+    }
+
+  Widget _buildChatInput(BuildContext context) {
+      return Row(
+        children: [
+          Expanded(
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: context.spacing.m,
+                vertical: context.spacing.s,
+            ),
+          ),
+        ),
+      },
+    );
+    }
+
+  void _startNewChat(BuildContext context) {
+    final scaffoldState = TabContainer.of(context);
+    if (scaffoldState != null) {
+      // Create a new chat and open it in a tab
+      ChatHistoryService.createNewChat().then((chatHistory) {
+        scaffoldState.openChatTab(chatHistory.id, chatHistory.title);
+      }
+    }
+
+  void _openChat(BuildContext context, String chatId, String chatTitle) {
+    final scaffoldState = TabContainer.of(context);
+    if (scaffoldState != null) {
+      // Open the chat in a tab using the TabContainer state
+      scaffoldState.openChatTab(chatId, chatTitle);
+    }
+
+  void _sendMessage(BuildContext context) {
+    // TODO: Implement message sending from dashboard
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Message sent to AI assistant')));
+    }
+
+  String _formatLastModified(DateTime lastModified) {
+    final now = DateTime.now();
+    final difference = now.difference(lastModified);
+    
+    if (difference.inDays == 0) {
+      if (difference.inHours == 0) {
+      return '${difference.inMinutes} minutes ago';
+    } else if (difference.inDays == 1) {
+      return 'Yesterday';
+    } else if (difference.inDays < 7) {
+      return '${difference.inDays} days ago';
+    } else {
+      return '${lastModified.day}/${lastModified.month}/${lastModified.year}';
+    }
+  }
+}

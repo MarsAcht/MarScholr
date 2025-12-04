@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:app/app/app_state.dart';
 import 'package:app/core/theme/app_theme_extensions.dart';
+import 'package:app/core/theme/marscholr_theme.dart';
 
 import 'package:app/app/navigation/tab_container.dart';
 import 'package:flutter/services.dart';
@@ -66,6 +67,8 @@ class MyApp extends StatelessWidget {
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]);
+
+    final marscholrTheme = MarscholrTheme.dark();
     return ChangeNotifierProvider(
       create:
           (context) => AppState(
@@ -89,8 +92,19 @@ class MyApp extends StatelessWidget {
           useMaterial3: true,
           brightness: Brightness.dark,
           colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.blue,
+            seedColor: marscholrTheme.brand,
             brightness: Brightness.dark,
+            primary: marscholrTheme.brand,
+            onPrimary: marscholrTheme.brandForeground,
+            secondary: marscholrTheme.accentBlue,
+            onSecondary: const Color(0xFF000000),
+            error: const Color(0xFFFF4757), // --destructive from dark theme
+            onError: Colors.white,
+            surface: const Color(0xFF0A0A0F), // --background from dark theme
+            onBackground: Colors.white,
+            // surface: const Color(0xFF141923), // --card from dark theme (without opacity)
+            onSurface: Colors.white,
+
           ),
           extensions: <ThemeExtension<dynamic>>[
             const AppSpacing(xxs: 4, xs: 8, s: 12, m: 16, l: 24),

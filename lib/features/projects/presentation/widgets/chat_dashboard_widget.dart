@@ -26,51 +26,122 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(context.radius.l),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest
-              .withValues(alpha: context.alpha.a20),
-          width: 1,
-        ),
+    return
+    ClipRRect(
+      borderRadius: BorderRadius.circular(context.radius.l),
+      child: Container(
+        decoration: BoxDecoration(
+      border: Border.all(
+        width: 1,
+        color: Colors.transparent, // Required for gradient border
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(context.radius.l),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header
-            Padding(
-              padding: EdgeInsets.all(context.spacing.m),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      borderRadius: BorderRadius.circular(8),
+      gradient:
+      RadialGradient
+      (colors: [
+          Theme.of(context).colorScheme.primary,
+          // Colors.blue,
+          Colors.transparent],
+        center: Alignment.topCenter,
+        stops: [0, 1],
+        radius: 2
+      )
+      // LinearGradient(
+
+      //   colors: [Colors.blue, Colors.transparent],
+      //   // begin: Alignment.topCenter,
+      //   // end: Alignment.bottomCenter,
+      //   begin: Alignment.topLeft,
+      //   end: Alignment.topRight,
+      //   stops: [-0.5, 0.1]
+      // ),
+
+        ),
+
+        child: Container(
+
+        decoration: BoxDecoration(
+      border: Border.all(
+        width: 0,
+        color: Colors.transparent, // Required for gradient border
+      ),
+      borderRadius: BorderRadius.circular(8),
+      // gradient:
+      // LinearGradient(
+      //   colors: [Colors.blue, Colors.purple],
+      //   begin: Alignment.topLeft,
+      //   end: Alignment.bottomRight,
+      // ),
+      color: Theme.of(context).colorScheme.surface
+        ),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(context.radius.l),
+              border: Border.all(
+                // color: Theme.of(context).colorScheme.surfaceContainerHighest
+                //     .withValues(alpha: context.alpha.a20),
+                color:Colors.transparent,
+                width: 0,
+
+              ),
+              gradient:
+              LinearGradient(
+               begin: Alignment.topLeft,
+               end: Alignment.bottomRight,
+               colors: [
+                 Theme.of(context).colorScheme.primary.withAlpha(20),
+                 // Colors.transparent,
+                 Colors.purple.withAlpha(20),
+               ],
+               // The stops are not specified in the CSS, but we can assume they are evenly distributed?
+               // However, the CSS `via-transparent` is at the middle? Let's check: `from-brand/5 via-transparent to-purple/5`
+               // In CSS, by default, the gradient is evenly distributed. So we can use three stops: 0.0, 0.5, 1.0
+               stops: [0.0,  1.0],
+
+            ),),
+
+
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(context.radius.l),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Chat with AI Assistant',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.add),
-                    onPressed: () => _startNewChat(context),
-                    tooltip: 'Start new chat',
-                    iconSize: context.sizes.iconS,
-                  ),
+
+                  // Header
+                  // Padding(
+                  //   padding: EdgeInsets.all(context.spacing.m),
+                  //   child: Row(
+                  //     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  //     children: [
+                  //       Text(
+                  //         'Chat with AI Assistant',
+                  //         style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  //           fontWeight: FontWeight.bold,
+                  //         ),
+                  //       ),
+                  //       IconButton(
+                  //         icon: const Icon(Icons.add),
+                  //         onPressed: () => _startNewChat(context),
+                  //         tooltip: 'Start new chat',
+                  //         iconSize: context.sizes.iconS,
+                  //       ),
+                  //     ],
+                  //   ),
+                  // ),
+
+                  // Chat Content
+                  Expanded(child: _buildChatContent(context)),
                 ],
               ),
             ),
-
-            // Chat Content
-            Expanded(child: _buildChatContent(context)),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildChatContent(BuildContext context) {
+
     return Row(
       children: [
         // Recent Chats Panel
@@ -114,7 +185,67 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
 
         // Chat Interface
         // Expanded(flex: 2, child: _buildChatInterface(context)),
-        Expanded(flex: 2, child: miniChatPage),
+        Expanded(flex: 2,
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(
+                right: BorderSide(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest
+                      .withValues(alpha: context.alpha.a20),
+                  width: 1,
+                ),
+              ),
+            ),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                 Padding(
+                    padding: EdgeInsets.all(context.spacing.m),
+                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'AI Assistant',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+
+                      Builder(
+                        builder: (context) {
+                          // Get the text style to calculate proper height
+                          final textStyle = Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          );
+
+                          // Calculate approximate line height
+                          final fontSize = textStyle?.fontSize ?? 14.0;
+                          final lineHeight = fontSize * (textStyle?.height ?? 1.2);
+
+                          return SizedBox(
+                            height: lineHeight,
+                            width: lineHeight,
+                            child: IconButton(
+                              icon: const Icon(Icons.add),
+                              onPressed: () => _startNewChat(context),
+                              tooltip: 'Start new chat',
+                              padding: EdgeInsets.zero, // Remove default padding
+                              constraints: const BoxConstraints(), // Remove minimum constraints
+                              iconSize: fontSize * 1.2, // Adjust icon size relative to font
+                            ),
+                          );
+                        },
+                      )
+                    ],
+                  ),
+                ),
+
+
+
+                Expanded(child: miniChatPage),
+              ],
+            ),
+        )),
       ],
     );
   }
@@ -137,51 +268,64 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
     return ListView.separated(
       padding: EdgeInsets.symmetric(horizontal: context.spacing.m),
       itemCount:
-          // sampleChats.length
-          recentChatHistories != null ? recentChatHistories.length : 1,
+      // sampleChats.length
+      recentChatHistories != null ? recentChatHistories.length : 1,
       separatorBuilder:
-          (context, index) => SizedBox(height: context.spacing.xs),
+      (context, index) => SizedBox(height: context.spacing.xs),
       itemBuilder:
-          (context, index) => ListTile(
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: context.spacing.s,
-              vertical: context.spacing.xs,
-            ),
-            leading: Icon(
-              Icons.chat_bubble_outline,
-              size: 20,
+      (context, index) =>
+      Card(
+        color:Theme.of(context).colorScheme.surfaceContainer,
+        shape:
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(context.radius.xl),
+          side: BorderSide(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest
+              .withValues(alpha: context.alpha.a10),
+          width: 1,
+        ),
+      ),
+        child: ListTile(
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: context.spacing.s,
+            vertical: context.spacing.xs,
+          ),
+          leading: Icon(
+            Icons.chat_bubble_outline,
+            size: 20,
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
+          ),
+          title: Text(
+            recentChatHistories != null
+            ? recentChatHistories[index].title
+            : "no chats",
+            // sampleChats[index],
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(
                 context,
-              ).colorScheme.onSurface.withValues(alpha: context.alpha.a70),
+              ).colorScheme.onSurface.withValues(alpha: context.alpha.a80),
             ),
-            title: Text(
-              recentChatHistories != null
-                  ? recentChatHistories[index].title
-                  : "no chats",
-              // sampleChats[index],
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: context.alpha.a80),
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            onTap:
-                () => {
-                  _openChat(
-                    recentChatHistories != null
-                        ? recentChatHistories[index].id
-                        : "not found",
-                    recentChatHistories != null
-                        ? recentChatHistories[index].title
-                        : "not found",
-                  ),
-                },
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(context.radius.m),
-            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
+          onTap:
+          () => {
+            _openChat(
+              recentChatHistories != null
+              ? recentChatHistories[index].id
+              : "not found",
+              recentChatHistories != null
+              ? recentChatHistories[index].title
+              : "not found",
+            ),
+          },
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(context.radius.m),
+          ),
+        ),
+      ),
     );
   }
 
@@ -203,7 +347,7 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
             border: Border(
               top: BorderSide(
                 color: Theme.of(context).colorScheme.surfaceContainerHighest
-                    .withValues(alpha: context.alpha.a20),
+                .withValues(alpha: context.alpha.a20),
                 width: 1,
               ),
             ),
@@ -254,17 +398,17 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
     try {
       final settings = await UserSettingsService.loadSettings();
       final modelName =
-          settings.siliconflowModel.isEmpty
-              ? 'No Model'
-              : settings.siliconflowModel;
+      settings.siliconflowModel.isEmpty
+      ? 'No Model'
+      : settings.siliconflowModel;
 
       setState(() {
-        _currentModel = modelName;
+          _currentModel = modelName;
       });
 
       // Update chat widget model if available
       if (_chatKey.currentState != null &&
-          settings.siliconflowModel.isNotEmpty) {
+        settings.siliconflowModel.isNotEmpty) {
         _chatKey.currentState?.updateModelName(settings.siliconflowModel);
       }
     } catch (e) {
@@ -302,11 +446,11 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
             ),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceContainerHighest
-                  .withValues(alpha: context.alpha.a10),
+              .withValues(alpha: context.alpha.a10),
               borderRadius: BorderRadius.circular(context.radius.xl),
               border: Border.all(
                 color: Theme.of(context).colorScheme.surfaceContainerHighest
-                    .withValues(alpha: context.alpha.a20),
+                .withValues(alpha: context.alpha.a20),
                 width: 1,
               ),
             ),
@@ -348,7 +492,7 @@ class _ChatDashboardWidgetState extends State<ChatDashboardWidget> {
     final GlobalKey _chatKey = GlobalKey();
     setState(() {
         miniChatPage =  new ChatPage(key: _chatKey);
-      // miniChatPage.chatId = null;
+        // miniChatPage.chatId = null;
     });
     // Navigate to full chat page
     // Navigator.push(

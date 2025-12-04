@@ -157,6 +157,8 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
 
   Widget _buildProjectContent(AppState appState) {
     return Column(
+
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Header with project info
         _buildHeader(appState),
@@ -174,20 +176,20 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              "Greetings",
-                              style: Theme.of(context).textTheme.displayLarge!.copyWith(
+                              "Welcome Back!",
+                              style: Theme.of(context).textTheme.titleSmall!.copyWith(
                                 // fontSize: 18,
-                                fontWeight: FontWeight.w300,
+                                fontWeight: FontWeight.w600,
                                 color: Theme.of(
                                   context,
-                                ).colorScheme.onSurface.withOpacity(0.8),
+                                ).colorScheme.primary.withOpacity(0.8),
                                 letterSpacing: 1.2,
                               ),
                             ),
                             SizedBox(height: 4),
                             Text(
-                              "Warlock from Mars",
-                              style: Theme.of(context).textTheme.headlineLarge!.copyWith(
+                              "continue to your research journey",
+                              style: Theme.of(context).textTheme.titleSmall!.copyWith(
                                 // fontSize: 28,
                                 fontWeight: FontWeight.w100,
                                 color: Theme.of(context).colorScheme.onSurface,
@@ -218,7 +220,10 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
           ),
         ),
         // )
-
+        Padding(
+          padding: const EdgeInsets.only(left:8.0),
+          child: Text("Projects"),
+        ),
         // projects
         Expanded(
           flex: 2,
@@ -231,13 +236,19 @@ class _ProjectDashboardPageState extends State<ProjectDashboardPage> {
             ),
           ),
         ),
+
         // Chat Dashboard
+        Padding(
+          padding: const EdgeInsets.only(left:8.0),
+          child: Text("AI Assistant"),
+        ),
         Expanded(
           flex: 3,
           child: Padding(
             padding: const EdgeInsets.all(8.0),
             child: ChatDashboardWidget(),
           ),
+
         ),
         // Expanded(
         // child: _buildProjectsList(appState),

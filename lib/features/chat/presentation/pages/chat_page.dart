@@ -73,7 +73,9 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(body: _buildChatWidget());
+    return
+    _buildChatWidget();
+    // Scaffold(body: _buildChatWidget());
   }
 
   Widget _buildChatWidget() {
